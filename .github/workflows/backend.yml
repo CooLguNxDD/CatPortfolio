@@ -15,7 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  # Not named "verify": main's merge rule requires that name, and it must mean ci.yml's job alone.
+  server:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
