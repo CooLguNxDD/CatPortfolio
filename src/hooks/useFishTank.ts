@@ -6,7 +6,7 @@
  * writes, plus the `scene`/`domains`/`curationLabel` math that isn't part of
  * the store (it's derived from the layout, not interaction state).
  *
- * Focus (`?f=`) is NOT handled here — HomePage owns the router round trip
+ * `view:chrome` and focus (`?f=`) are NOT handled here — HomePage owns the router round trip
  * and syncs `store.focus` directly (see routes/HomePage.tsx), since this
  * hook has no router access and only ever has one caller (FishTankStage).
  */
@@ -19,7 +19,6 @@ import { findFishBySlug, fishIndexOf, sceneFromLayout, type FishSceneConfig } fr
 import { fishBus, type FishEvents } from "@/fish/fishBus"
 import { deriveScene, type TankState } from "@/fish/tankMachine"
 import { useFishTankStore } from "@/store"
-import type { FishTankChrome as ChromeMode } from "@/store/fishTankSlice"
 import type { FishSpecimenInput } from "@/blocks/fishTankLayout"
 
 export interface FishTankController {
@@ -27,7 +26,6 @@ export interface FishTankController {
   fish: FishSpecimenInput[]
   litCount: number
   domains: string[]
-  chrome: ChromeMode
   tankState: TankState
   tankScene: "surface" | "tank"
   bakeActive: boolean
@@ -41,10 +39,9 @@ export interface FishTankController {
 export function useFishTank(layout: Layout | null | undefined): FishTankController {
   const scene = useMemo(() => sceneFromLayout(layout), [layout])
 
-  const { tankState, chrome, query, domain, focusedSlug, bakeActive, curationDismissed } = useFishTankStore(
+  const { tankState, query, domain, focusedSlug, bakeActive, curationDismissed } = useFishTankStore(
     useShallow((s) => ({
       tankState: s.state,
-      chrome: s.chrome,
       query: s.query,
       domain: s.domain,
       focusedSlug: s.focus,
@@ -70,7 +67,6 @@ export function useFishTank(layout: Layout | null | undefined): FishTankControll
     }
     register("tank:dive", () => store().dive())
     register("tank:surface", () => store().surface())
-    register("view:chrome", (mode) => store().setChrome(mode))
     register("filter:query", (q) => store().setQuery(q))
     register("filter:domain", (d) => store().toggleDomain(d))
     register("bake:apply", () => store().applyBake())
@@ -115,7 +111,6 @@ export function useFishTank(layout: Layout | null | undefined): FishTankControll
     fish: scene.fish,
     litCount,
     domains,
-    chrome,
     tankState,
     tankScene: deriveScene(tankState),
     bakeActive,

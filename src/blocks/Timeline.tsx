@@ -1,31 +1,39 @@
+import type { CSSProperties } from "react";
 import type { PropsOf } from "@/render/registry";
+import type { DomainIdType } from "@/content/schema";
+import { DOMAIN_LABEL } from "./fishTankTokens";
+import { FishShape } from "@/visuals/parts";
+import { sceneAccent } from "@/visuals/ProjectScene";
+import "@/visuals/visuals.css";
+import "./timeline.css";
 
-/** Vertical project/career timeline. */
+/** Which animal marks a row: the field named in its tag, else the platform turtle. */
+function speciesOf(tag: string | undefined): DomainIdType {
+  const words = (tag ?? "").toLowerCase().split(/\W+/);
+  const domains = Object.keys(DOMAIN_LABEL) as DomainIdType[];
+  return domains.find((d) => words.includes(d)) ?? "platform";
+}
+
+/** Career line: one fish per step, swimming along a shared current. */
 export function Timeline(props: PropsOf<"timeline">) {
   const items = props.items ?? [];
   return (
-    <section className="rounded-[var(--radius-lg)] border border-(--hairline) bg-(--card) p-[var(--pad-card)]">
-      {props.title ? (
-        <h3 className="mb-4 text-sm font-medium text-(--fg)">{props.title}</h3>
-      ) : null}
-      <ol className="relative space-y-4 border-l border-(--border) pl-4">
-        {items.map((item, i) => (
-          <li key={`${item.date}-${i}`} className="relative">
-            <span className="absolute -left-[1.3rem] top-1 h-2.5 w-2.5 rounded-full bg-(--amber) shadow-[var(--glow-amber)]" />
-            <div className="flex flex-wrap items-baseline gap-2">
-              <time className="font-mono text-xs text-(--amber)">{item.date}</time>
-              {item.tag ? (
-                <span className="rounded-full bg-(--amber-soft) px-2 py-0.5 text-[10px] text-(--amber)">
-                  {item.tag}
-                </span>
-              ) : null}
-            </div>
-            <div className="mt-0.5 font-medium text-(--fg)">{item.title}</div>
-            {item.body ? (
-              <p className="mt-1 text-sm text-(--fg-muted)">{item.body}</p>
-            ) : null}
-          </li>
-        ))}
+    <section className="timeline">
+      {props.title ? <h3>{props.title}</h3> : null}
+      <ol>
+        {items.map((item, i) => {
+          const species = speciesOf(item.tag);
+          return (
+            <li key={`${item.date}-${i}`} style={{ ...sceneAccent(species), "--i": i } as CSSProperties}>
+              <svg viewBox="0 0 100 64" aria-hidden="true">
+                <FishShape species={species} />
+              </svg>
+              <time>{item.date}</time>
+              <strong>{item.title}</strong>
+              {item.body ? <p>{item.body}</p> : null}
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 import type { PipelineContent } from "@/content/pipelineSchema"
-import { buildStops, createTimeline } from "./timeline"
+import { usePreferencesStore } from "@/store"
+import { VISUALS } from "@/visuals/resolve"
+import { buildStops, createTimeline, type PipelineStop } from "./timeline"
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
+const STEP_MS = VISUALS.motion.flow * VISUALS.motion.unitMs
 
 function subscribeReducedMotion(onChange: () => void) {
   const query = window.matchMedia(REDUCED_MOTION)
@@ -10,41 +14,86 @@ function subscribeReducedMotion(onChange: () => void) {
   return () => query.removeEventListener("change", onChange)
 }
 
-/** Live `prefers-reduced-motion`; assumes reduced until a browser says otherwise. */
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(subscribeReducedMotion, () => window.matchMedia(REDUCED_MOTION).matches, () => true)
+/** No motion when the system or the site's own switch says so; assumes so until a browser answers. */
+function useStill() {
+  const reduced = useSyncExternalStore(subscribeReducedMotion, () => window.matchMedia(REDUCED_MOTION).matches, () => true)
+  return !usePreferencesStore((s) => s.pageMotion) || reduced
 }
 
 const percent = (progress: number) => `${(progress * 100).toFixed(3)}%`
 
+/** Anything the visitor does to move the page themselves takes over from autoplay. */
+const TAKE_OVER = ["wheel", "touchmove", "keydown"] as const
+
+interface Props {
+  content: PipelineContent
+  /** The stop the pictures and the list show; null = no motion, show everything finished. */
+  onStop: (stop: PipelineStop | null) => void
+}
+
 /**
- * One request token travelling the Act 1 stages, the Act 2 hops and back to the browser.
- * Progressive enhancement only: the page text never depends on it, and reduced motion renders no token.
- * Driven by the page scroll (the stop list item nearest the viewport centre) and by the step buttons.
+ * The transport bar: one token travelling the Act 1 stages, the Act 2 hops and back.
+ * Progressive enhancement only: the page never depends on it, and without motion it renders nothing visible.
+ * Driven by play, by the step buttons, and by the page scroll (the stop nearest the viewport centre).
  */
-export default function PipelineMotion({ content }: { content: PipelineContent }) {
-  const reduced = usePrefersReducedMotion()
+export default function PipelineMotion({ content, onStop }: Props) {
+  const still = useStill()
   const timeline = useMemo(() => createTimeline(buildStops(content)), [content])
   const [index, setIndex] = useState(0)
+  const [playing, setPlaying] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const playingRef = useRef(false)
   const stop = timeline.stops[index]
+  const last = timeline.stops.length - 1
 
-  // Mark the page's list item for the active stop. Return stops reuse their hop's element.
   useEffect(() => {
-    const page = rootRef.current?.closest("article")
-    if (reduced || !page) return
-    const items = [...page.querySelectorAll<HTMLElement>("[data-stop-id]")]
-    for (const item of items) {
-      if (item.dataset.stopId === stop.id) item.setAttribute("aria-current", "step")
-      else item.removeAttribute("aria-current")
+    onStop(still ? null : stop)
+    return () => onStop(null)
+  }, [still, stop, onStop])
+
+  useEffect(() => {
+    playingRef.current = playing
+  }, [playing])
+
+  // Autoplay: one stop per beat, keeping the stop in view, until the end or the visitor takes over.
+  useEffect(() => {
+    if (!playing || still) return
+    const item = rootRef.current?.closest("article")?.querySelector(`[data-stop-id="${stop.id}"]`)
+    item?.scrollIntoView({ block: "center", behavior: "smooth" })
+    const timer = window.setTimeout(() => {
+      if (index === last) setPlaying(false)
+      else setIndex(timeline.nextStop(index))
+    }, STEP_MS)
+    return () => window.clearTimeout(timer)
+  }, [playing, still, index, last, stop.id, timeline])
+
+  useEffect(() => {
+    if (!playing) return
+    const pause = (event: Event) => {
+      // Keys pressed on the bar are the bar's own buttons.
+      if (event.type === "keydown" && rootRef.current?.contains(event.target as Node)) return
+      setPlaying(false)
     }
-    return () => items.forEach((item) => item.removeAttribute("aria-current"))
-  }, [reduced, stop.id])
+    for (const type of TAKE_OVER) window.addEventListener(type, pause, { passive: true })
+    return () => {
+      for (const type of TAKE_OVER) window.removeEventListener(type, pause)
+    }
+  }, [playing])
+
+  const step = useCallback((next: (index: number) => number) => {
+    setPlaying(false)
+    setIndex(next)
+  }, [])
+
+  const togglePlay = () => {
+    if (!playing && index === last) setIndex(0)
+    setPlaying(!playing)
+  }
 
   // Scroll drives the token: the stop item closest to the viewport centre band wins.
   useEffect(() => {
     const page = rootRef.current?.closest("article")
-    if (reduced || !page || typeof IntersectionObserver === "undefined") return
+    if (still || !page || typeof IntersectionObserver === "undefined") return
     const inBand = new Set<HTMLElement>()
     const onIntersect: IntersectionObserverCallback = (entries) => {
       for (const entry of entries) {
@@ -52,6 +101,7 @@ export default function PipelineMotion({ content }: { content: PipelineContent }
         if (entry.isIntersecting) inBand.add(item)
         else inBand.delete(item)
       }
+      if (playingRef.current) return
       const centre = window.innerHeight / 2
       let nearest: HTMLElement | undefined
       let distance = Infinity
@@ -85,68 +135,65 @@ export default function PipelineMotion({ content }: { content: PipelineContent }
       window.removeEventListener("resize", observe)
       observer?.disconnect()
     }
-  }, [reduced, timeline])
+  }, [still, timeline])
 
-  if (reduced) return <span hidden data-testid="pipeline-motion-static" />
+  if (still) return <span hidden data-testid="pipeline-motion-static" />
 
-  const last = timeline.stops.length - 1
-  const boundary = (timeline.progressFor(timeline.actBoundary - 1) + timeline.progressFor(timeline.actBoundary)) / 2
-  const returnStart = timeline.stops.findIndex((s) => s.leg === "back")
-  const actLabel = stop.act === "tailor" ? "Act 1 — Tailor" : "Act 2 — Serve"
-  const legLabel = stop.leg === "back" ? " (response)" : ""
   return (
     <div ref={rootRef} className="pipeline-motion" data-testid="pipeline-motion" role="group" aria-label="Request walkthrough">
-      <div className="pipeline-motion-rail" aria-hidden="true">
-        <span className="pipeline-motion-label" data-act="tailor">Tailor</span>
-        <span className="pipeline-motion-label" data-act="serve" style={{ left: percent(boundary) }}>Serve</span>
-        {returnStart > 0 ? (
-          <span className="pipeline-motion-label" data-leg="back" style={{ left: percent(timeline.progressFor(returnStart)) }}>Back</span>
-        ) : null}
-        <span className="pipeline-motion-track" />
-        <span className="pipeline-motion-divider" style={{ left: percent(boundary) }} />
-        {timeline.stops.map((s) => (
-          <span
-            key={s.index}
-            className="pipeline-motion-tick"
-            data-act={s.act}
-            data-leg={s.leg}
-            data-visited={s.index <= index}
-            style={{ left: percent(timeline.progressFor(s.index)) }}
-          />
-        ))}
-        <span
-          data-testid="pipeline-token"
-          className="pipeline-token"
-          data-stop={stop.id}
-          data-act={stop.act}
-          data-leg={stop.leg}
-          style={{ left: percent(timeline.progressFor(index)) }}
-        />
-      </div>
-      <div className="pipeline-motion-controls">
-        <button
-          type="button"
-          data-testid="pipeline-step-prev"
-          aria-disabled={index === 0}
-          onClick={() => setIndex((current) => timeline.prevStop(current))}
-        >
-          ← Previous stop
-        </button>
-        <p className="pipeline-motion-status" aria-live="polite" aria-atomic="true">
-          {actLabel} · {index + 1} / {last + 1}: <strong>{stop.name}</strong>{legLabel}
+      <button type="button" className="pipeline-play" data-testid="pipeline-play" onClick={togglePlay}>
+        {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+        {playing ? "Pause" : "Play"}
+      </button>
+      <div className="pipeline-motion-main">
+        <p className="pipeline-motion-status" aria-live={playing ? "off" : "polite"} aria-atomic="true">
+          <strong>{stop.name}</strong>
+          {stop.leg === "back" ? <span>on the way back</span> : null}
+          {timeline.isActBoundary(index) ? (
+            <span data-testid="pipeline-motion-caption">Now serving the request you just saw</span>
+          ) : null}
         </p>
-        <button
-          type="button"
-          data-testid="pipeline-step-next"
-          aria-disabled={index === last}
-          onClick={() => setIndex((current) => timeline.nextStop(current))}
-        >
-          Next stop →
-        </button>
+        <div className="pipeline-motion-rail" aria-hidden="true">
+          <span className="pipeline-motion-track" />
+          {timeline.stops.map((s) => (
+            <span
+              key={s.index}
+              className="pipeline-motion-tick"
+              data-act={s.act}
+              data-visited={s.index <= index}
+              style={{ left: percent(timeline.progressFor(s.index)) }}
+            />
+          ))}
+          <span
+            data-testid="pipeline-token"
+            className="pipeline-token"
+            data-stop={stop.id}
+            data-act={stop.act}
+            data-leg={stop.leg}
+            style={{ left: percent(timeline.progressFor(index)) }}
+          />
+        </div>
       </div>
-      <p className="pipeline-motion-caption" data-testid="pipeline-motion-caption" data-visible={timeline.isActBoundary(index)}>
-        Act 2 serves the request you just saw, through each hop and back.
-      </p>
+      <button
+        type="button"
+        className="pipeline-step-button"
+        data-testid="pipeline-step-prev"
+        aria-label="Previous stop"
+        aria-disabled={index === 0}
+        onClick={() => step(timeline.prevStop)}
+      >
+        <ChevronLeft aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="pipeline-step-button"
+        data-testid="pipeline-step-next"
+        aria-label="Next stop"
+        aria-disabled={index === last}
+        onClick={() => step(timeline.nextStop)}
+      >
+        <ChevronRight aria-hidden="true" />
+      </button>
     </div>
   )
 }

@@ -5,10 +5,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { usePlay } from "@/visuals/usePlay";
 
 const TOOL_DEMOS: Record<
   string,
   {
+    label: string;
     args: Record<string, unknown>;
     latencyMs: number;
     confidence: number;
@@ -17,6 +19,7 @@ const TOOL_DEMOS: Record<
   }
 > = {
   classify_patient_response: {
+    label: "Read a patient reply",
     args: { text: "feeling worse today, cough", lang: "en" },
     latencyMs: 42,
     confidence: 0.91,
@@ -24,6 +27,7 @@ const TOOL_DEMOS: Record<
     result: { label: "NOT_OK", urgency: "elevated", reason: "symptom_worsening" },
   },
   query_clinical_dictionary: {
+    label: "Look up a term",
     args: { term: "SpO2" },
     latencyMs: 28,
     confidence: 0.96,
@@ -34,6 +38,7 @@ const TOOL_DEMOS: Record<
     },
   },
   list_not_ok_patients: {
+    label: "Find who needs help",
     args: { clinic_id: "demo", window_days: 7 },
     latencyMs: 67,
     confidence: 0.88,
@@ -57,9 +62,9 @@ type LogLine = {
 const seg = (kind: LogKind, text: string): LogSegment => ({ kind, text });
 
 const READY_LINES: LogLine[] = [
-  { segments: [seg("dim", "// Whiskers MCP mock inspector · ready")] },
+  { segments: [seg("dim", "// ready")] },
   {
-    segments: [seg("prompt", "mcp>"), seg("dim", "select a tool to stream a demo invoke…")],
+    segments: [seg("prompt", "mcp>"), seg("dim", "pick a tool above")],
     cursor: true,
   },
 ];
@@ -68,7 +73,10 @@ const READY_LINES: LogLine[] = [
 export function McpSandbox(_props: Record<string, unknown> = {}) {
   const [lines, setLines] = useState<LogLine[]>(READY_LINES);
   const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);
   const mountedRef = useRef(true);
+  const [ref, play] = usePlay<HTMLElement>();
 
   useEffect(() => {
     mountedRef.current = true;
@@ -77,13 +85,20 @@ export function McpSandbox(_props: Record<string, unknown> = {}) {
     };
   }, []);
 
+  // The first tool runs by itself when the card comes into view, so there is something to see.
+  useEffect(() => {
+    if (play === "live" && !active) void runTool(Object.keys(TOOL_DEMOS)[0]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [play]);
+
   const runTool = async (name: string) => {
     const demo = TOOL_DEMOS[name];
     if (!demo || busy) return;
     setBusy(true);
+    setActive(name);
     try {
       setLines([
-        { segments: [seg("dim", "// vector route · mock Whiskers gateway")] },
+        { segments: [seg("dim", "// pick the tool by meaning")] },
         { segments: [seg("prompt", "mcp>"), seg("cmd", `tools/call ${name}`)] },
         { segments: [seg("dim", `args ${JSON.stringify(demo.args)}`)] },
       ]);
@@ -95,7 +110,7 @@ export function McpSandbox(_props: Record<string, unknown> = {}) {
           segments: [
             seg(
               "lat",
-              `pgvector top-k → ${demo.route.join(" · ")} · conf ${demo.confidence.toFixed(2)}`,
+              `${demo.route.join(" then ")}, ${Math.round(demo.confidence * 100)}% sure`,
             ),
           ],
         },
@@ -104,7 +119,7 @@ export function McpSandbox(_props: Record<string, unknown> = {}) {
       if (!mountedRef.current) return;
       setLines((prev) => [
         ...prev,
-        { segments: [seg("ok", `✓ stream ${demo.latencyMs}ms`)] },
+        { segments: [seg("ok", `✓ ${demo.latencyMs} ms`)] },
       ]);
       await sleep(180);
       if (!mountedRef.current) return;
@@ -119,42 +134,29 @@ export function McpSandbox(_props: Record<string, unknown> = {}) {
   };
 
   return (
-    <article
-      className="mx-card h-full"
-      data-domain="ai"
-      data-tech="MCP pgvector"
-      style={{ ["--card-accent" as string]: "var(--accent-ai)" }}
-    >
-      <div className="text-[0.72rem] font-mono uppercase tracking-[0.16em] text-(--fg-subtle)">
-        Live demo · mock MCP sandbox
-      </div>
-      <h3 className="mt-1 text-[1.05rem] font-bold text-(--fg)">
-        Trigger a sample clinical tool
-      </h3>
-      <p className="mt-1 text-[0.82rem] text-(--fg-muted)">
-        Simulated stream — no PHI, no live backend. Shows routing latency +
-        confidence.
-      </p>
-      <div className="sandbox mt-3">
+    <article ref={ref} className="mx-card sandbox-card" data-domain="ai">
+      <h3>Call a clinical tool</h3>
+      <div className="sandbox mt-4">
         <div className="sandbox-toolbar">
-          {Object.keys(TOOL_DEMOS).map((name) => (
+          {Object.entries(TOOL_DEMOS).map(([name, demo]) => (
             <button
               key={name}
               type="button"
               disabled={busy}
               data-tool={name}
-              onClick={() => void runTool(name)}
-              className={cn(
-                "font-mono text-[0.72rem] px-2.5 py-1.5 rounded-full border border-(--hairline)",
-                "text-(--fg-muted) hover:text-(--fg) hover:border-(--amber)/50",
-                "disabled:opacity-50 transition-colors",
-              )}
+              aria-pressed={active === name}
+              onClick={() => {
+                setAsked(true);
+                void runTool(name);
+              }}
+              className="sandbox-tool"
             >
-              {name}
+              {demo.label}
             </button>
           ))}
         </div>
-        <div className="sandbox-term" aria-live="polite">
+        {/* Announced only once the visitor asked for a run, not for the first automatic one. */}
+        <div className="sandbox-term" aria-live={asked ? "polite" : "off"}>
           {lines.map((l, i) => (
             <div key={i}>
               {l.segments.map((s, si) => (
@@ -166,6 +168,7 @@ export function McpSandbox(_props: Record<string, unknown> = {}) {
             </div>
           ))}
         </div>
+        <p className="cost-note">Simulated in your browser, no patient data.</p>
       </div>
     </article>
   );

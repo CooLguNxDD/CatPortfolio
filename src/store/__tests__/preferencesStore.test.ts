@@ -71,4 +71,8 @@ describe("sanitizePersistedPreferences", () => {
     expect(sanitizePersistedPreferences({ tankTutorialSeen: "yes" }).tankTutorialSeen).toBe(false)
     expect(sanitizePersistedPreferences({}).tankTutorialSeen).toBe(false)
   })
+
+  it.each([[false, false], [true, true], ["off", true], [undefined, true]])("pageMotion %s is read as %s", (stored, read) => {
+    expect(sanitizePersistedPreferences({ pageMotion: stored }).pageMotion).toBe(read)
+  })
 })

@@ -13,17 +13,17 @@ export function StarStory({ situation, task, action, result, tags }: StarStoryPr
   ];
 
   return (
-    <div className="w-full py-6">
+    <div className="w-full">
       <Card className="border border-(--hairline) bg-card rounded-xl">
         <CardHeader>
-          <CardTitle className="text-lg font-mono uppercase tracking-[0.16em] text-(--fg)">
-            S.T.A.R. Story
+          <CardTitle className="text-base font-semibold text-(--fg)">
+            One story, start to result
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {sections.map((sec, idx) => (
-            <div key={idx} className="space-y-1">
-              <div className="font-mono uppercase tracking-[0.16em] text-xs text-(--fg-subtle)">
+            <div key={idx} className="space-y-1 max-w-[52ch]">
+              <div className="font-medium text-(--fg)">
                 {sec.label}
               </div>
               <div className="text-sm text-(--fg-muted) leading-relaxed">
@@ -37,7 +37,7 @@ export function StarStory({ situation, task, action, result, tags }: StarStoryPr
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-md border border-(--accent-border) bg-(--accent-bg) px-2 py-0.5 text-xs text-(--amber) font-mono tracking-wider"
+                className="rounded-md border border-(--accent-border) bg-(--accent-bg) px-2 py-0.5 text-xs text-(--amber)"
               >
                 {tag}
               </span>

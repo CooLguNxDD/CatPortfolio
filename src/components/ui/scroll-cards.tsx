@@ -136,7 +136,7 @@ export function ScrollCards({
             data-card-id={card.id}
           >
             {card.art ? (
-              <div className="mb-1 text-3xl leading-none" aria-hidden="true">
+              <div className="mb-2 text-3xl leading-none" aria-hidden="true">
                 {card.art}
               </div>
             ) : null}

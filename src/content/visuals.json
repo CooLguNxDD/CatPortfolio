@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "motion": {
+    "unitMs": 200,
+    "micro": 1,
+    "enter": 3,
+    "hero": 5,
+    "flow": 14,
+    "drift": 32,
+    "staggerMs": 60,
+    "travelPx": 24,
+    "easeOut": [
+      0.22,
+      1,
+      0.36,
+      1
+    ],
+    "easeInOut": [
+      0.65,
+      0,
+      0.35,
+      1
+    ],
+    "playAt": 0.35
+  },
+  "story": {
+    "headline": "I build AI agents and the systems behind them.",
+    "sub": "Every fish below is a real project. Pick one to see what it does.",
+    "tankCta": "Dive into the 3D tank",
+    "deepTitle": "Under the hood",
+    "foldTitle": "Read the long version",
+    "moreTitle": "Also in the water",
+    "stationLimit": 10,
+    "absorbs": {
+      "always": [
+        "hero",
+        "fishTank"
+      ],
+      "untailored": [
+        "kpiGrid",
+        "card"
+      ]
+    },
+    "folds": [
+      "composite",
+      "prose",
+      "codeSnippet",
+      "archDiagram",
+      "starStory",
+      "comparison"
+    ]
+  },
+  "scenes": {
+    "weltel-ai": {
+      "kind": "hub",
+      "short": "Clinician AI",
+      "headline": "clinical tools",
+      "alt": "Three model providers feed one MCP hub, which fans out to every clinical tool.",
+      "count": "clinical tools",
+      "hub": "MCP",
+      "sources": [
+        "Gemini",
+        "OpenAI",
+        "Offline"
+      ]
+    },
+    "weltel-devops": {
+      "kind": "cut",
+      "short": "Cloud cost",
+      "headline": "AWS cost",
+      "alt": "A stack of cloud spend loses its top slices while self-hosted runners pick up the jobs.",
+      "count": "AWS cost",
+      "before": "AWS bill",
+      "after": "Own runners"
+    },
+    "weltel-mobile": {
+      "kind": "chat",
+      "short": "Mobile chat",
+      "headline": "mobile commits",
+      "alt": "Two phones exchange chat messages in real time through a GraphQL hub.",
+      "left": "Patient",
+      "right": "Clinician",
+      "hub": "GraphQL"
+    },
+    "weltel-platform": {
+      "kind": "switchboard",
+      "short": "SMS platform",
+      "headline": "SMS gateways",
+      "alt": "Every SMS gateway is rewired from the old request library to Axios.",
+      "count": "SMS gateways",
+      "from": "request",
+      "to": "Axios"
+    },
+    "d3-aks-gitops": {
+      "kind": "migrate",
+      "short": "AKS move",
+      "headline": "AKS migration",
+      "alt": "Customer sites move one by one from a k3s cluster to a new AKS cluster built on Pulumi, ArgoCD and monitoring.",
+      "from": "k3s",
+      "to": "AKS",
+      "layers": [
+        "Pulumi",
+        "ArgoCD",
+        "Monitoring"
+      ]
+    },
+    "d3-k8s-operator": {
+      "kind": "autoscale",
+      "short": "K8s operator",
+      "headline": "operator commits",
+      "alt": "Pods grow and shrink under a load curve, with one switch for the scaling mode.",
+      "modes": [
+        "HPA",
+        "KEDA",
+        "Off"
+      ]
+    },
+    "d3-monitoring": {
+      "kind": "funnel",
+      "short": "Alert relay",
+      "headline": "monitoring commits",
+      "alt": "A noisy cloud of alerts funnels into a single chat thread.",
+      "from": "Alerts",
+      "to": "One thread"
+    },
+    "d3-agent-fleet": {
+      "kind": "gate",
+      "short": "Agent fleet",
+      "headline": "image-pin tests",
+      "alt": "Planner, worker and reviewer cats pass work along to a gate that only opens when a human says yes.",
+      "agents": [
+        "Planner",
+        "Worker",
+        "Reviewer"
+      ],
+      "gate": "Human yes",
+      "target": "Prod"
+    }
+  },
+  "tank": {
+    "sub": "Every fish down there is a real project.",
+    "dive": "Dive into the tank",
+    "swipe": "Swipe up to dive",
+    "search": "Find a fish or ask a question"
+  },
+  "ask": {
+    "footnote": "Questions are stored, shortened if long. Page changes vanish on reload."
+  },
+  "tour": [
+    {
+      "id": "welcome",
+      "title": "Every fish is a project",
+      "mouse": "Bigger fish, bigger project. Deeper water, older work.",
+      "touch": "Bigger fish, bigger project. Deeper water, older work."
+    },
+    {
+      "id": "dive",
+      "title": "Dive in",
+      "mouse": "Scroll down over the water, or press Dive.",
+      "touch": "Tap Dive, or swipe up on the water."
+    },
+    {
+      "id": "explore",
+      "title": "Meet a project",
+      "mouse": "Click a fish. Drag to look around, scroll to zoom.",
+      "touch": "Tap a fish. Drag to look around, pinch to zoom."
+    },
+    {
+      "id": "find",
+      "title": "Find your way",
+      "mouse": "Browse shows every project, Ask answers questions, Controls sets the scene.",
+      "touch": "Browse shows every project, Ask answers questions, Controls sets the scene."
+    }
+  ]
+}

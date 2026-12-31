@@ -9,10 +9,10 @@
  */
 
 import { useEffect, useRef, useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { ArrowUp } from "lucide-react"
 import { FishTankView } from "@/blocks/FishTank"
 import { FishDossier } from "@/components/fish/FishDossier"
-import { FishFlatGrid } from "@/components/fish/FishFlatGrid"
+import { ViewSwitch } from "@/components/ViewSwitch"
 import { FishTankChrome } from "@/components/fish/FishTankChrome"
 import { SonarMiniMap } from "@/components/fish/SonarMiniMap"
 import { DepthScrubber } from "@/components/fish/DepthScrubber"
@@ -30,6 +30,7 @@ import type { Layout } from "@/content/schema"
 import type { DemoSearch } from "@/router"
 import { cn } from "@/lib/utils"
 import "@/styles/fish-tank.css"
+import "@/styles/tank-hud.css"
 
 export interface FishTankStageProps {
   layout: Layout
@@ -56,9 +57,6 @@ export function FishTankStage({
   const [tutorialOpen, setTutorialOpen] = useState(
     () => !usePreferencesStore.getState().tankTutorialSeen && !demoSearch.f,
   )
-  // The tour only renders in the 3D view; in Flat it stays pending (it shows
-  // once the visitor switches to 3D) and must not swallow Escape or hotkeys.
-  const tutorialVisible = tutorialOpen && tank.chrome === "3d"
   const closeTutorial = () => {
     setTutorialOpen(false)
     usePreferencesStore.getState().setTankTutorialSeen(true)
@@ -91,7 +89,7 @@ export function FishTankStage({
   }
 
   useTankHotkeys({
-    enabled: tank.chrome === "3d" && !shortcutsOpen && !tutorialVisible,
+    enabled: !shortcutsOpen && !tutorialOpen,
     domains: tank.domains,
     onPrevSpecimen: tank.focusedSlug ? handlePrev : undefined,
     onNextSpecimen: tank.focusedSlug ? handleNext : undefined,
@@ -190,7 +188,7 @@ export function FishTankStage({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape") return
-      if (tutorialVisible) {
+      if (tutorialOpen) {
         closeTutorial()
         return
       }
@@ -217,12 +215,12 @@ export function FishTankStage({
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [tutorialVisible, shortcutsOpen, controlsOpen, askOpen, tank.focusedSlug, tank.tankScene])
+  }, [tutorialOpen, shortcutsOpen, controlsOpen, askOpen, tank.focusedSlug, tank.tankScene])
 
-  // The panel belongs to the submerged scene (and the 3D view).
+  // The panel belongs to the submerged scene.
   useEffect(() => {
-    if (tank.tankScene !== "tank" || tank.chrome !== "3d") setControlsOpen(false)
-  }, [tank.tankScene, tank.chrome])
+    if (tank.tankScene !== "tank") setControlsOpen(false)
+  }, [tank.tankScene])
 
   // Phones start with sonar hidden (review v2: no always-open HUD); it is one
   // tap away in Scene controls. Desktop keeps the slice default (visible).
@@ -238,7 +236,6 @@ export function FishTankStage({
   }, [])
 
   useEffect(() => {
-    if (tank.chrome !== "3d") return
     const stage = stageRef.current
     if (!stage) return
     let lastWheelTime = 0
@@ -292,19 +289,17 @@ export function FishTankStage({
       stage.removeEventListener("touchstart", onTouchStart)
       stage.removeEventListener("touchend", onTouchEnd)
     }
-  }, [tank.chrome, tank.tankState])
+  }, [tank.tankState])
 
   return (
     <div
       ref={stageRef}
       id="fish-tank"
       className={cn("ft-stage", className)}
-      data-view={tank.chrome}
       data-fishtank-stage={tank.tankScene}
-      data-fishtank-chrome={tank.chrome}
       data-ask-open={askOpen ? "true" : undefined}
     >
-      {/* Floating view toggles — not a second sticky header */}
+      {/* Floating actions, not a second sticky header */}
       <div className="ft-top-actions">
         {tank.tankScene === "tank" ? (
           <button
@@ -313,76 +308,29 @@ export function FishTankStage({
             onClick={() => fishBus.emit("tank:surface")}
             title="Back to the surface (Esc)"
           >
-            ↑ Surface
+            <ArrowUp aria-hidden="true" /> Surface
           </button>
         ) : null}
-        <div
-          className="ft-view-pills"
-          role="group"
-          aria-label="Tank view"
-        >
-          <button
-            type="button"
-            className={cn("ft-chip-btn", tank.chrome === "3d" && "is-on")}
-            aria-pressed={tank.chrome === "3d"}
-            onClick={() => fishBus.emit("view:chrome", "3d")}
-          >
-            3D
-          </button>
-          <button
-            type="button"
-            className={cn("ft-chip-btn", tank.chrome === "flat" && "is-on")}
-            aria-pressed={tank.chrome === "flat"}
-            onClick={() => fishBus.emit("view:chrome", "flat")}
-          >
-            Flat
-          </button>
-          <Link
-            to="/"
-            search={{ ...demoSearch, v: "text" }}
-            className="ft-chip-btn no-underline"
-          >
-            Text
-          </Link>
-        </div>
+        <ViewSwitch current="tank" onChange={() => fishBus.emit("view:chrome", "flat")} />
       </div>
 
-      {tank.chrome === "flat" ? (
-        <FishFlatGrid
+      <div className="ft-canvas-host">
+        <FishTankView
           fish={tank.fish}
+          immersive
           highlightSlugs={tank.scene.highlightSlugs}
-          curationLabel={
-            layout.meta?.tailored || demoSearch.j
-              ? (tank.curationLabel ?? undefined)
-              : undefined
-          }
-          onSelect={(slug) => fishBus.emit("fish:pick", { slug })}
+          className="relative h-full w-full min-h-[min(70vh,720px)]"
         />
-      ) : (
-        <>
-          <div className="ft-canvas-host">
-            <FishTankView
-              fish={tank.fish}
-              immersive
-              highlightSlugs={tank.scene.highlightSlugs}
-              className="relative h-full w-full min-h-[min(70vh,720px)]"
-            />
-          </div>
-          <FishTankChrome
-            litCount={tank.litCount}
-            total={tank.fish.length}
-            domains={tank.domains}
-            curationLabel={
-              layout.meta?.tailored || demoSearch.j
-                ? tank.curationLabel
-                : null
-            }
-            controlsOpen={controlsOpen}
-          />
-          <SonarMiniMap fish={tank.fish} />
-          <DepthScrubber />
-        </>
-      )}
+      </div>
+      <FishTankChrome
+        litCount={tank.litCount}
+        total={tank.fish.length}
+        domains={tank.domains}
+        curationLabel={layout.meta?.tailored || demoSearch.j ? tank.curationLabel : null}
+        controlsOpen={controlsOpen}
+      />
+      <SonarMiniMap fish={tank.fish} />
+      <DepthScrubber />
 
       <FishDossier
         fish={tank.focusedFish}
@@ -394,12 +342,12 @@ export function FishTankStage({
       />
 
       <SceneControls
-        open={controlsOpen && tank.chrome === "3d"}
+        open={controlsOpen}
         onClose={() => setControlsOpen(false)}
         showBake={Boolean(layout.meta?.tailored || demoSearch.j)}
       />
 
-      <TankTutorial open={tutorialVisible} onClose={closeTutorial} />
+      <TankTutorial open={tutorialOpen} onClose={closeTutorial} />
 
       <ShortcutsModal
         open={shortcutsOpen}

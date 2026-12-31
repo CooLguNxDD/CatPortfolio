@@ -1,20 +1,20 @@
 {
   "version": 1,
   "title": "How this portfolio tailors itself",
-  "introduction": "One job posting becomes a tailored pack and a portfolio link. Two acts show how it is prepared and how it is served.",
+  "introduction": "One job posting goes in. A tailored portfolio, resume and cover letter come out.",
   "tailor": {
-    "introduction": "The server-side pipeline turns a posting into a tailored portfolio, resume and cover letter. The stages below distinguish model work from deterministic steps.",
+    "introduction": "Ten steps, and a model only where judgement is needed.",
     "stages": [
       {
         "id": "ingest",
         "name": "Ingest",
-        "description": "Fetches the job posting from a URL or pasted text.",
+        "description": "Reads the job posting from a link or pasted text.",
         "llm": "no"
       },
       {
         "id": "signals",
         "name": "Signals",
-        "description": "Resolves company and role from the posting.",
+        "description": "Finds the company and the role.",
         "llm": "partly"
       },
       {
@@ -26,37 +26,37 @@
       {
         "id": "fit",
         "name": "Fit",
-        "description": "Scores the posting against the candidate profile on a 1–5 scale.",
+        "description": "Scores the match with my profile from 1 to 5.",
         "llm": "yes"
       },
       {
         "id": "bake",
         "name": "Bake",
-        "description": "Builds a tailored portfolio through discovery, layout planning and composition; mints and stores a short id.",
+        "description": "Picks and lays out the projects that matter for this role.",
         "llm": "yes"
       },
       {
         "id": "links",
         "name": "Links",
-        "description": "Builds the portfolio link with ?j=<short id>. A failed bake still yields a record without a link.",
+        "description": "Makes the ?j= link that opens this portfolio.",
         "llm": "no"
       },
       {
         "id": "resume",
         "name": "Resume",
-        "description": "Tailors the resume to the posting from the candidate's CV facts only.",
+        "description": "Rewrites the resume, using only facts from my CV.",
         "llm": "yes"
       },
       {
         "id": "resume-pdf",
         "name": "Resume PDF",
-        "description": "Renders the one-page PDF.",
+        "description": "Prints it on exactly one page.",
         "llm": "no"
       },
       {
         "id": "cover",
         "name": "Cover",
-        "description": "Tailors a cover letter. Omits the portfolio link rather than inventing one.",
+        "description": "Writes the letter, and never invents a link.",
         "llm": "yes"
       },
       {
@@ -67,20 +67,20 @@
       }
     ],
     "qualityGates": [
-      "CV fact gate — every claim must exist in the CV.",
-      "Exactly one page with at least 95% fill.",
-      "Roles in reverse-chronological order."
+      "Every claim is in the CV",
+      "One page, at least 95% full",
+      "Newest role first"
     ],
-    "humanReview": "A human always reviews and submits. Nothing is applied automatically.",
+    "humanReview": "A human always reviews and submits.",
     "recordedRun": {
       "role": "Software Developer 1, API platform team",
       "company": "a large fintech company",
       "fit": "3.7 / 5",
-      "resume": "1 page · 99.2% fill · fact gate passed · reverse-chronological roles",
-      "cover": "Includes an honest gaps paragraph — no production federated GraphQL router or API metering yet.",
-      "previewLabel": "Illustration of a real bake",
+      "resume": "One page, 99.2% full, every claim checked.",
+      "cover": "Names the gaps honestly: no production GraphQL router or API metering yet.",
+      "previewLabel": "A real run, names removed",
       "curationLabel": "Tailored for an API platform role",
-      "previewDescription": "A ?j= link loads a stored layout, with no LLM at view time. Highlighted specimens stay bright; the rest dim. Any failure falls back to the baked snapshot.",
+      "previewDescription": "The fish that matter for this role stay bright.",
       "specimens": [
         {
           "slug": "weltel-ai",
@@ -106,40 +106,40 @@
     }
   },
   "serve": {
-    "introduction": "The same tailored link, or an Ask request, follows this path. Only service roles are shown.",
+    "introduction": "Opening that link sends a request down this road.",
     "hops": [
       {
         "id": "browser",
         "role": "Browser",
-        "description": "The visitor opens the portfolio link or asks a question."
+        "description": "You open the link or ask a question."
       },
       {
         "id": "github-pages",
         "role": "GitHub Pages",
-        "description": "Serves the static portfolio site to the browser."
+        "description": "Sends the site itself."
       },
       {
         "id": "cloudflare-worker",
         "role": "Cloudflare Worker",
-        "description": "The edge proxy holds the API key as an encrypted secret and injects it. The browser never sees a key."
+        "description": "Adds the API key. The browser never sees it."
       },
       {
         "id": "home-router",
         "role": "Home router",
-        "description": "Forwards the request to the home server."
+        "description": "Passes the request to my server."
       },
       {
         "id": "agent-server",
         "role": "Whiskers Agent server",
-        "description": "Serves stored layouts and routes model work when needed."
+        "description": "Looks up the stored layout, or calls a model."
       },
       {
         "id": "model",
         "role": "Local LLM or Claude",
-        "description": "Model work runs on dual RTX 3060 via the LiteLLM gateway, or on Claude."
+        "description": "Answers questions, on two RTX 3060 cards at home or on Claude."
       }
     ],
-    "response": "The response returns the same way, back to the browser.",
-    "fallback": "Any hop down → baked snapshot. The portfolio remains readable when the backend is offline."
+    "response": "The answer comes back the same way.",
+    "fallback": "If any stop is down, the page shows its saved copy."
   }
 }

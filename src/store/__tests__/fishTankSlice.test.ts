@@ -94,10 +94,8 @@ describe("fishTankSlice", () => {
 
   it("resets fully", () => {
     useStore.getState().setQuery("mcp")
-    useStore.getState().setChrome("flat")
     useStore.getState().resetFishTankUi()
     expect(useStore.getState().query).toBe("")
-    expect(useStore.getState().chrome).toBe("3d")
     expect(useStore.getState().state).toBe("surface")
   })
 

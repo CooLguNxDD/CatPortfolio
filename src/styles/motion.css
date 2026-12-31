@@ -1,0 +1,12 @@
+/* Generated from design/visuals.yaml by npm run compile:visuals. Do not edit. */
+:root {
+  --mo-micro: 200ms;
+  --mo-enter: 600ms;
+  --mo-hero: 1000ms;
+  --mo-flow: 2800ms;
+  --mo-drift: 6400ms;
+  --mo-stagger: 60ms;
+  --mo-travel: 24px;
+  --mo-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mo-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}

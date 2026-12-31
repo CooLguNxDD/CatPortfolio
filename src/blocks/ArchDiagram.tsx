@@ -9,10 +9,10 @@ const MermaidDiagram = lazy(() => import("./MermaidDiagram"));
 /** `archDiagram` block: renders `source` as an inline SVG data-URI (`kind: "svg"`) or a lazy-loaded Mermaid diagram, in a titled card. */
 export function ArchDiagram({ title, kind, source }: ArchDiagramProps) {
   return (
-    <div className="w-full py-6">
+    <div className="w-full">
       <Card className="border border-(--hairline) bg-card rounded-xl overflow-hidden">
         <CardHeader className="border-b border-(--hairline)">
-          <CardTitle className="text-base font-mono uppercase tracking-[0.16em] text-(--fg)">
+          <CardTitle className="text-base font-semibold text-(--fg)">
             {title}
           </CardTitle>
         </CardHeader>

@@ -2,9 +2,8 @@
  * LayoutRenderer — schema-driven block tree + Open Design matrix chrome.
  *
  * When `meta.dag.levels` is present:
- *   - horizontal level bands
- *   - viewport-aligned scroll lighting (useLayoutDag)
- *   - sticky minimap + persona + tech filter
+ *   - one titled band per level, always at full contrast
+ *   - bands a host page folds or already tells itself (`presentation`)
  * Otherwise: simple stagger (+ optional 12-col span grid).
  */
 
@@ -12,7 +11,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type ComponentType,
   type CSSProperties,
 } from "react";
@@ -25,14 +23,18 @@ import {
   useLayoutTheme,
   type LayoutThemeMode,
 } from "@/hooks/useLayoutTheme";
-import { useLayoutDag } from "@/hooks/useLayoutDag";
 import { AgenticHeader } from "@/components/AgenticHeader";
 import { SourceCitations } from "@/components/SourceCitations";
 import { cn } from "@/lib/utils";
 import { LayoutRenderContext } from "./layoutContext";
+import {
+  normalizeDagLevels,
+  splitFolded,
+  unfoldAround,
+  visibleBlocks,
+  type Presentation,
+} from "./dagLevels";
 import "@/styles/matrix.css";
-
-type Persona = "recruiter" | "architect" | "exec";
 
 function renderBlock(
   block: Block,
@@ -40,7 +42,6 @@ function renderBlock(
   reduced: boolean | null,
   opts?: {
     style?: CSSProperties;
-    isCurrent?: boolean;
     matrix?: boolean;
   },
 ) {
@@ -70,7 +71,7 @@ function renderBlock(
         data-block-id={block.id}
         data-dag-id={block.id}
         style={opts.style}
-        className={cn("min-w-0 h-full", opts.isCurrent && "is-current")}
+        className="min-w-0 h-full"
       >
         {shell}
       </section>
@@ -96,218 +97,71 @@ function renderBlock(
 function MatrixLevels({
   layout,
   reduced,
+  presentation,
 }: {
   layout: Layout;
   reduced: boolean | null;
+  presentation?: Presentation;
 }) {
-  const { levels, progress, activeIdx, litLevels, jumpToLevel } =
-    useLayoutDag(layout);
-  const [persona, setPersona] = useState<Persona>("recruiter");
-  const [tech, setTech] = useState<string | null>(null);
-
-  const byId = useMemo(
-    () => new Map(layout.blocks.map((b) => [b.id, b])),
-    [layout.blocks],
+  const levels = useMemo(() => normalizeDagLevels(layout), [layout]);
+  const { open, folded } = useMemo(
+    () => splitFolded(layout, presentation),
+    [layout, presentation],
   );
+  const byId = useMemo(() => new Map(open.map((b) => [b.id, b])), [open]);
   const used = new Set<string>();
   let anim = 0;
-
-  const techTags = useMemo(() => {
-    const set = new Set<string>();
-    for (const b of layout.blocks) {
-      if (b.type !== "card") continue;
-      const bag =
-        (b.props as { tech?: string; tags?: string[] }).tech ||
-        ((b.props as { tags?: string[] }).tags || []).join(" ");
-      for (const t of bag.split(/\s+/)) {
-        if (t) set.add(t.replace(/[^A-Za-z0-9.+#-]/g, ""));
-      }
-    }
-    // Prefer OD defaults if present
-    const preferred = [
-      "MCP",
-      "EKS",
-      "Terraform",
-      "React-Native",
-      "GraphQL",
-      "pgvector",
-    ];
-    const ordered = preferred.filter((p) =>
-      [...set].some((s) => s.toLowerCase() === p.toLowerCase() || s.includes(p)),
-    );
-    return ordered.length ? ordered : [...set].slice(0, 8);
-  }, [layout.blocks]);
-
-  const toggleTech = (t: string) => {
-    setTech((prev) => (prev === t ? null : t));
-  };
+  const bands = levels
+    .map((lvl) => ({
+      ...lvl,
+      blocks: lvl.nodes
+        .map((id) => byId.get(id))
+        .filter((b): b is Block => Boolean(b)),
+    }))
+    .filter((lvl) => lvl.blocks.length > 0);
+  for (const band of bands) for (const b of band.blocks) used.add(b.id);
+  const rest = [...byId.values()].filter((b) => !used.has(b.id));
 
   return (
-    <div className="matrix-home" data-persona={persona}>
-      <div className="matrix-page">
-        {/* Sticky: minimap only. Persona + tech sit in normal flow so they
-            cannot paint over the L0 hero (translucent 3-row chrome did). */}
-        <div className="matrix-sticky-chrome">
-          <div className="dag-minimap" aria-label="Story level minimap">
-            <div className="dag-minimap-title">
-              Story levels ·{" "}
-              <span className="dag-t">{Math.round(progress * 100)}%</span> ·{" "}
-              <span className="dag-level-label">
-                {levels[activeIdx]?.label ?? "—"}
-              </span>
+    <div className="matrix-home">
+      <div className="matrix-page dag-levels" id="bento">
+        {bands.map((band) => {
+          // Explicit level.cols wins (e.g. deep-dive cols:1); else pack peers.
+          const cols = Math.min(4, Math.max(1, band.cols ?? band.blocks.length));
+          const nodes = (
+            <div className={cn("dag-level-nodes", `cols-${cols}`)}>
+              {band.blocks.map((block) =>
+                renderBlock(block, anim++, reduced, { matrix: true }),
+              )}
             </div>
-            <div className="dag-progress" aria-hidden>
-              <i style={{ width: `${Math.round(progress * 100)}%` }} />
+          );
+          return (
+            <section
+              key={`lvl-${band.level}-${band.label}`}
+              className="dag-level"
+              id={`level-${band.level}`}
+              data-dag-level={band.level}
+            >
+              <h3 className="dag-level-title">{band.label}</h3>
+              {nodes}
+            </section>
+          );
+        })}
+        {rest.map((block) => (
+          <section key={`orphan-${block.id}`} className="dag-level" data-dag-level="rest">
+            <div className="dag-level-nodes cols-1">
+              {renderBlock(block, anim++, reduced, { matrix: true })}
             </div>
-            <div className="dag-minimap-nodes">
-              {levels.map((lvl, i) => (
-                <button
-                  key={`dot-${lvl.level}`}
-                  type="button"
-                  className={cn(
-                    "dag-dot",
-                    litLevels.has(i) && "is-lit",
-                    i === activeIdx && "is-current",
-                  )}
-                  data-dag-level-jump={lvl.level}
-                  aria-current={i === activeIdx ? "true" : undefined}
-                  onClick={() => jumpToLevel(lvl.level)}
-                >
-                  L{lvl.level} {lvl.label}
-                </button>
-              ))}
+          </section>
+        ))}
+        {folded.length ? (
+          <details className="dag-fold">
+            <summary>{presentation?.foldTitle ?? "More"}</summary>
+            <div className="dag-level-nodes cols-1">
+              {folded.map((block) => renderBlock(block, anim++, reduced, { matrix: true }))}
             </div>
-          </div>
-        </div>
-
-        <div className="matrix-filters">
-          <nav className="persona-bar" aria-label="Visitor persona">
-            {(
-              [
-                ["recruiter", "⏱ Recruiter TL;DR"],
-                ["architect", "🛠 Staff Architect"],
-                ["exec", "💼 Exec ROI"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={cn("persona-btn", persona === id && "is-active")}
-                data-persona={id}
-                aria-pressed={persona === id}
-                onClick={() => setPersona(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-
-          {techTags.length > 0 ? (
-            <div className="tech-filter" aria-label="Tech stack filter">
-              {techTags.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={cn("tech-tag", tech === t && "is-active")}
-                  data-tech={t}
-                  aria-pressed={tech === t}
-                  onClick={() => toggleTech(t)}
-                >
-                  #{t}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        <div
-          className={cn(
-            "dag-levels",
-            tech && "is-tech-filtering",
-          )}
-          id="bento"
-        >
-          {levels.map((lvl, i) => {
-            const nodes = lvl.nodes
-              .map((id) => byId.get(id))
-              .filter((b): b is Block => Boolean(b));
-            for (const n of nodes) used.add(n.id);
-            // Explicit level.cols wins (e.g. deep-dive cols:1); else pack peers.
-            const cols = Math.min(
-              4,
-              Math.max(
-                1,
-                typeof lvl.cols === "number" ? lvl.cols : nodes.length || 1,
-              ),
-            );
-            const lit = litLevels.has(i);
-            const current = i === activeIdx;
-            const isLastBand = i === levels.length - 1;
-
-            // Tech filter: mark match on cards with data-tech
-            const nodeShell = nodes.map((block, ni) => {
-              const el = renderBlock(block, anim++, reduced, {
-                matrix: true,
-                isCurrent: current && ni === 0,
-              });
-              if (!tech || !el) return el;
-              // Wrap to apply tech-match class based on block props
-              const p = block.props as { tech?: string; tags?: string[] };
-              const bag = (
-                p.tech ||
-                (p.tags || []).join(" ") ||
-                ""
-              ).toLowerCase();
-              const match =
-                bag.includes(tech.toLowerCase()) ||
-                bag.replace(/[\s_]/g, "-").includes(tech.toLowerCase());
-              return (
-                <div
-                  key={`wrap-${block.id}`}
-                  data-tech={p.tech || (p.tags || []).join(" ")}
-                  className={cn(match && "tech-match", "min-w-0 h-full")}
-                >
-                  {el}
-                </div>
-              );
-            });
-
-            return (
-              <section
-                key={`lvl-${lvl.level}-${lvl.label}`}
-                className={cn(
-                  "dag-level",
-                  lit && "is-lit",
-                  current && "is-current",
-                  isLastBand && "is-last-band",
-                )}
-                data-dag-level={lvl.level}
-              >
-                <div className="dag-level-meta">
-                  <span className="lvl-idx">L{lvl.level}</span>
-                  <span>{lvl.label}</span>
-                </div>
-                <div className={cn("dag-level-nodes", `cols-${cols}`)}>
-                  {nodeShell}
-                </div>
-              </section>
-            );
-          })}
-
-          {layout.blocks
-            .filter((b) => !used.has(b.id))
-            .map((block) => (
-              <section
-                key={`orphan-${block.id}`}
-                className="dag-level is-lit"
-                data-dag-level="rest"
-              >
-                <div className="dag-level-nodes cols-1">
-                  {renderBlock(block, anim++, reduced, { matrix: true })}
-                </div>
-              </section>
-            ))}
-        </div>
+          </details>
+        ) : null}
       </div>
     </div>
   );
@@ -337,6 +191,7 @@ function usePatchHighlight(
       .filter((n): n is HTMLElement => Boolean(n));
     if (!nodes.length) return;
 
+    unfoldAround(nodes[0]);
     nodes[0].scrollIntoView({
       behavior: reduced ? "auto" : "smooth",
       block: "center",
@@ -371,15 +226,18 @@ function usePatchHighlight(
 
 /**
  * Renders a `Layout`'s blocks through the registry — DAG-banded matrix rows
- * when `meta.dag` is present, else a stagger/span grid — applying the
+ * when `meta.dag` is present, else a stagger/span grid, applying the
  * layout's theme and pulse-highlighting any patched blocks on change.
  */
 export function LayoutRenderer({
   layout,
   themeMode = "auto",
+  presentation,
 }: {
   layout: Layout;
   themeMode?: LayoutThemeMode;
+  /** What the host page already shows (hide) or wants folded. */
+  presentation?: Presentation;
 }) {
   const reduced = useReducedMotion();
   useLayoutTheme(layout, { mode: themeMode });
@@ -405,9 +263,9 @@ export function LayoutRenderer({
       )}
       data-layout-canvas={hasDag ? "matrix" : usesGrid ? "grid" : "stack"}
     >
-      <AgenticHeader meta={layout.meta} />
+      {presentation?.quiet ? null : <AgenticHeader meta={layout.meta} />}
       {hasDag ? (
-        <MatrixLevels layout={layout} reduced={reduced} />
+        <MatrixLevels layout={layout} reduced={reduced} presentation={presentation} />
       ) : (
         <div
           className={cn(
@@ -415,7 +273,7 @@ export function LayoutRenderer({
             !usesGrid && "flex flex-col gap-6",
           )}
         >
-          {layout.blocks.map((block, i) => {
+          {visibleBlocks(layout, presentation).map((block, i) => {
             const span = block.layout?.span;
             const order = block.layout?.order;
             const style: CSSProperties = {};

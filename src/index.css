@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./styles/motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -81,8 +82,8 @@
   --social-bg: color-mix(in oklch, var(--card) 60%, transparent);
   --shadow: var(--shadow-card);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Geist Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: var(--sans);
   --mono: ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
@@ -270,7 +271,7 @@ html[data-light="true"] {
     background-image: var(--glow-ambient);
   }
   html {
-    @apply font-sans;
+    font-family: var(--sans);
   }
 }
 
