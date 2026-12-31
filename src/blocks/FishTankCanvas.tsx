@@ -488,6 +488,8 @@ export default function FishTankCanvas({
         })
 
       const el = tagEls.get(specimen.slug)
+      // The element may outlive the scene that last set it.
+      if (el) el.dataset.level = "0"
       fishObjs.push({
         mesh: hero.group,
         data: specimen,
@@ -495,10 +497,15 @@ export default function FishTankCanvas({
         tag: el ? { el, sizes: measureTag(el), level: 0, rect: null } : null,
       })
     }
-    // The first measure may have used a stand-in font.
-    void document.fonts?.ready.then(() => {
-      if (!disposed) for (const { tag } of fishObjs) if (tag) tag.sizes = measureTag(tag.el)
+    // The words change size when the font arrives or a chat patch rewrites a number.
+    const wordsObserver = new ResizeObserver((entries) => {
+      const changed = new Set(entries.map((e) => e.target.closest(".ft-tag")))
+      for (const { tag } of fishObjs) if (tag && changed.has(tag.el)) tag.sizes = measureTag(tag.el)
     })
+    for (const { tag } of fishObjs) {
+      const words = tag?.el.querySelector(".ft-tag-words")
+      if (words) wordsObserver.observe(words)
+    }
 
     // Deferred / live palette resample. Circadian changes call this in-place
     // so the scene is not torn down when day/night mode flips.
@@ -711,11 +718,16 @@ export default function FishTankCanvas({
     }
 
     /** The project under the pointer: its tag first, then the fish itself. */
-    function projectAtPointer(): THREE.Group | null {
+    function tagAtPointer(): THREE.Group | null {
       const x = (pointer.x * 0.5 + 0.5) * cachedRect.width
       const y = (-pointer.y * 0.5 + 0.5) * cachedRect.height
-      const tagged = fishObjs.find(({ tag }) => tag?.rect && x >= tag.rect.left && x <= tag.rect.right && y >= tag.rect.top && y <= tag.rect.bottom)
-      if (tagged) return tagged.mesh
+      return fishObjs.find(({ tag }) => tag?.rect && x >= tag.rect.left && x <= tag.rect.right && y >= tag.rect.top && y <= tag.rect.bottom)?.mesh ?? null
+    }
+
+    /** A tag first, then the fish itself. */
+    function projectAtPointer(): THREE.Group | null {
+      const tagged = tagAtPointer()
+      if (tagged) return tagged
       raycaster.setFromCamera(pointer, camera)
       let obj: THREE.Object3D | null = raycaster.intersectObjects(fishObjs.map((o) => o.mesh), true)[0]?.object ?? null
       while (obj && !obj.userData?.slug) obj = obj.parent
@@ -909,7 +921,7 @@ export default function FishTankCanvas({
       raycaster.setFromCamera(pointer, camera)
 
       // Click on the cat, unless a tag floats in front of it
-      if (catParts && !pointedAt) {
+      if (catParts && !tagAtPointer()) {
         const catHits = raycaster.intersectObjects([catParts.hitBox], false)
         if (catHits.length > 0) {
           catTriggerSwat = true
@@ -1640,6 +1652,7 @@ export default function FishTankCanvas({
 
     return () => {
       disposed = true
+      wordsObserver.disconnect()
       cat.dispose()
       for (const o of fishObjs) o.hero.dispose()
       world.dispose()
