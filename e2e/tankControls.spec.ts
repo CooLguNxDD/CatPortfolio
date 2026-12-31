@@ -71,6 +71,8 @@ test.describe("Tank controls (phone)", () => {
     await bar.getByRole("button", { name: "Ask" }).click()
     await expect(page.getByTestId("scene-controls")).toHaveCount(0)
     await expect(page.getByRole("complementary", { name: "Ask Agent" })).toBeVisible()
+    // The sheet covers most of a phone: no project tag floats around it.
+    await expect(page.locator(".ft-tag").filter({ visible: true })).toHaveCount(0)
   })
 })
 

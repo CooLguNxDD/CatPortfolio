@@ -2,7 +2,8 @@
    the canvas sets --w1..3 / --h1..3 once measured, and data-level as room allows. */
 .ft-tags { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; user-select: none; }
 .ft-tag { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; font-family: var(--mono); }
-.ft-tag:not([data-level="0"]) { visibility: visible; }
+/* Inherit, so a stage that hides the tags hides them all. */
+.ft-tag:not([data-level="0"]) { visibility: inherit; }
 /* The line up to the fish. */
 .ft-tag::before { content: ""; position: absolute; left: -0.75px; top: -13px; width: 1.5px; height: 13px; background: linear-gradient(transparent, var(--scene-accent)); transform-origin: bottom; }
 .ft-tag-box {

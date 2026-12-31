@@ -60,7 +60,7 @@ test.describe("Fish tank 3D", () => {
       page.evaluate(() => {
         const tag = document.querySelector('.ft-tag[data-level="3"]') ?? document.querySelector('.ft-tag[data-level="2"]')
         const r = tag?.querySelector(".ft-tag-box")?.getBoundingClientRect()
-        return tag && r ? { x: r.x + r.width / 2, y: r.y + 13, open: tag.getAttribute("data-level") === "3", words: tag.querySelector(".ft-tag-words")?.textContent } : null
+        return tag && r ? { slug: tag.getAttribute("data-slug"), x: r.x + r.width / 2, y: r.y + 13, open: tag.getAttribute("data-level") === "3", words: tag.querySelector(".ft-tag-words")?.textContent } : null
       })
     await expect(async () => {
       const at = await follow()
@@ -69,8 +69,9 @@ test.describe("Fish tank 3D", () => {
     }).toPass(GROWN)
     await expect(async () => {
       const at = await follow()
-      if (at) await page.mouse.click(at.x, at.y)
-      await expect(page).toHaveURL(/[?&]f=weltel-/, { timeout: 1_000 })
+      expect(at).not.toBeNull()
+      await page.mouse.click(at!.x, at!.y)
+      await expect(page).toHaveURL((url) => url.searchParams.get("f") === at!.slug, { timeout: 5_000 })
     }).toPass(GROWN)
   })
 
