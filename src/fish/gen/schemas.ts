@@ -290,14 +290,10 @@ export const SkinLayerSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("stripe"), color: Hex, y: z.number(), width: z.number(), from: z.number(), to: z.number(), bend: z.number(), soft: z.number() }).strict(),
   /** Cell spots. */
   z.object({ kind: z.literal("spots"), color: Hex, size: z.number(), cover: z.number(), up: z.number(), soft: z.number() }).strict(),
-  /** Soft cloudy variation. */
-  z.object({ kind: z.literal("mottle"), color: Hex, size: z.number(), strength: z.number() }).strict(),
   /** A region along the body (head, tail). */
   z.object({ kind: z.literal("region"), color: Hex, from: z.number(), to: z.number(), soft: z.number(), strength: z.number() }).strict(),
   /** Gill slits. */
   z.object({ kind: z.literal("gills"), color: Hex, at: z.number(), count: z.number().int(), gap: z.number(), y: z.number(), height: z.number() }).strict(),
-  /** Scute plates (turtle shells and skin). */
-  z.object({ kind: z.literal("cells"), color: Hex, size: z.number(), line: z.number(), strength: z.number() }).strict(),
 ])
 export type SkinLayer = z.infer<typeof SkinLayerSchema>
 
@@ -350,7 +346,9 @@ const Base = {
   family: z.string(),
   /** Body length in units at scale 1. */
   length: z.number().positive(),
-  skin: z.object({ base: Hex, layers: z.array(SkinLayerSchema), gloss: z.number().min(0).max(1), scales: z.number().min(0).max(1), glow: z.number().min(0).max(1) }).strict(),
+  /** Flat facets of the body: [light, detailed]. Fewer is chunkier. */
+  facets: z.tuple([z.number().int().min(24), z.number().int().min(24)]),
+  skin: z.object({ base: Hex, layers: z.array(SkinLayerSchema), gloss: z.number().min(0).max(1), glow: z.number().min(0).max(1) }).strict(),
   motion: Motion,
 }
 

@@ -1,10 +1,11 @@
 /**
  * The cat on the rim, built from `cat.json`: smooth blobs per moving part,
- * meshed, coloured and given a fur length per vertex. Pure; runs in the
- * asset worker. The rig that moves the parts is `object3D/Cat/mesh/catGiantMesh.ts`.
+ * meshed, folded into flat facets and joined by a few hand-placed ones (ears,
+ * nose). Pure; runs in the asset worker. The rig that moves the parts is `object3D/Cat/mesh/catGiantMesh.ts`.
  */
-import { hexLinear, lerp3, sdCapsule, sdEllipsoid, smax, smin, smoothstep, type V3 } from "../field"
-import type { MeshData } from "../mesh"
+import { facet } from "../facet"
+import { cross, hexLinear, lerp3, normalize, sdCapsule, sdEllipsoid, smax, smin, smoothstep, type V3 } from "../field"
+import { MeshBuilder, type MeshData } from "../mesh"
 import type { Field } from "../nets"
 import { meshField } from "../surface"
 import CAT from "./cat.json"
@@ -22,29 +23,37 @@ interface Paint {
   at: V3
   r: V3
   color: string
-  /** 1 = no fur here. */
-  bare: number
   mirror?: boolean
 }
+interface Poly {
+  color: string
+  points: V3[]
+  faces: [number, number, number][]
+}
 interface PartSpec {
-  cell: [number, number]
-  fur: number
+  /** Fineness of the shape before folding, in units. */
+  cell: number
+  /** Flat facets it is folded into. */
+  facets: number
   blobs: Blob[]
+  /** Hand-placed facets: ears, nose. */
+  polys?: Poly[]
   paint: Paint[]
 }
 interface CatSpec {
   /** Size of the whole cat, and of its head on top of that. */
   scale: { body: number; head: number }
-  coat: { root: string; tip: string; tone: [number, number] }
+  coat: string
   pivots: Record<"head" | "earL" | "earR" | "eyeL" | "eyeR" | "shoulder" | "elbow" | "wrist" | "tail", V3>
-  eye: { radius: number }
+  /** Radius, and depth as a share of it. */
+  eye: { radius: number; flat: number }
   tail: { bones: number; length: number; radius: [number, number] }
   parts: Record<string, PartSpec | { mirrorOf: string }>
 }
 
 export const CAT_SPEC = CAT as unknown as CatSpec
 
-/** Parts whose fur is worn, by id; fx.y of their vertices is the fur length in units. */
+/** Low poly parts by id. */
 export type CatMeshes = Record<string, MeshData>
 
 const flip = (p: V3): V3 => [-p[0], p[1], p[2]]
@@ -79,7 +88,7 @@ function bounds(blobs: readonly Blob[], pad: number): [V3, V3] {
   return [lo, hi]
 }
 
-function buildPart(spec: PartSpec, tier: 0 | 1, seed: number): MeshData {
+function buildPart(spec: PartSpec, seed: number): MeshData {
   const blobs = sides(spec.blobs, mirrorBlob)
   const paint = sides(spec.paint, mirrorPaint).map((p) => ({ ...p, rgb: hexLinear(p.color) }))
   const field: Field = (x, y, z) => {
@@ -90,27 +99,33 @@ function buildPart(spec: PartSpec, tier: 0 | 1, seed: number): MeshData {
     }
     return d
   }
-  const cell = spec.cell[tier]
+  const { cell } = spec
   const [lo, hi] = bounds(blobs, cell * 2 + 0.6)
-  const mesh = meshField(field, {
+  const smooth = meshField(field, {
     lo,
     hi,
     cell,
     seed,
     grounded: false,
-    surface: { color: CAT_SPEC.coat.tip, tip: CAT_SPEC.coat.tip, tone: CAT_SPEC.coat.tone, occlusion: [0.7, 0.8] },
+    surface: { color: CAT_SPEC.coat, tip: CAT_SPEC.coat, tone: [1, 0], occlusion: [0.7, 0.8] },
     paint: (p, _n, c) => {
       for (const q of paint) c = lerp3(c, q.rgb, spot(q, p))
       return c
     },
   })
-  for (let i = 0; i < mesh.position.length / 3; i++) {
-    const p: V3 = [mesh.position[i * 3]!, mesh.position[i * 3 + 1]!, mesh.position[i * 3 + 2]!]
-    let length = spec.fur
-    for (const q of paint) length *= 1 - q.bare * spot(q, p)
-    mesh.fx[i * 4 + 1] = length
+  const b = new MeshBuilder()
+  b.append(facet(smooth, spec.facets))
+  for (const poly of spec.polys ?? []) {
+    const c = hexLinear(poly.color)
+    for (const f of poly.faces) {
+      const [p, q, r] = f.map((i) => poly.points[i]!) as [V3, V3, V3]
+      const n = normalize(cross([q[0] - p[0], q[1] - p[1], q[2] - p[2]], [r[0] - p[0], r[1] - p[1], r[2] - p[2]]))
+      const s = b.count
+      for (const v of [p, q, r]) b.vertex({ p: v, n, c })
+      b.tri(s, s + 1, s + 2)
+    }
   }
-  return mesh
+  return b.build()
 }
 
 function spot(q: Paint, p: V3): number {
@@ -130,10 +145,10 @@ function mirrored(m: MeshData): MeshData {
   return { position, normal, index, color: m.color.slice(), fx: m.fx.slice(), uv: m.uv.slice(), move: m.move.slice() }
 }
 
-export function buildCat(tier: 0 | 1): CatMeshes {
+export function buildCat(): CatMeshes {
   const out: CatMeshes = {}
   for (const [i, [id, spec]] of Object.entries(CAT_SPEC.parts).entries()) {
-    out[id] = "mirrorOf" in spec ? mirrored(out[spec.mirrorOf]!) : buildPart(spec, tier, 700 + i)
+    out[id] = "mirrorOf" in spec ? mirrored(out[spec.mirrorOf]!) : buildPart(spec, 700 + i)
   }
   return out
 }

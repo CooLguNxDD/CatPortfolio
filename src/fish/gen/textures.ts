@@ -103,24 +103,3 @@ export function grainTexture(size: number, seed: number): TextureData {
   const layers = [8, 16, 32, 64].map((p, i) => ({ n: tileNoise(seed + i * 71, p), a: [0.34, 0.28, 0.22, 0.16][i]! }))
   return toNormal(size, (x, y) => layers.reduce((s, l) => s + l.n(x, y) * l.a, 0), size / 40)
 }
-
-/** Overlapping fish scales: normal in RGB, height in A. */
-export function scaleTexture(size: number): TextureData {
-  const rows = 8
-  const height = (x: number, y: number) => {
-    let best = 0
-    for (let k = -1; k <= 2; k++) {
-      const row = Math.floor(x * rows) - k
-      const cx = (row + 0.5) / rows
-      const off = (((row % 2) + 2) % 2) * 0.5
-      const cy = (Math.round(y * rows * 0.5 - off) + off) / (rows * 0.5)
-      const dx = (x - cx) * rows
-      const dy = (y - cy) * rows * 0.5
-      const d = Math.hypot(dx * 0.72, dy * 1.5)
-      // Rows nearer the head lie on top.
-      if (d < 0.95) best = Math.max(best, 0.35 + 0.16 * (2 + k) - d * d * 0.32 - dx * 0.1)
-    }
-    return best
-  }
-  return toNormal(size, height, size / 26)
-}

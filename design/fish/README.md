@@ -29,10 +29,11 @@ Nothing is downloaded and there is no asset build step: edit JSON, reload.
 - **New environment:** add a row to `environments.json`. The picker, the schema test and the saved preference pick it up. A layout can open one by default with `fishTank.tankTheme: <id>`; the visitor's own pick wins.
 - **New plant, rock or coral:** add a row to `props.json` (generator, seed, variants, params per `gen/schemas.ts`), then name it in an environment's `scatter`.
 - **New animal:** add a row to `species.json` (body plan `fish`, `ray`, `turtle` or `jelly`), then name it in `schools`.
+- **More or fewer facets:** animals and the cat are low poly. Change `facets` in `species.json` or per part in `cat.json`.
 - **Look at one shape:** `npm run dev`, then open `scripts/asset-sheet/index.html` on the dev server.
 - **Check:** `npx vitest run src/fish` builds every shape and environment and checks it.
 
-`prop.count` and `cells` pairs are `[light, detailed]`: light is drawn by the hundred, detailed only close to the camera.
+`prop.count`, `cells` and species `facets` pairs are `[light, detailed]`: light is drawn by the hundred, detailed only close to the camera.
 
 ## Default WelTel school
 

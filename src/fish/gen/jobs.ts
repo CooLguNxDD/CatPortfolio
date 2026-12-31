@@ -8,7 +8,7 @@ import { buildProp, type Tier } from "./generators"
 import { meshBuffers, type MeshData } from "./mesh"
 import PROPS from "./props.json"
 import type { CreatureSpec, PropSpec } from "./schemas"
-import { causticTexture, grainTexture, scaleTexture, type TextureData } from "./textures"
+import { causticTexture, grainTexture, type TextureData } from "./textures"
 
 export const SPECIES_SPECS = SPECIES as unknown as Readonly<Record<string, CreatureSpec>>
 export const PROP_SPECS = PROPS as unknown as Readonly<Record<string, PropSpec>>
@@ -16,8 +16,8 @@ export const PROP_SPECS = PROPS as unknown as Readonly<Record<string, PropSpec>>
 export interface JobTypes {
   prop: { args: { id: string; tier: Tier }; result: MeshData[] }
   creature: { args: { id: string; tier: Tier; skin: [number, number] }; result: { mesh: CreatureMesh; skin: SkinData } }
-  cat: { args: { tier: Tier }; result: CatMeshes }
-  textures: { args: { caustic: number }; result: { caustic: TextureData; grain: TextureData; scales: TextureData } }
+  cat: { args: Record<string, never>; result: CatMeshes }
+  textures: { args: { caustic: number }; result: { caustic: TextureData; grain: TextureData } }
 }
 export type JobKind = keyof JobTypes
 export type JobArgs<K extends JobKind> = JobTypes[K]["args"]
@@ -36,12 +36,12 @@ const JOBS: { [K in JobKind]: { run: (a: JobArgs<K>) => JobResult<K>; buffers: (
     buffers: (r) => [...meshBuffers(r.mesh.body), ...meshBuffers(r.mesh.fins), r.skin.rgba.buffer as ArrayBuffer],
   },
   cat: {
-    run: ({ tier }) => buildCat(tier),
+    run: () => buildCat(),
     buffers: (r) => Object.values(r).flatMap(meshBuffers),
   },
   textures: {
-    run: ({ caustic }) => ({ caustic: causticTexture(caustic, 7), grain: grainTexture(256, 3), scales: scaleTexture(128) }),
-    buffers: (r) => [r.caustic, r.grain, r.scales].map((t) => t.data.buffer as ArrayBuffer),
+    run: ({ caustic }) => ({ caustic: causticTexture(caustic, 7), grain: grainTexture(256, 3) }),
+    buffers: (r) => [r.caustic, r.grain].map((t) => t.data.buffer as ArrayBuffer),
   },
 }
 

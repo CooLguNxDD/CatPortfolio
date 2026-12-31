@@ -6,7 +6,7 @@
  * and turtles split those rows into an upper and an under side); the last rows
  * are the eye as a ramp from pupil to rim.
  */
-import { clamp, fbm3, hashString, hexSrgb, lerp3, noise3, smoothstep, type V3 } from "../field"
+import { clamp, hashString, hexSrgb, lerp3, noise3, smoothstep, type V3 } from "../field"
 import type { CreatureSpec, SkinLayer, TurtleSpec } from "../schemas"
 
 export interface SkinData {
@@ -76,7 +76,6 @@ const PAINTERS: { [K in SkinLayer["kind"]]: Painter<K> } = {
     const r = 0.5 * l.cover * (0.75 + 0.5 * (0.5 + 0.5 * noise3(seed ^ 5, s.px / l.size, s.py / l.size, 3)))
     return { color: l.color, mix: smoothstep(r + l.soft, r - l.soft, d) * smoothstep(l.up, l.up + 0.25, s.y) }
   },
-  mottle: (l, s, seed) => ({ color: l.color, mix: l.strength * smoothstep(-0.25, 0.55, fbm3(seed, s.px / l.size, s.py / l.size, 0.5, 4)) }),
   region: (l, s) => ({ color: l.color, mix: l.strength * smoothstep(l.from - l.soft, l.from + l.soft, s.t) * smoothstep(l.to + l.soft, l.to - l.soft, s.t) }),
   gills: (l, s) => {
     let m = 0
@@ -87,10 +86,6 @@ const PAINTERS: { [K in SkinLayer["kind"]]: Painter<K> } = {
       m = Math.max(m, smoothstep(0.0045, 0.0015, Math.abs(s.t - x)) * smoothstep(1, 0.7, Math.abs(v)))
     }
     return { color: l.color, mix: m * 0.85 }
-  },
-  cells: (l, s, seed) => {
-    const [d1, d2] = cells(seed, s.px / l.size, s.py / l.size)
-    return { color: l.color, mix: l.strength * smoothstep(l.line, l.line * 0.35, d2 - d1) }
   },
 }
 
@@ -124,9 +119,8 @@ function scutes(spec: TurtleSpec, u: number, v: number, seed: number): V3 {
   const plate = hexSrgb(spec.shell.plate)
   const line = hexSrgb(spec.shell.line)
   const edge = hexSrgb(spec.shell.rim)
-  const a = Math.atan2(z - at[1], x - at[0])
-  const rays = 0.5 + 0.5 * noise3(seed ^ 31, Math.cos(a) * 5 + at[0] * 9, Math.sin(a) * 5 + at[1] * 9, d1 * 1.5)
-  let c = lerp3(plate, edge, smoothstep(0.25, 0.8, rays) * smoothstep(0.02, 0.22, d1) * 0.75)
+  // One tone per plate, lighter toward the middle of the back.
+  let c = lerp3(plate, edge, 0.3 + 0.3 * noise3(seed ^ 31, at[0] * 9, at[1] * 9, 0.5))
   c = lerp3(c, line, smoothstep(0.045, 0.012, d2 - d1))
   if (rim > 0.86) {
     const seg = Math.abs(((Math.atan2(z, x) / Math.PI) * 11) % 1)

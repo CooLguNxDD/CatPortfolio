@@ -4,7 +4,7 @@ import * as THREE from "three"
 import type { SchoolSpec } from "@/fish/env/schema"
 import { TAU, hashString } from "@/fish/gen/field"
 import { SPECIES_SPECS, type JobResult } from "@/fish/gen/jobs"
-import { bodyMaterial, creatureTextures, finMaterial, swimUniforms, type SwimUniforms } from "./creatureMaterial"
+import { bodyMaterial, skinTexture, finMaterial, swimUniforms, type SwimUniforms } from "./creatureMaterial"
 import { schoolGeometry, toGeometry } from "./geometry"
 import { createSchool, fishAt, type Pose, type School } from "./schoolMotion"
 import type { WaterUniforms } from "./water"
@@ -33,14 +33,14 @@ export class SchoolMesh {
   private readonly now: Pose = { x: 0, y: 0, z: 0 }
   private readonly next: Pose = { x: 0, y: 0, z: 0 }
 
-  constructor(spec: SchoolSpec, count: number, asset: JobResult<"creature">, scales: THREE.Texture, water: WaterUniforms, anisotropy: number) {
+  constructor(spec: SchoolSpec, count: number, asset: JobResult<"creature">, water: WaterUniforms, anisotropy: number) {
     const creature = SPECIES_SPECS[spec.species]!
     this.school = createSchool(spec, count, hashString(spec.species))
     this.swim = swimUniforms(creature, creature.length * 0.5)
     this.rate = creature.motion.rate * TAU
     this.upright = creature.plan === "jelly"
-    const tex = creatureTextures(asset.skin, scales, anisotropy)
-    this.skin = tex.skin
+    const tex = skinTexture(asset.skin, anisotropy)
+    this.skin = tex
     const geometry = this.upright ? toGeometry(asset.mesh.fins, true) : schoolGeometry(asset.mesh)
     const traits = new Float32Array(count * 4)
     this.school.fish.forEach((f, i) => traits.set([f.seed * 40, 0.85 + f.seed * 0.3, 0, 0.85 + f.seed * 0.3], i * 4))

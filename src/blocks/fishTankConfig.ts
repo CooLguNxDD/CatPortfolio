@@ -155,9 +155,6 @@ export const LABEL_CONFIG = {
 
 export const CAT_CONFIG = {
   rotationYOffset: 0,
-  /** Stacked fur layers per quality tier. */
-  furLayersHigh: 12,
-  furLayersLow: 5,
   huntCursorDistance: 28,
   trackDistance: 35,
   huntDistance: 24,

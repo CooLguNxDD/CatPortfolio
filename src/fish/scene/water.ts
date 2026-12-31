@@ -167,8 +167,6 @@ export interface PatchOptions {
   vertexHead?: string
   /** Runs after begin_vertex; may change `transformed`. */
   vertexMove?: string
-  /** Runs after beginnormal_vertex; may change `objectNormal`. */
-  vertexNormal?: string
   fragmentHead?: string
   /** After colour is known, before lighting. May change diffuseColor. */
   fragmentColor?: string
@@ -199,7 +197,6 @@ export function patchWater<T extends THREE.Material>(material: T, water: WaterUn
     Object.assign(shader.uniforms, waterUniforms(water), o.uniforms)
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vWorld;\nuniform float uTime;\n${o.vertexHead ?? ""}`)
-      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${o.vertexNormal ?? ""}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${o.vertexMove ?? ""}`)
       .replace(
         "#include <project_vertex>",

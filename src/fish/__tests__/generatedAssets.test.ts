@@ -7,7 +7,9 @@ import { buildTerrain, heightField } from "../env/terrain"
 import { buildCat } from "../gen/cat/build"
 import { createAssetFactory } from "../gen/client"
 import { PROP_SPECS, SPECIES_SPECS, runJob } from "../gen/jobs"
-import type { MeshData } from "../gen/mesh"
+import { facet } from "../gen/facet"
+import { triangleCount, type MeshData } from "../gen/mesh"
+import { meshField } from "../gen/surface"
 import { CreatureSpecSchema, PropSpecSchema } from "../gen/schemas"
 import { HERO_SPECIES } from "../heroSpecies"
 import { getModelInfo } from "../modelInfo"
@@ -20,6 +22,7 @@ import { loadBaked } from "@/content/loadLayout"
 const LIGHT = 0
 const DETAILED = 1
 const TRIANGLE_BUDGET = { [LIGHT]: 13_000, [DETAILED]: 60_000 }
+const CAT_FACETS = 1_000
 /** A small box-like stand-in: planting rules only need something with a top and sides. */
 const STAND_IN = runJob("prop", { id: "pebble", tier: LIGHT }).result
 
@@ -74,8 +77,38 @@ describe("generated meshes", () => {
     expect(new Set(skin.rgba).size).toBeGreaterThan(8)
   })
 
-  it("the cat builds every part clean", () => {
-    for (const [part, m] of Object.entries(buildCat(LIGHT))) expect(meshFaults(m), part).toEqual([])
+  it("the cat builds every part clean, in few flat facets", () => {
+    const parts = Object.entries(buildCat())
+    for (const [part, m] of parts) expect(meshFaults(m), part).toEqual([])
+    expect(parts.reduce((n, [, m]) => n + triangleCount(m), 0)).toBeLessThan(CAT_FACETS)
+  })
+})
+
+describe("facet", () => {
+  const R = 2
+  const at = (m: MeshData, i: number) => [m.position[i * 3]!, m.position[i * 3 + 1]!, m.position[i * 3 + 2]!] as const
+  const ball = meshField((x, y, z) => Math.hypot(x, y, z) - R, {
+    lo: [-2.6, -2.6, -2.6], hi: [2.6, 2.6, 2.6], cell: 0.2, seed: 1, grounded: false,
+    surface: { color: "#808080", tip: "#808080", tone: [1, 0], occlusion: [0.5, 0] },
+  })
+
+  it.each([60, 160])("folds a ball into %i flat facets that still close and keep its size", (target) => {
+    const m = facet(ball, target)
+    expect(meshFaults(m)).toEqual([])
+    expect(triangleCount(m)).toBeLessThanOrEqual(target)
+    const open = new Map<string, number>()
+    let volume = 0
+    for (let i = 0; i < m.position.length / 3; i += 3) {
+      const [a, b, c] = [at(m, i), at(m, i + 1), at(m, i + 2)]
+      volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+        const key = [p!.join(), q!.join()].sort().join("|")
+        open.set(key, (open.get(key) ?? 0) + 1)
+      }
+    }
+    expect([...open.values()].filter((n) => n !== 2)).toEqual([])
+    // Outward facing (positive) and not shrunk away.
+    expect(volume / ((4 / 3) * Math.PI * R ** 3)).toBeGreaterThan(0.75)
   })
 })
 

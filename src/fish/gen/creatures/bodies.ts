@@ -20,8 +20,8 @@ type Move = [number, number, number, number]
 
 /** An eyeball set into the head; uv runs from pupil to rim. */
 function addEye(b: MeshBuilder, c: V3, r: number, side: number, move: Move, tier: Tier): void {
-  const rows = tier ? 9 : 6
-  const cols = tier ? 16 : 10
+  const rows = 5
+  const cols = tier ? 11 : 8
   const start = b.count
   const out = normalize([side, 0.12, 0.3])
   const u = normalize([out[2], 0, -out[0]])
@@ -54,8 +54,8 @@ function fishBody(spec: FishSpec, tier: Tier): { b: MeshBuilder; at: FishAt } {
   const back = curve(spec.body.back)
   const belly = curve(spec.body.belly)
   const width = curve(spec.body.width)
-  const rows = tier ? 44 : 22
-  const cols = tier ? 29 : 15
+  const rows = 26
+  const cols = 21
   const b = new MeshBuilder()
   const e = 2 / spec.body.square
   const ring = (t: number, a: number): V3 => {
@@ -78,8 +78,7 @@ function fishBody(spec: FishSpec, tier: Tier): { b: MeshBuilder; at: FishAt } {
     }
   }
   b.grid(0, rows, cols)
-  b.smoothNormals()
-  b.weldSeam(0, rows, cols)
+  b.facet(spec.facets[tier])
   return { b, at: { L, back, belly, width, ring } }
 }
 
@@ -151,8 +150,9 @@ function addFin(b: MeshBuilder, f: Fin, at: FishAt, tier: Tier): void {
   const profile = curve(f.height)
   const c0 = hexLinear(f.color)
   const c1 = hexLinear(f.edge)
-  const cols = Math.max(5, Math.round(f.rays * (tier ? 1 : 0.5)) + 1)
-  const rows = tier ? 7 : 4
+  // A few broad folds, like cut paper.
+  const cols = Math.max(4, Math.min(8, Math.round(f.rays * (tier ? 0.4 : 0.3)) + 1))
+  const rows = tier ? 4 : 3
   for (const side of PAIRED.has(f.on) ? [-1, 1] : [1]) {
     const start = b.count
     const from = b.idx.length
@@ -269,11 +269,10 @@ function ray(spec: RaySpec, tier: Tier): CreatureMesh {
   const lead = curve(spec.wing.lead)
   const trail = curve(spec.wing.trail)
   const b = new MeshBuilder()
-  const cols = tier ? 61 : 31
-  const rows = tier ? 17 : 10
+  const cols = 33
+  const rows = 11
   for (const top of [1, -1]) {
     const start = b.count
-    const from = b.idx.length
     for (let i = 0; i < rows; i++) {
       const c = i / (rows - 1)
       for (let j = 0; j < cols; j++) {
@@ -294,7 +293,6 @@ function ray(spec: RaySpec, tier: Tier): CreatureMesh {
       }
     }
     b.grid(start, rows, cols, top < 0)
-    b.smoothNormals(start, from)
   }
   // Cephalic fins curl forward beside the mouth.
   if (spec.horns > 0) {
@@ -319,6 +317,7 @@ function ray(spec: RaySpec, tier: Tier): CreatureMesh {
     })
     addTube(b, pts, 6)
   }
+  b.facet(spec.facets[tier])
   const { eye } = spec
   for (const s of [-1, 1]) addEye(b, [s * 0.128 * L, 0.012 * L, (0.5 - eye.at) * L], eye.size * L, s, [0, 0.03, 0, 0], tier)
   return { body: b.build(), fins: new MeshBuilder().build() }
@@ -333,14 +332,13 @@ function turtle(spec: TurtleSpec, tier: Tier): CreatureMesh {
   const W = spec.shell.width
   const H = spec.shell.height
   const b = new MeshBuilder()
-  const rows = tier ? 16 : 9
-  const cols = tier ? 41 : 21
+  const rows = 9
+  const cols = 25
   // Shell length is 0.72 of the animal; the outline narrows toward the tail.
   const half = 0.36
   const mid = -0.04
   for (const top of [1, -1]) {
     const start = b.count
-    const from = b.idx.length
     for (let i = 0; i < rows; i++) {
       const r = i / (rows - 1)
       for (let j = 0; j < cols; j++) {
@@ -359,8 +357,6 @@ function turtle(spec: TurtleSpec, tier: Tier): CreatureMesh {
       }
     }
     b.grid(start, rows, cols, top > 0)
-    b.smoothNormals(start, from)
-    b.weldSeam(start, rows, cols)
   }
   const skinUv = (u: number, v: number): [number, number] => [clamp(u, 0.01, 0.99), (0.51 + 0.47 * clamp(v, 0, 1)) * BODY_V]
   // Neck and head.
@@ -376,16 +372,14 @@ function turtle(spec: TurtleSpec, tier: Tier): CreatureMesh {
       uv: skinUv(t * 0.45, 0.02),
       wrap: 0.44 * BODY_V,
     })),
-    tier ? 14 : 8,
+    9,
   )
-  for (const s of [-1, 1]) addEye(b, [s * hr * 0.68 * L, (0.05 + hr * 0.3) * L, (nose - hr * 0.95) * L], spec.eye.size * L, s, [0.05, 0, 0, 0], tier)
   // Flippers: long wings in front, short rudders behind.
   const flipper = (s: number, z0: number, len: number, back: number, chord: number, weight: number) => {
-    const n = tier ? 13 : 7
-    const m = tier ? 9 : 5
+    const n = 9
+    const m = 6
     for (const face of [1, -1]) {
       const start = b.count
-      const from = b.idx.length
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1)
         const w = chord * (1 - t) ** 0.45 * (0.65 + 0.75 * Math.sin(Math.min(1, t * 1.7) * Math.PI * 0.62)) + 0.002
@@ -404,13 +398,14 @@ function turtle(spec: TurtleSpec, tier: Tier): CreatureMesh {
         }
       }
       b.grid(start, n, m, face * s > 0)
-      b.smoothNormals(start, from)
     }
   }
   for (const s of [-1, 1]) {
     flipper(s, 0.2, spec.flipper.front, 0.75, spec.flipper.chord, 1)
     flipper(s, -0.27, spec.flipper.back, 1.05, spec.flipper.chord * 0.8, 0.3)
   }
+  b.facet(spec.facets[tier])
+  for (const s of [-1, 1]) addEye(b, [s * hr * 0.68 * L, (0.05 + hr * 0.3) * L, (nose - hr * 0.95) * L], spec.eye.size * L, s, [0.05, 0, 0, 0], tier)
   return { body: b.build(), fins: new MeshBuilder().build() }
 }
 
@@ -426,8 +421,8 @@ function jelly(spec: JellySpec, tier: Tier): CreatureMesh {
   const c0 = hexLinear(spec.skin.base)
   const c1 = hexLinear(spec.rim)
   const b = new MeshBuilder()
-  const rows = tier ? 18 : 10
-  const cols = tier ? 49 : 25
+  const rows = tier ? 7 : 5
+  const cols = tier ? 25 : 17
   // Outer bell, then the inner floor: two skins give the bell its thickness.
   for (const inner of [0, 1]) {
     const start = b.count
@@ -453,10 +448,9 @@ function jelly(spec: JellySpec, tier: Tier): CreatureMesh {
     }
     b.grid(start, rows, cols, inner === 0)
     b.smoothNormals(start, from)
-    b.weldSeam(start, rows, cols)
   }
   const strand = (a: number, r0: number, len: number, w: number, frill: number, glow: number) => {
-    const n = tier ? 22 : 11
+    const n = tier ? 12 : 8
     const start = b.count
     const from = b.idx.length
     const side: V3 = [-Math.sin(a), 0, Math.cos(a)]

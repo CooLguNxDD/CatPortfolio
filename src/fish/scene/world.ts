@@ -90,8 +90,6 @@ function moodNumbers(m: WaterMood): MoodNumbers {
 
 export class TankWorld {
   readonly water: WaterUniforms = createWaterUniforms()
-  /** Resolved with the shared scale texture once it exists. */
-  readonly scales: Promise<THREE.Texture>
   readonly anisotropy: number
   /** Post settings of the current mood; read by the composer every frame. */
   mood: WaterMood
@@ -123,15 +121,12 @@ export class TankWorld {
     flat.needsUpdate = true
     this.grain = { value: flat }
     this.textures.push(flat)
-    this.scales = o.factory.get("textures", { caustic: o.tier ? 512 : 256 }).then((t) => {
+    void o.factory.get("textures", { caustic: o.tier ? 512 : 256 }).then((t) => {
       const caustic = tiledTexture(t.caustic, this.anisotropy)
       const grain = tiledTexture(t.grain, this.anisotropy)
-      const scales = tiledTexture(t.scales, this.anisotropy)
-      scales.repeat.set(5, 3)
-      this.textures.push(caustic, grain, scales)
+      this.textures.push(caustic, grain)
       this.water.uCausticMap.value = caustic
       this.grain.value = grain
-      return scales
     })
 
     this.sun.target.position.set(0, TANK_CENTER_Y, 0)
@@ -280,9 +275,9 @@ export class TankWorld {
   }
 
   private async release(stage: Stage, s: TankEnvironment["schools"][number]): Promise<void> {
-    const [asset, scales] = await Promise.all([this.o.factory.get("creature", { id: s.species, tier: 0, skin: [256, 128] }), this.scales])
+    const asset = await this.o.factory.get("creature", { id: s.species, tier: 0, skin: [256, 128] })
     if (!stage.alive || this.disposed) return
-    const school = new SchoolMesh(s, s.count[this.o.tier], asset, scales, this.water, this.anisotropy)
+    const school = new SchoolMesh(s, s.count[this.o.tier], asset, this.water, this.anisotropy)
     stage.schools.push(school)
     stage.root.add(school.mesh)
   }

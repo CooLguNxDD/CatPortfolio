@@ -4,7 +4,7 @@
     "name": "Reef manta",
     "latin": "Mobula alfredi",
     "family": "Mobulidae",
-    "length": 6.4,
+    "length": 6.4, "facets": [110, 170],
     "wing": {
       "span": 1.12,
       "lead": [[0, 0.44], [0.12, 0.42], [0.2, 0.34], [0.45, 0.2], [0.75, 0.02], [0.93, -0.2], [1, -0.3]],
@@ -19,10 +19,8 @@
     "skin": {
       "base": "#1a222c",
       "gloss": 0.55,
-      "scales": 0.12,
       "glow": 0,
       "layers": [
-        {"kind": "mottle", "color": "#33414f", "size": 0.09, "strength": 0.55},
         {"kind": "counter", "color": "#eef2f2", "at": 0, "soft": 0.2, "strength": 0.97},
         {"kind": "gills", "color": "#4d565c", "at": 0.3, "count": 5, "gap": 0.035, "y": -1, "height": 0.35}
       ]
@@ -34,7 +32,7 @@
     "name": "Great white shark",
     "latin": "Carcharodon carcharias",
     "family": "Lamnidae",
-    "length": 10.5,
+    "length": 10.5, "facets": [90, 150],
     "body": {
       "back": [[0, 0.004], [0.02, 0.022], [0.08, 0.046], [0.2, 0.078], [0.38, 0.1], [0.55, 0.088], [0.75, 0.05], [0.9, 0.024], [0.96, 0.022], [1, 0.03]],
       "belly": [[0, 0.004], [0.02, 0.016], [0.06, 0.038], [0.14, 0.066], [0.3, 0.094], [0.5, 0.088], [0.7, 0.05], [0.88, 0.022], [1, 0.024]],
@@ -67,10 +65,8 @@
     "skin": {
       "base": "#5a6a75",
       "gloss": 0.45,
-      "scales": 0.12,
       "glow": 0,
       "layers": [
-        {"kind": "mottle", "color": "#45545f", "size": 0.12, "strength": 0.5},
         {"kind": "counter", "color": "#e6eae9", "at": -0.24, "soft": 0.07, "strength": 1},
         {"kind": "gills", "color": "#2c363d", "at": 0.215, "count": 5, "gap": 0.017, "y": -0.12, "height": 0.42}
       ]
@@ -82,7 +78,7 @@
     "name": "Ocellaris clownfish",
     "latin": "Amphiprion ocellaris",
     "family": "Pomacentridae",
-    "length": 4.2,
+    "length": 4.2, "facets": [80, 130],
     "body": {
       "back": [[0, 0.006], [0.02, 0.035], [0.07, 0.085], [0.2, 0.165], [0.4, 0.205], [0.6, 0.18], [0.8, 0.105], [0.93, 0.07], [1, 0.072]],
       "belly": [[0, 0.006], [0.02, 0.03], [0.07, 0.075], [0.2, 0.14], [0.42, 0.185], [0.62, 0.165], [0.8, 0.1], [0.93, 0.068], [1, 0.07]],
@@ -112,11 +108,9 @@
     "skin": {
       "base": "#f0680f",
       "gloss": 0.7,
-      "scales": 0.6,
       "glow": 0,
       "layers": [
         {"kind": "counter", "color": "#ffa048", "at": -0.35, "soft": 0.5, "strength": 0.7},
-        {"kind": "mottle", "color": "#d94f06", "size": 0.12, "strength": 0.4},
         {"kind": "bands", "color": "#f8f6f0", "bands": [[0.235, 0.042, 0.03], [0.53, 0.05, -0.05], [0.9, 0.026, 0]], "edge": "#120e0b", "edgeWidth": 0.013, "wobble": 0.012}
       ]
     },
@@ -127,13 +121,13 @@
     "name": "Green sea turtle",
     "latin": "Chelonia mydas",
     "family": "Cheloniidae",
-    "length": 6.6,
+    "length": 6.6, "facets": [170, 260],
     "shell": {"width": 0.3, "height": 0.13, "rim": "#b98d46", "plate": "#4e3a1c", "line": "#e0c98d"},
     "flipper": {"front": 0.5, "back": 0.2, "chord": 0.15},
     "head": 0.068,
     "belly": "#e7d9a8",
     "eye": {"at": 0.05, "y": 0.2, "size": 0.014, "iris": "#231c12"},
-    "skin": {"base": "#6b6a45", "gloss": 0.35, "scales": 0, "glow": 0, "layers": [{"kind": "mottle", "color": "#4a4b30", "size": 0.12, "strength": 0.6}, {"kind": "cells", "color": "#e2d5a4", "size": 0.055, "line": 0.2, "strength": 0.85}]},
+    "skin": {"base": "#6b6a45", "gloss": 0.35, "glow": 0, "layers": []},
     "motion": {"amp": 0.012, "waves": 0.4, "rate": 0.34, "stiff": 0.5}
   },
   "anthias": {
@@ -141,7 +135,7 @@
     "name": "Lyretail anthias",
     "latin": "Pseudanthias squamipinnis",
     "family": "Serranidae",
-    "length": 1.15,
+    "length": 1.15, "facets": [56, 90],
     "body": {
       "back": [[0, 0.006], [0.03, 0.04], [0.1, 0.09], [0.3, 0.145], [0.55, 0.13], [0.82, 0.06], [1, 0.045]],
       "belly": [[0, 0.006], [0.03, 0.035], [0.1, 0.08], [0.35, 0.13], [0.6, 0.11], [0.82, 0.055], [1, 0.045]],
@@ -159,7 +153,6 @@
     "skin": {
       "base": "#ff7a3c",
       "gloss": 0.7,
-      "scales": 0.5,
       "glow": 0,
       "layers": [{"kind": "counter", "color": "#ffc08a", "at": -0.3, "soft": 0.5, "strength": 0.8}, {"kind": "stripe", "color": "#c65ad8", "y": 0.1, "width": 0.09, "from": 0.1, "to": 0.32, "bend": -0.2, "soft": 0.06}]
     },
@@ -170,7 +163,7 @@
     "name": "Blue tang",
     "latin": "Paracanthurus hepatus",
     "family": "Acanthuridae",
-    "length": 2.3,
+    "length": 2.3, "facets": [56, 90],
     "body": {
       "back": [[0, 0.006], [0.03, 0.05], [0.1, 0.13], [0.3, 0.225], [0.5, 0.23], [0.75, 0.14], [0.92, 0.045], [1, 0.045]],
       "belly": [[0, 0.006], [0.03, 0.045], [0.1, 0.11], [0.3, 0.205], [0.5, 0.215], [0.75, 0.13], [0.92, 0.043], [1, 0.045]],
@@ -188,7 +181,6 @@
     "skin": {
       "base": "#1950e0",
       "gloss": 0.65,
-      "scales": 0.25,
       "glow": 0,
       "layers": [
         {"kind": "counter", "color": "#3f7df2", "at": -0.5, "soft": 0.4, "strength": 0.6},
@@ -204,7 +196,7 @@
     "name": "Bannerfish",
     "latin": "Heniochus acuminatus",
     "family": "Chaetodontidae",
-    "length": 2.1,
+    "length": 2.1, "facets": [56, 90],
     "body": {
       "back": [[0, 0.01], [0.05, 0.04], [0.12, 0.1], [0.28, 0.26], [0.45, 0.31], [0.65, 0.25], [0.85, 0.1], [0.95, 0.055], [1, 0.055]],
       "belly": [[0, 0.01], [0.05, 0.035], [0.14, 0.1], [0.3, 0.22], [0.5, 0.26], [0.68, 0.22], [0.87, 0.08], [1, 0.052]],
@@ -223,7 +215,6 @@
     "skin": {
       "base": "#f4f3ec",
       "gloss": 0.6,
-      "scales": 0.35,
       "glow": 0,
       "layers": [{"kind": "bands", "color": "#121318", "bands": [[0.3, 0.065, 0.05], [0.68, 0.08, 0.09], [0.13, 0.014, 0.02]], "wobble": 0.01}, {"kind": "region", "color": "#f6d43a", "from": 0.82, "to": 1.2, "soft": 0.03, "strength": 0.95}]
     },
@@ -234,7 +225,7 @@
     "name": "Garibaldi",
     "latin": "Hypsypops rubicundus",
     "family": "Pomacentridae",
-    "length": 2.5,
+    "length": 2.5, "facets": [56, 90],
     "body": {
       "back": [[0, 0.008], [0.03, 0.06], [0.1, 0.14], [0.3, 0.235], [0.5, 0.235], [0.78, 0.12], [0.93, 0.07], [1, 0.075]],
       "belly": [[0, 0.008], [0.03, 0.045], [0.1, 0.11], [0.3, 0.2], [0.5, 0.21], [0.78, 0.11], [0.93, 0.07], [1, 0.075]],
@@ -249,7 +240,7 @@
       {"on": "tail", "from": 0.97, "to": 1, "height": [[0, 0.25], [0.5, 0.22], [1, 0.25]], "sweep": 0.17, "fork": 0.35, "rays": 14, "flutter": 0.5, "color": "#ff6a10", "edge": "#ff8d2e", "solid": 0.7}
     ],
     "eye": {"at": 0.12, "y": 0.4, "size": 0.02, "iris": "#d8e04a"},
-    "skin": {"base": "#ff5f08", "gloss": 0.6, "scales": 0.5, "glow": 0, "layers": [{"kind": "mottle", "color": "#e64800", "size": 0.15, "strength": 0.5}, {"kind": "counter", "color": "#ff8c34", "at": -0.4, "soft": 0.5, "strength": 0.6}]},
+    "skin": {"base": "#ff5f08", "gloss": 0.6, "glow": 0, "layers": [ {"kind": "counter", "color": "#ff8c34", "at": -0.4, "soft": 0.5, "strength": 0.6}]},
     "motion": {"amp": 0.06, "waves": 0.8, "rate": 1.5, "stiff": 0.35}
   },
   "sardine": {
@@ -257,7 +248,7 @@
     "name": "Pacific sardine",
     "latin": "Sardinops sagax",
     "family": "Clupeidae",
-    "length": 1.35,
+    "length": 1.35, "facets": [56, 90],
     "body": {
       "back": [[0, 0.006], [0.04, 0.03], [0.15, 0.06], [0.4, 0.085], [0.65, 0.065], [0.9, 0.028], [1, 0.03]],
       "belly": [[0, 0.006], [0.04, 0.03], [0.15, 0.065], [0.4, 0.1], [0.65, 0.075], [0.9, 0.028], [1, 0.03]],
@@ -274,7 +265,6 @@
     "skin": {
       "base": "#b9c9cf",
       "gloss": 1,
-      "scales": 0.6,
       "glow": 0,
       "layers": [
         {"kind": "counter", "color": "#e9f0f1", "at": -0.1, "soft": 0.5, "strength": 0.9},
@@ -289,7 +279,7 @@
     "name": "Neon tetra",
     "latin": "Paracheirodon innesi",
     "family": "Characidae",
-    "length": 1.0,
+    "length": 1.0, "facets": [56, 90],
     "body": {
       "back": [[0, 0.008], [0.04, 0.045], [0.15, 0.09], [0.4, 0.13], [0.65, 0.095], [0.9, 0.045], [1, 0.045]],
       "belly": [[0, 0.008], [0.04, 0.04], [0.15, 0.085], [0.4, 0.13], [0.65, 0.09], [0.9, 0.042], [1, 0.045]],
@@ -306,7 +296,6 @@
     "skin": {
       "base": "#7c8f86",
       "gloss": 0.9,
-      "scales": 0.3,
       "glow": 0.28,
       "layers": [
         {"kind": "counter", "color": "#d9e2dc", "at": -0.25, "soft": 0.3, "strength": 0.9},
@@ -321,7 +310,7 @@
     "name": "Freshwater angelfish",
     "latin": "Pterophyllum scalare",
     "family": "Cichlidae",
-    "length": 2.5,
+    "length": 2.5, "facets": [56, 90],
     "body": {
       "back": [[0, 0.01], [0.05, 0.06], [0.15, 0.17], [0.35, 0.32], [0.52, 0.34], [0.75, 0.2], [0.93, 0.075], [1, 0.07]],
       "belly": [[0, 0.01], [0.05, 0.05], [0.15, 0.15], [0.35, 0.3], [0.52, 0.33], [0.75, 0.2], [0.93, 0.073], [1, 0.07]],
@@ -340,7 +329,6 @@
     "skin": {
       "base": "#d7d6c4",
       "gloss": 0.95,
-      "scales": 0.55,
       "glow": 0,
       "layers": [
         {"kind": "region", "color": "#c9a95a", "from": -0.2, "to": 0.2, "soft": 0.1, "strength": 0.45},
@@ -354,7 +342,7 @@
     "name": "Lanternfish",
     "latin": "Myctophum punctatum",
     "family": "Myctophidae",
-    "length": 1.15,
+    "length": 1.15, "facets": [56, 90],
     "body": {
       "back": [[0, 0.01], [0.04, 0.06], [0.15, 0.105], [0.35, 0.115], [0.65, 0.075], [0.92, 0.032], [1, 0.035]],
       "belly": [[0, 0.01], [0.04, 0.05], [0.15, 0.1], [0.35, 0.115], [0.65, 0.07], [0.92, 0.03], [1, 0.035]],
@@ -370,9 +358,8 @@
     "skin": {
       "base": "#22334f",
       "gloss": 0.9,
-      "scales": 0.4,
       "glow": 0.95,
-      "layers": [{"kind": "mottle", "color": "#3a5684", "size": 0.12, "strength": 0.5}, {"kind": "spots", "color": "#7df4ff", "size": 0.085, "cover": 0.28, "up": -1.2, "soft": 0.04}]
+      "layers": [ {"kind": "spots", "color": "#7df4ff", "size": 0.085, "cover": 0.28, "up": -1.2, "soft": 0.04}]
     },
     "motion": {"amp": 0.075, "waves": 0.95, "rate": 2.1, "stiff": 0.25}
   },
@@ -381,7 +368,7 @@
     "name": "Humpback anglerfish",
     "latin": "Melanocetus johnsonii",
     "family": "Melanocetidae",
-    "length": 3.4,
+    "length": 3.4, "facets": [90, 150],
     "body": {
       "back": [[0, 0.09], [0.05, 0.16], [0.15, 0.25], [0.35, 0.31], [0.6, 0.24], [0.85, 0.1], [1, 0.07]],
       "belly": [[0, 0.12], [0.05, 0.19], [0.15, 0.26], [0.35, 0.29], [0.6, 0.22], [0.85, 0.095], [1, 0.07]],
@@ -401,10 +388,8 @@
     "skin": {
       "base": "#2b2024",
       "gloss": 0.6,
-      "scales": 0,
       "glow": 0,
       "layers": [
-        {"kind": "mottle", "color": "#4a363c", "size": 0.08, "strength": 0.7},
         {"kind": "spots", "color": "#5d464c", "size": 0.05, "cover": 0.4, "up": -1.2, "soft": 0.1},
         {"kind": "region", "color": "#0a0608", "from": -0.2, "to": 0.035, "soft": 0.012, "strength": 1}
       ]
@@ -416,12 +401,12 @@
     "name": "Moon jelly",
     "latin": "Aurelia aurita",
     "family": "Ulmaridae",
-    "length": 3.2,
+    "length": 3.2, "facets": [56, 90],
     "bell": {"radius": 0.52, "height": 0.3, "lobes": 8},
     "arms": {"count": 4, "length": 0.75, "frill": 0.05},
     "tentacles": {"count": 40, "length": 0.4},
     "rim": "#f3d9ec",
-    "skin": {"base": "#c4dcf2", "gloss": 0.8, "scales": 0, "glow": 0.22, "layers": []},
+    "skin": {"base": "#c4dcf2", "gloss": 0.8, "glow": 0.22, "layers": []},
     "motion": {"amp": 0.05, "waves": 0.6, "rate": 0.4, "stiff": 0}
   },
   "crystal_jelly": {
@@ -429,12 +414,12 @@
     "name": "Crystal jelly",
     "latin": "Aequorea victoria",
     "family": "Aequoreidae",
-    "length": 3.0,
+    "length": 3.0, "facets": [56, 90],
     "bell": {"radius": 0.5, "height": 0.42, "lobes": 16},
     "arms": {"count": 5, "length": 0.9, "frill": 0.07},
     "tentacles": {"count": 34, "length": 1.6},
     "rim": "#7dffe0",
-    "skin": {"base": "#3b7bd8", "gloss": 0.8, "scales": 0, "glow": 0.95, "layers": []},
+    "skin": {"base": "#3b7bd8", "gloss": 0.8, "glow": 0.95, "layers": []},
     "motion": {"amp": 0.06, "waves": 0.7, "rate": 0.36, "stiff": 0}
   }
 }

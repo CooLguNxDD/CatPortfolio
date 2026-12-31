@@ -54,16 +54,6 @@ const SWIM_GLSL = /* glsl */ `
     return uBody.y * w * (sin(swimPhase() - w * 1.15 - t * 0.6) + 0.12);
   }
 `
-const SWIM_NORMAL = /* glsl */ `
-  {
-    float slope = (spineAt(move.x + 0.02) - spineAt(move.x - 0.02)) / 0.04;
-    objectNormal.z += slope * objectNormal.x;
-    float w = move.y;
-    float dw = (strokeAt(w + 0.02, move.x) - strokeAt(w - 0.02, move.x)) / 0.04;
-    objectNormal.x -= dw * uBody.w * uBody.z * sign(position.x) * objectNormal.y;
-    objectNormal = normalize(objectNormal);
-  }
-`
 const SWIM_MOVE = /* glsl */ `
   {
     float ph = swimPhase();
@@ -91,7 +81,7 @@ const FRAG_HEAD = /* glsl */ `
   #endif
 `
 
-function skinTexture(skin: SkinData, anisotropy: number): THREE.DataTexture {
+export function skinTexture(skin: SkinData, anisotropy: number): THREE.DataTexture {
   const t = new THREE.DataTexture(skin.rgba, skin.width, skin.height, THREE.RGBAFormat)
   t.colorSpace = THREE.SRGBColorSpace
   t.generateMipmaps = true
@@ -100,16 +90,6 @@ function skinTexture(skin: SkinData, anisotropy: number): THREE.DataTexture {
   t.anisotropy = anisotropy
   t.needsUpdate = true
   return t
-}
-
-export interface CreatureTextures {
-  skin: THREE.DataTexture
-  /** Shared scale normals, repeated along the body. */
-  scales: THREE.Texture
-}
-
-export function creatureTextures(skin: SkinData, scales: THREE.Texture, anisotropy: number): CreatureTextures {
-  return { skin: skinTexture(skin, anisotropy), scales }
 }
 
 export function swimUniforms(spec: CreatureSpec, halfSpan: number): SwimUniforms {
@@ -122,14 +102,13 @@ export function swimUniforms(spec: CreatureSpec, halfSpan: number): SwimUniforms
   }
 }
 
-/** Skin: painted map, scale relief, wet eye, rim light on focus. */
-export function bodyMaterial(spec: CreatureSpec, tex: CreatureTextures, swim: SwimUniforms, water: WaterUniforms, school = false): THREE.MeshStandardMaterial {
-  const { gloss, scales, glow } = spec.skin
+/** Skin: painted map on flat facets, bright eye, rim light on focus. The facets come from the bent shape itself, so they stay flat while it swims. */
+export function bodyMaterial(spec: CreatureSpec, skin: THREE.DataTexture, swim: SwimUniforms, water: WaterUniforms, school = false): THREE.MeshStandardMaterial {
+  const { gloss, glow } = spec.skin
   const m = new THREE.MeshStandardMaterial({
-    map: tex.skin,
+    map: skin,
     vertexColors: true,
-    normalMap: tex.scales,
-    normalScale: new THREE.Vector2(scales * 0.4, scales * 0.4),
+    flatShading: true,
     roughness: 0.78 - gloss * 0.45,
     metalness: gloss > 0.85 ? 0.35 : 0.04,
     side: school ? THREE.DoubleSide : THREE.FrontSide,
@@ -139,21 +118,17 @@ export function bodyMaterial(spec: CreatureSpec, tex: CreatureTextures, swim: Sw
     key: `creature-body|${school}`,
     uniforms: { ...swim, uGlow: { value: glow } } as unknown as Record<string, THREE.IUniform>,
     vertexHead: SWIM_GLSL,
-    vertexNormal: SWIM_NORMAL,
     vertexMove: SWIM_MOVE,
     fragmentHead: FRAG_HEAD,
     // School meshes carry their fins in the same buffer with uv.x < -1.
     fragmentColor: school
       ? /* glsl */ `
-        if (vMapUv.x < -1.0) {
-          float ray = abs(fract(vMapUv.x) - 0.5) * 2.0;
-          diffuseColor.rgb = vColor.rgb * (0.75 + 0.35 * ray);
-        }
+        if (vMapUv.x < -1.0) diffuseColor.rgb = vColor.rgb;
         #ifdef USE_INSTANCING
           diffuseColor.rgb *= vTone;
         #endif`
       : "",
-    fragmentRoughness: "roughnessFactor = mix(roughnessFactor, 0.05, vFx.w * step(-1.0, vMapUv.x));",
+    fragmentRoughness: "roughnessFactor = mix(roughnessFactor, 0.2, vFx.w * step(-1.0, vMapUv.x));",
     fragmentLight: /* glsl */ `
       reflectedLight.indirectDiffuse *= mix(0.35, 1.0, vFx.x);
       reflectedLight.directDiffuse *= mix(0.65, 1.0, vFx.x);
@@ -167,36 +142,27 @@ export function bodyMaterial(spec: CreatureSpec, tex: CreatureTextures, swim: Sw
   })
 }
 
-/** Fins and jelly tissue: see-through, two-sided, with bony rays. */
+/** Fins and jelly tissue: folded like paper, two-sided, a little see-through. */
 export function finMaterial(spec: CreatureSpec, swim: SwimUniforms, water: WaterUniforms): THREE.MeshStandardMaterial {
   const jelly = spec.plan === "jelly"
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
+    flatShading: true,
     roughness: jelly ? 0.15 : 0.4,
     metalness: 0,
     side: THREE.DoubleSide,
     transparent: true,
     depthWrite: !jelly,
   })
-  Object.assign(m, { defines: { STANDARD: "", USE_UV: "" } })
   return patchWater(m, water, {
     key: `creature-fin|${jelly}`,
     uniforms: { ...swim, uGlow: { value: spec.skin.glow } } as unknown as Record<string, THREE.IUniform>,
     vertexHead: SWIM_GLSL,
-    vertexNormal: SWIM_NORMAL,
     vertexMove: SWIM_MOVE,
     fragmentHead: FRAG_HEAD,
     fragmentColor: jelly
       ? "diffuseColor.a *= 1.0 - vFx.w;"
-      : /* glsl */ `
-        {
-          float d = abs(fract(vUv.x) - 0.5);
-          float w = fwidth(vUv.x);
-          float ray = smoothstep(0.2 + w, 0.08, d) * (1.0 - smoothstep(0.35, 0.8, w));
-          float clear = vFx.w;
-          diffuseColor.a *= mix(1.0, mix(0.42, 0.92, ray), clear) * mix(1.0, 0.8, clear * smoothstep(0.6, 1.0, vUv.y));
-          diffuseColor.rgb *= mix(1.0, mix(1.12, 0.72, ray), 0.12 + 0.7 * clear);
-        }`,
+      : "diffuseColor.a *= mix(1.0, 0.82, vFx.w);",
     fragmentLight: /* glsl */ `
       reflectedLight.indirectDiffuse *= mix(0.45, 1.0, vFx.x);
       {

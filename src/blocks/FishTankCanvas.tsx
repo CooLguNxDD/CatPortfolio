@@ -332,14 +332,14 @@ export default function FishTankCanvas({
     tank.add(hologram.group)
 
     // Interactive Giant Predator Cat Mascot perched on the rim
-    const cat = new TankCat(world.water, { layers: tier ? CAT_CONFIG.furLayersHigh : CAT_CONFIG.furLayersLow })
+    const cat = new TankCat(world.water)
     const catParts = cat.parts
     cat.group.position.set(CAT_X, WATER_Y, CAT_Z)
     cat.group.rotation.y = CAT_CONFIG.rotationYOffset
     scene.add(cat.group)
     canvasEl.dataset.tankCat = "growing"
     void assetFactory
-      .get("cat", { tier })
+      .get("cat", {})
       .then((meshes) => {
         if (disposed) return
         cat.attach(meshes)
@@ -458,13 +458,11 @@ export default function FishTankCanvas({
       const hero = new Hero(heroSpecies(specimen.species))
       hero.group.userData = { slug: specimen.slug, data: specimen }
       tank.add(hero.group)
-      void Promise.all([
-        assetFactory.get("creature", { id: hero.species, tier, skin: tier ? [1024, 512] : [512, 256] }),
-        world.scales,
-      ])
-        .then(([asset, scales]) => {
+      void assetFactory
+        .get("creature", { id: hero.species, tier, skin: tier ? [1024, 512] : [512, 256] })
+        .then((asset) => {
           if (disposed) return
-          hero.attach(asset, scales, world.water, world.anisotropy)
+          hero.attach(asset, world.water, world.anisotropy)
           canvasEl.dataset.tankHeroes = String(Number(canvasEl.dataset.tankHeroes) + 1)
         })
         .catch((e: unknown) => console.warn("[aquarium] fish build failed", e))
@@ -1021,7 +1019,7 @@ export default function FishTankCanvas({
       // Building the scene stalls frames too; judge the GPU once it stands.
       const nextStep = (software || canvasEl.dataset.tankScenery === "ready") && !document.hidden ? renderScale.sample(elapsed) : null
       if (nextStep) {
-        if (nextStep.plain) for (const part of [composer, world, cat]) part.simplify()
+        if (nextStep.plain) for (const part of [composer, world]) part.simplify()
         composer.setScale(nextStep.scale)
         world.setPixelHeight(composer.pixelHeight())
         canvasEl.dataset.tankScale = `${nextStep.scale}${nextStep.plain ? " plain" : ""}`

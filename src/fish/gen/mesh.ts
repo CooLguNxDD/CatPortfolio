@@ -2,6 +2,7 @@
  * What every generator returns: plain typed arrays, ready to transfer from the
  * worker and to wrap in a three.js BufferGeometry.
  */
+import { facet } from "./facet"
 import type { V3 } from "./field"
 
 export interface MeshData {
@@ -107,27 +108,31 @@ export class MeshBuilder {
       }
     }
     for (let i = from * 3; i < nrm.length; i += 3) {
-      const l = Math.hypot(nrm[i]!, nrm[i + 1]!, nrm[i + 2]!) || 1
+      const l = Math.hypot(nrm[i]!, nrm[i + 1]!, nrm[i + 2]!)
+      // No face with any area here (the far side of a pole): point it up.
+      if (l === 0) {
+        nrm[i + 1] = 1
+        continue
+      }
       nrm[i] = nrm[i]! / l
       nrm[i + 1] = nrm[i + 1]! / l
       nrm[i + 2] = nrm[i + 2]! / l
     }
   }
 
-  /** Share normals across the seam of a closed (rows × cols) grid. */
-  weldSeam(start: number, rows: number, cols: number): void {
-    const { nrm } = this
-    for (let r = 0; r < rows; r++) {
-      const a = (start + r * cols) * 3
-      const b = a + (cols - 1) * 3
-      const x = nrm[a]! + nrm[b]!
-      const y = nrm[a + 1]! + nrm[b + 1]!
-      const z = nrm[a + 2]! + nrm[b + 2]!
-      const l = Math.hypot(x, y, z) || 1
-      nrm[a] = nrm[b] = x / l
-      nrm[a + 1] = nrm[b + 1] = y / l
-      nrm[a + 2] = nrm[b + 2] = z / l
+  /** Fold everything added so far into about `target` flat facets. */
+  facet(target: number): void {
+    const m = facet(this.build(), target)
+    for (const list of [this.pos, this.nrm, this.col, this.fxs, this.uvs, this.mov, this.idx]) list.length = 0
+    this.append(m)
+  }
+
+  append(m: MeshData): void {
+    const start = this.count
+    for (const [list, data] of [[this.pos, m.position], [this.nrm, m.normal], [this.col, m.color], [this.fxs, m.fx], [this.uvs, m.uv], [this.mov, m.move]] as const) {
+      for (const v of data) list.push(v)
     }
+    for (const i of m.index) this.idx.push(start + i)
   }
 
   build(): MeshData {

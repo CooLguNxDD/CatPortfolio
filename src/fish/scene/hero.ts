@@ -3,7 +3,7 @@ import * as THREE from "three"
 
 import { TAU } from "@/fish/gen/field"
 import { SPECIES_SPECS, type JobResult } from "@/fish/gen/jobs"
-import { bodyMaterial, creatureTextures, finMaterial, swimUniforms, type SwimUniforms } from "./creatureMaterial"
+import { bodyMaterial, skinTexture, finMaterial, swimUniforms, type SwimUniforms } from "./creatureMaterial"
 import { toGeometry } from "./geometry"
 import type { WaterUniforms } from "./water"
 
@@ -46,10 +46,10 @@ export class Hero {
   }
 
   /** The generated mesh has arrived. */
-  attach(asset: JobResult<"creature">, scales: THREE.Texture, water: WaterUniforms, anisotropy: number): void {
+  attach(asset: JobResult<"creature">, water: WaterUniforms, anisotropy: number): void {
     const spec = SPECIES_SPECS[this.species]!
-    const tex = creatureTextures(asset.skin, scales, anisotropy)
-    this.owned.push(tex.skin)
+    const tex = skinTexture(asset.skin, anisotropy)
+    this.owned.push(tex)
     const parts: Array<[typeof asset.mesh.body, THREE.MeshStandardMaterial, number]> = [
       [asset.mesh.body, bodyMaterial(spec, tex, this.swim, water), 1],
       [asset.mesh.fins, finMaterial(spec, this.swim, water), 2],
