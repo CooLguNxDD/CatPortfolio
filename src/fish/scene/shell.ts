@@ -175,6 +175,9 @@ export function createShell(water: WaterUniforms): Shell {
       dome.position.copy(camera.position)
       const open = water.uOpen.value
       far.visible = open > 0.01
+      // Seen from below nothing shows through the surface, so the lens and the
+      // light beams must measure to it, not to the cat tower behind it.
+      for (const m of [near, far]) m.material.depthWrite = open > 0.5
       glass.visible = open < 0.6
       barMat.opacity = 0.6 * (1 - Math.min(1, open / 0.6))
     },

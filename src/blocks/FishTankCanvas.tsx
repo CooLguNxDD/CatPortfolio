@@ -1600,7 +1600,7 @@ export default function FishTankCanvas({
       }
 
       // Wobble ramps in as the camera sinks below the waterline and deepens
-      // with dive progress. Absorption rides scene.fog.density instead.
+      // with dive progress.
       const submerged = clamp((WATER_Y - camera.position.y) / CAMERA_CONFIG.immersionDepthDivisor, 0, 1)
       for (const [i, keep] of pickLabels(tags).entries()) {
         const [label, opacity] = tagged[i]!
