@@ -481,7 +481,7 @@ test.describe('Ask Mode E2E', () => {
     await expect.poll(() => addTurn).toBe(true);
     await page.getByTitle('Close Ask Panel (Esc)').click();
     // focus_slug submerges the tank; the surface Dive CTA is gone.
-    await expect(page.locator('.ft-count')).toContainText('5/', { timeout: 8000 });
+    await expect(page.getByLabel(/^5 of \d+ projects lit$/)).toHaveCount(1, { timeout: 8000 });
     // The caught fish's panel opens on the new project.
     await expect(page.getByRole('heading', { name: 'Fisoul', exact: true })).toBeVisible();
     expect(discarded).toEqual([]);

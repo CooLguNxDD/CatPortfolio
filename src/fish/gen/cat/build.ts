@@ -45,8 +45,10 @@ interface CatSpec {
   scale: { body: number; head: number }
   coat: string
   pivots: Record<"head" | "earL" | "earR" | "eyeL" | "eyeR" | "shoulder" | "elbow" | "wrist" | "tail", V3>
-  /** Radius, and depth as a share of it. */
-  eye: { radius: number; flat: number }
+  /** Radius, depth as a share of it, how far the eyeball leans back, and how high the pupil rests. */
+  eye: { radius: number; flat: number; tilt: number; lift: number }
+  /** The perch: its top, radii, thickness and place; `turns` of rope reach the floor. */
+  tower: { top: number; radius: [number, number]; thick: number; z: number; turns: number }
   tail: { bones: number; length: number; radius: [number, number] }
   parts: Record<string, PartSpec | { mirrorOf: string }>
 }

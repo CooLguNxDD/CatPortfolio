@@ -89,11 +89,25 @@ export const SchoolSchema = z
   })
   .strict()
 
+/** The tank's controls while this environment is shown. */
+export const HudSchema = z
+  .object({
+    accent: Hex,
+    /** Text pictures of what grows here, top row first, all rows equally wide. */
+    plants: z.array(z.array(z.string().min(1).max(7)).min(1).max(5).refine((rows) => new Set(rows.map((r) => r.length)).size === 1, "rows differ in width")).min(1),
+    /** Swimmers, facing right. */
+    fish: z.array(z.string().min(1).max(8)).min(1),
+    /** Repeating seabed characters. */
+    floor: z.string().min(1).max(8),
+  })
+  .strict()
+
 export const EnvironmentSchema = z
   .object({
     label: z.string().max(20),
     hint: z.string().max(60),
     swatch: z.tuple([Hex, Hex]),
+    hud: HudSchema,
     ground: GroundSchema,
     scatter: z.array(ScatterSchema),
     schools: z.array(SchoolSchema),
@@ -111,4 +125,5 @@ export type WaterMood = z.infer<typeof WaterMoodSchema>
 export type GroundSpec = z.infer<typeof GroundSchema>
 export type ScatterSpec = z.infer<typeof ScatterSchema>
 export type SchoolSpec = z.infer<typeof SchoolSchema>
+export type HudSpec = z.infer<typeof HudSchema>
 export type TankEnvironment = z.infer<typeof EnvironmentSchema>

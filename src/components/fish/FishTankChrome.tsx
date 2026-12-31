@@ -17,6 +17,9 @@ import { fishBus } from "@/fish/fishBus"
 import { createFrameChannel } from "@/fish/frameChannel"
 import { DOMAIN_LABEL } from "@/blocks/fishTankTokens"
 import { cn } from "@/lib/utils"
+import type { DomainIdType } from "@/content/schema"
+import { FishShape } from "@/visuals/parts"
+import { sceneAccent } from "@/visuals/ProjectScene"
 import { VISUALS } from "@/visuals/resolve"
 
 export interface FishTankChromeProps {
@@ -115,12 +118,13 @@ export function FishTankChrome({
 
         <div className="ft-tankui">
           <div className="ft-toolbar glass" role="toolbar" aria-label="Aquarium controls">
-            <div className="ft-toolbar-row1 flex items-center gap-2 w-full">
+            <div className="ft-toolbar-row1">
+              <span className="ft-prompt-sign" aria-hidden="true">❯</span>
               <input
                 ref={searchRef}
                 type="search"
                 id="q"
-                className="ft-input flex-1 min-w-[180px]"
+                className="ft-input"
                 value={query}
                 onChange={(e) => fishBus.emit("filter:query", e.target.value)}
                 onKeyDown={(e) => {
@@ -138,21 +142,22 @@ export function FishTankChrome({
                     key={d}
                     type="button"
                     className={cn("ft-chip", domain === d && "on")}
+                    aria-pressed={domain === d}
+                    title={DOMAIN_LABEL[d] || d}
+                    style={sceneAccent(d)}
                     onClick={() => fishBus.emit("filter:domain", d)}
                   >
-                    {DOMAIN_LABEL[d] || d}
+                    <svg viewBox="0 0 100 64" aria-hidden="true"><FishShape species={d as DomainIdType} /></svg>
+                    <span>{DOMAIN_LABEL[d] || d}</span>
                   </button>
                 ))}
               </div>
-              <div className="ft-count shrink-0">
-                <b>
-                  {litCount}/{total}
-                </b>{" "}
-                lit
+              <div className="ft-count" role="img" aria-label={`${litCount} of ${total} projects lit`} title={`${litCount}/${total}`}>
+                {Array.from({ length: total }, (_, i) => <i key={i} data-lit={i < litCount} />)}
               </div>
             </div>
 
-            <div className="ft-toolbar-row2 flex items-center gap-2 w-full pt-1.5 border-t border-(--hairline)">
+            <div className="ft-toolbar-row2">
               {/* Find work · ask · tune the scene (design review v2). Scene
                   toggles live in the Controls panel, one panel at a time. */}
               <button

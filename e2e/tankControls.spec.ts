@@ -46,10 +46,10 @@ test.describe("Tank controls (phone)", () => {
     await expect(panel).toBeVisible()
     await expect(controlsBtn).toHaveAttribute("aria-expanded", "true")
     // Phones start with sonar hidden; one tap shows it.
-    const sonar = panel.getByRole("button", { name: "Hidden" })
+    const sonar = panel.getByRole("button", { name: "Sonar", exact: true })
     await expect(sonar).toHaveAttribute("aria-pressed", "false")
     await sonar.click()
-    await expect(panel.getByRole("button", { name: "Visible" })).toHaveAttribute("aria-pressed", "true")
+    await expect(sonar).toHaveAttribute("aria-pressed", "true")
     await expect(panel.getByText("Pinch")).toBeVisible()
     await expect(panel.getByRole("group", { name: "Dive by year" })).toBeVisible()
 
@@ -94,5 +94,17 @@ test.describe("Tank controls (desktop)", () => {
     const panel = page.getByRole("dialog", { name: "Scene controls" })
     await expect(panel).toBeVisible()
     await expect(panel.getByText("Scroll")).toBeVisible()
+
+    // Typing does what the tiles do, and the controls take the new water's colour.
+    const stage = page.locator(".ft-stage")
+    const accent = () => stage.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--hud-accent"))
+    const before = await accent()
+    const prompt = panel.getByRole("textbox")
+    await prompt.fill("env ke")
+    await prompt.press("Tab")
+    await expect(prompt).toHaveValue("env kelp")
+    await prompt.press("Enter")
+    await expect(panel.getByRole("radio", { name: /kelp/i })).toBeChecked()
+    expect(await accent()).not.toBe(before)
   })
 })

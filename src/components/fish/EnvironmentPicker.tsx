@@ -1,42 +1,31 @@
 /**
- * EnvironmentPicker: swaps the water, seabed, plants and shoals of the tank.
- * The choices are the rows of `fish/env/environments.json`; picking one keeps
- * the camera and the project fish where they are.
+ * EnvironmentPicker: one porthole per row of `fish/env/environments.json`,
+ * in the colours its water has right now. Picking one keeps the camera and
+ * the project fish where they are.
  */
-import { useId } from "react"
-import { resolveTankEnvironment, TANK_ENVIRONMENT_OPTIONS } from "@/fish/env/environments"
-import { usePreferencesStore } from "@/store"
-import "@/styles/fish-env.css"
+import { useId, type CSSProperties } from "react"
+import { TANK_ENVIRONMENTS } from "@/fish/env/environments"
+import type { TankHud } from "@/hooks/useTankHud"
 
-export function EnvironmentPicker({ authored }: { authored?: string }) {
+export function EnvironmentPicker({ hud, onPick }: { hud: TankHud; onPick: (id: string) => void }) {
   const name = useId()
-  const current = resolveTankEnvironment(usePreferencesStore((s) => s.tankEnv), authored)
-  const setTankEnv = usePreferencesStore((s) => s.setTankEnv)
-  const hint = TANK_ENVIRONMENT_OPTIONS.find((o) => o.id === current)?.hint
-
   return (
-    <fieldset className="ft-controls-block ft-env" data-testid="environment-picker">
-      <legend className="ft-controls-name">Environment</legend>
-      <p className="ft-controls-hint" aria-live="polite">{hint}</p>
-      <div className="ft-env-grid">
-        {TANK_ENVIRONMENT_OPTIONS.map((option) => (
-          <label
-            key={option.id}
-            className="ft-env-option"
-            style={{ "--env-top": option.swatch[0], "--env-low": option.swatch[1] } as React.CSSProperties}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={option.id}
-              checked={option.id === current}
-              onChange={() => setTankEnv(option.id)}
-            />
-            <span className="ft-env-swatch" aria-hidden />
-            <span className="ft-env-label">{option.label}</span>
-          </label>
-        ))}
-      </div>
+    <fieldset className="ft-ports" data-testid="environment-picker">
+      <legend className="sr-only">Environment</legend>
+      {Object.entries(TANK_ENVIRONMENTS).map(([id, env]) => (
+        <label
+          key={id}
+          className="ft-port"
+          title={env.label}
+          style={{ "--port-top": env[hud.phase].top, "--port-mid": env[hud.phase].mid, "--port-deep": env[hud.phase].deep, "--port-life": env.hud.accent } as CSSProperties}
+        >
+          <input type="radio" name={name} value={id} checked={id === hud.id} onChange={() => onPick(id)} />
+          <span className="ft-port-glass" aria-hidden="true">
+            <pre>{env.hud.plants[0]!.join("\n")}</pre>
+          </span>
+          <span className="sr-only">{env.label}</span>
+        </label>
+      ))}
     </fieldset>
   )
 }

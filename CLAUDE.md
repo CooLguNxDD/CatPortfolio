@@ -60,7 +60,7 @@
 
 - `/` → `routes/HomePage.tsx` — `usePageLayout` resolves demo (`?j=`), live default, or a patched working copy. Tank mode renders `FishTankStage` (Ask dock + chrome); text mode renders `StoryView`. `components/ViewSwitch.tsx` is the one control between them. Picking a project navigates with `resetScroll: false`; without it the router jumps to the top.
 - `/ask` → `beforeLoad` redirect onto `/` with the same search params. No page component.
-- `App.tsx` shell — nav, one "Appearance" popover (radix `Popover`: mode, accent, theme; portaled with `data-accent` spread so it follows the accent), demo chip. The dev-only Cat companion is no longer mounted from the shell (its header toggle was removed); never statically import the `@/object3D/Cat` barrel into the shell, or every page modulepreloads three. Re-bakes `?j=` into the URL if the session store has a short id but the URL lost it, preserving `v`/`f`/`scrollTo` via `lib/demoSearch.ts` (`mergeDemoSearch` / `clearDemoSearch`). `data-accent` lives on this shell `<div>`, not `<html>` (ThemeProvider's inline theme vars on `documentElement` would beat an attribute selector there). Accent tokens are mode-aware: `html[data-light="true"]` in `index.css` tunes `--accent-*` for light themes that don't declare their own (only `paper` today). The fish tank reads CSS tokens from that same `[data-accent]` shell (`fishTankTokens.ts::accentScopeElement`), not `<html>`, so it inherits the picked accent instead of always seeing the theme's base amber.
+- `App.tsx` shell — nav, one "Appearance" popover (radix `Popover`: mode, accent, theme; portaled with `data-accent` spread so it follows the accent), demo chip. The dev-only Cat companion is no longer mounted from the shell (its header toggle was removed); never statically import the `@/object3D/Cat` barrel into the shell, or every page modulepreloads three. Re-bakes `?j=` into the URL if the session store has a short id but the URL lost it, preserving `v`/`f`/`scrollTo` via `lib/demoSearch.ts` (`mergeDemoSearch` / `clearDemoSearch`). `data-accent` lives on this shell `<div>`, not `<html>` (ThemeProvider's inline theme vars on `documentElement` would beat an attribute selector there). Accent tokens are mode-aware: `html[data-light="true"]` in `index.css` tunes `--accent-*` for light themes that don't declare their own (only `paper` today). The fish tank's 3D scene reads CSS tokens from that same `[data-accent]` shell (`fishTankTokens.ts::accentScopeElement`), not `<html>`; its controls take their colours from the environment instead (see Fish Tank).
 
 ## Story, pictures and motion
 
@@ -70,7 +70,7 @@
 - **Playing:** `visuals/usePlay.ts` gives `still | armed | live | resting`; CSS keys on `[data-play]`. The still state is the finished drawing, so reduced motion, print and the "Animate pages" switch (preference `pageMotion`, `data-motion` on the app root) all show complete pictures. Loops run only on screen.
 - **Story:** `components/story/` (`StoryView`, `StoryOpening`, `ProjectStation`, `DepthRail`, `RimCat`, `school.ts`). `?f=` opens a project. `render/dagLevels.ts` decides which layout blocks the story already tells (`absorbs`) and which wait under the fold (`folds`); a block that chat patched or a `?scrollTo=` link asked for stays shown for the session (`layoutSlice.shownBlockIds`).
 - **One project text:** `components/project/ProjectWords.tsx` is used by the story and by the tank's `FishDossier`.
-- **Tank HUD:** `styles/tank-hud.css` holds the welcome, corner pills and project panel; `fish-tank.css` the bar, sonar, controls and gate.
+- **Tank HUD:** `styles/tank-hud.css` holds the welcome, corner pills and project panel; `tank-console.css` the environment colours, bar, console and year gauge; `fish-tank.css` the stage, sonar and gate.
 - E2E: `e2e/story.spec.ts`, `e2e/pipeline.spec.ts`.
 
 ## Fish Tank
@@ -88,7 +88,7 @@ Ported from the Open Design `tank3d.html` prototype. See `design/fish/README.md`
 | Environments as data (reef, kelp, river, ruins, abyss) | `fish/env/environments.json` + `schema.ts`, `environments.ts` (`resolveTankEnvironment`), `terrain.ts`, `scatter.ts` |
 | Drawing an environment | `fish/scene/world.ts` (swap, growth), `scenery.ts` (`PropBatch`: culling + two detail levels), `schools.ts`, `schoolMotion.ts` (pure), `shell.ts` (surface, glass, backdrop), `particles.ts` |
 | Water light shared by every material | `fish/scene/water.ts` (`patchWater`, `WaterUniforms`), `ambientLight.ts` |
-| Project animals and the cat | `fish/scene/hero.ts`, `fish/scene/tankCat.ts` (flat facets, shader eyes, cat tower) |
+| Project animals and the cat | `fish/scene/hero.ts`, `fish/scene/tankCat.ts` (flat facets, shader eyes, cat tower; a round kitten on purpose, the owner asked for it) |
 | Swim + camera math (pure, testable) | `blocks/fishTankLayout.ts` |
 | Boids steering + cursor intent (pure) | `fish/fishBoids.ts`, `fish/cursorIntent.ts` |
 | Per-fish behaviour states + integrated swim body (pure) | `fish/fishBehavior.ts`, `fish/fishLocomotion.ts` |
@@ -100,8 +100,10 @@ Ported from the Open Design `tank3d.html` prototype. See `design/fish/README.md`
 | Spatial audio (HRTF panner, waterline filter) + its math | `fish/fishAudio.ts`, `fish/audioMath.ts` |
 | Sonar / bathymetry projection (pure) | `fish/sonarProjection.ts`, `fish/bathymetry.ts` |
 | Transient UI: scene, chrome, query, domain, bake dim, depth lock, sonar | `store/fishTankSlice.ts` (non-persisted; rAF smoothstep dive/surface) |
+| Colours of the controls from the environment (pure) | `fish/env/hud.ts`, `hooks/useTankHud.ts` |
+| Console: text aquarium and command words (pure) | `fish/console/{scene,commands}.ts` |
 | Controller & hotkeys composing all of the above | `hooks/{useFishTank,useTankHotkeys}.ts` |
-| Views (DOM) | `components/FishTankStage.tsx`, `components/fish/{FishTankChrome,FishDossier,SonarMiniMap,DepthScrubber,ShortcutsModal,LandscapeGate,SceneControls,EnvironmentPicker,TankTutorial}.tsx` |
+| Views (DOM) | `components/FishTankStage.tsx`, `components/fish/{FishTankChrome,FishDossier,SonarMiniMap,DepthScrubber,ShortcutsModal,LandscapeGate,SceneControls,ConsoleScene,ConsolePrompt,EnvironmentPicker,TankTutorial}.tsx` |
 | Reusable swipe deck | `components/ui/scroll-cards.tsx` (`ScrollCards`: scroll-snap cards, dots, arrow keys, `renderActions`, controlled or not) |
 | Touch gestures (pure): pinch radius, double-tap | `fish/touchGestures.ts` (wired in `FishTankCanvas` pointer handlers) |
 | Pure species names (no three) | `fish/modelInfo.ts` (`getModelInfo(domain)`). DOM views import this, never `fish/scene/*`, or three lands in the entry chunk. |
@@ -121,7 +123,8 @@ Ported from the Open Design `tank3d.html` prototype. See `design/fish/README.md`
 - **Project animals keep their natural colours.** What a fish stands for lives in its species, not in a tint; focus and highlight read through brightness and scale only. They swim in the vertex shader (body wave, wing stroke, fin flutter) driven by locomotion speed; +Z is forward.
 - **Fish are swimmers, not path samples.** `computeFishPose` is a *target*; `fish/fishLocomotion.ts` owns each fish position, velocity and heading. It matches the target velocity as well as chasing its position (so a fish arrives *on* its path at path speed instead of braking onto it), and it only ever reads steering as a heading and a throttle — the body makes way along its own facing and can never slide, stall or pivot in place. Every input goes through it: boids output is a velocity bias, never a displaced target, because a separation term flips sign as two fish pass and a flipping target spins the fish. Shoal bias gain is 0.18 x cruise, measured: above ~0.2 the shoal term beats the path and fish wag.
 - **Feeding is a state machine.** `fish/fishBehavior.ts`: `cruise → hunt → feed → sated → cruise`, with `focused` outranking all of them. Sense 28 / release 34 gives hysteresis on a sinking pellet; a 6 s hunt timeout covers pellets resting below the swim band; the 2.5 s sated cooldown stops one pellet holding the whole shoal. Behaviour decides *what a fish wants*; locomotion decides how fast it can get there.
-- **Underwater bar + Scene controls (design review v2).** The submerged toolbar is search/filters (desktop only) over three primary actions: **Browse projects** (`view:chrome` "flat" → the story), **Ask**, **Controls**. `SceneControls` (bus `controls:toggle` / `controls:close`) holds lighting, the environment picker, sound, sonar, feeding, job highlight, the inline timeline and a gesture/keys guide. `FishTankStage` keeps one panel open at a time (Controls closes Ask/shortcuts and, under 960px, releases the dossier; Ask, fish pick and shortcuts close Controls); Escape order is shortcuts → controls → ask → dossier → surface. Phones show only the three buttons, start with sonar hidden, and toggle it from the panel. `DepthScrubber` is compact chips ("All years" + one per band): a floating strip under the corner pills on desktop, inline in the panel everywhere. E2E: `e2e/tankControls.spec.ts`.
+- **Controls wear the environment.** Everything over the tank (bar, pills, name tags, console, Ask dock, fish panel) takes its colours from the active environment and light, not from the site accent or theme: `hooks/useTankHud.ts` → pure `fish/env/hud.ts::hudPalette` (WCAG contrast pushed, tested for every environment and phase) → `--hud-*` set inline on `.ft-stage`, which remaps the theme tokens below it. The variables are registered with `@property`, so a swap fades.
+- **Underwater bar + console.** The submerged toolbar is a search prompt with fish filters (desktop only) over three primary actions: **Browse projects** (`view:chrome` "flat" → the story), **Ask**, **Controls**. Controls opens the console, `SceneControls` (dialog "Scene controls"; bus `controls:toggle` / `controls:close`): a live text-art aquarium (`ConsoleScene` paints the pure `fish/console/scene.ts`), environment portholes, light switch, animated tiles (sound, sonar, feed, job highlight, tutorial, shortcuts), the year gauge and, with a mouse, a command line (`ConsolePrompt`; words and Tab completion in `fish/console/commands.ts`, handlers in `RUN`). Tiles and typed commands share the same handlers. Little text by design: names live in `aria-label` / `title`. `data-still` on the stage (reduced motion or the site switch, `hooks/useStill.ts`) stops all of its motion. `FishTankStage` keeps one panel open at a time (Controls closes Ask/shortcuts and, under 960px, releases the dossier; Ask, fish pick and shortcuts close Controls); Escape order is shortcuts → controls → ask → dossier → surface. Phones show only the three buttons, start with sonar hidden and have no command line. `DepthScrubber` is the year gauge: a floating strip under the corner pills on desktop, inline in the console everywhere. E2E: `e2e/tankControls.spec.ts`; unit: `fish/__tests__/console.test.ts`.
 - **First-run tutorial.** `TankTutorial` (four `ScrollCards`, touch or mouse wording) opens once per device when the 3D stage mounts, after the landscape gate; `?f=` deep links skip it. Seen = persisted preference `tankTutorialSeen` (any close counts). Scene controls → "Show tutorial" (bus `tutorial:open`) reopens it; it is first in the Escape order and pauses tank hotkeys. E2E suites that exercise other tank features call `e2e/fixtures/tutorial.ts::skipTankTutorial`; the tour itself is `e2e/tankTutorial.spec.ts`.
 - **Surface wheel.** At the surface the canvas wheel handler zooms (and stops propagation) only when the pointer ray hits the cat's hit box; anywhere else it lets the event bubble to `FishTankStage`, which dives on a scroll down. Underwater the canvas owns the wheel for zoom. E2E: `e2e/surfaceWheel.spec.ts`.
 - **Short touch screens (phone landscape, `max-height: 500px` + coarse pointer).** The surface hero swaps its button row (Dive / Ask) for a `.ft-swipe-hint` "Swipe up to dive"; the row is visually hidden but stays in the accessibility tree. Swipe up anywhere on the stage dives (`FishTankStage` touch handler). E2E helper: `e2e/fixtures/swipe.ts::swipeUp`.
@@ -236,7 +239,8 @@ CatPortfolio/
 │   ├── fish/                   # sceneFromLayout matchFish heroSpecies modelInfo renderScale labelLayout
 │   │                           # fishBoids fishBehavior fishLocomotion cursorIntent audioMath sonarProjection bathymetry
 │   │   ├── gen/                # Asset data + generators + worker (pure): props.json creatures/ cat/ generators/
-│   │   ├── env/                # environments.json, schema, terrain, scatter (pure)
+│   │   ├── env/                # environments.json, schema, terrain, scatter, hud (pure)
+│   │   ├── console/            # text aquarium, command words (pure)
 │   │   ├── scene/              # three.js: world water schools hero tankCat shell scenery particles
 │   │   ├── postprocessing/     # waterPass tankComposer
 │   │   ├── shaders/            # noiseCommon underwaterPass
@@ -249,16 +253,16 @@ CatPortfolio/
 │   │   ├── story/              # StoryView StoryOpening ProjectStation DepthRail RimCat school.ts
 │   │   ├── project/            # ProjectWords (few words per project, story + tank panel)
 │   │   ├── ViewSwitch.tsx      # 3D tank / Story
-│   │   ├── fish/               # FishTankChrome FishDossier SonarMiniMap DepthScrubber LandscapeGate SceneControls EnvironmentPicker TankTutorial
+│   │   ├── fish/               # FishTankChrome FishDossier SonarMiniMap DepthScrubber LandscapeGate SceneControls ConsoleScene ConsolePrompt EnvironmentPicker TankTutorial
 │   │   ├── chat/               # ChatPanel ChatMessage
 │   │   ├── ThemeProvider.tsx AgenticHeader.tsx SourceCitations.tsx AgentStatusPill.tsx
 │   │   └── ui/                 # shadcn: button card chart (Recharts ChartContainer) · scroll-cards (ScrollCards deck)
 │   ├── store/                  # index.ts + preferences (persisted) / layout / fishTank / chat slices, applyLayout.ts
-│   ├── hooks/                  # useFishTank useDemoLayout usePageLayout useLayoutTheme usePhonePortrait
+│   ├── hooks/                  # useFishTank useTankHud useStill useDemoLayout usePageLayout useLayoutTheme usePhonePortrait
 │   │                           # useThemeRegistry useThemeTokens useLayoutSessionHydrated
 │   ├── api/                    # octClient harness instructions agentStatus
 │   ├── themes/                 # cozy / neon / paper + Catppuccin; globbed by registry.ts (isLight from --bg)
-│   ├── styles/                 # matrix.css (level bands, fold) · motion.css (generated tokens) · fish-tank.css · tank-hud.css · fish-env.css · pipeline.css
+│   ├── styles/                 # matrix.css (level bands, fold) · motion.css (generated tokens) · fish-tank.css · tank-hud.css · tank-console.css · pipeline.css
 │   ├── lib/                    # utils.ts (cn) · demoSearch.ts
 │   └── types/three.d.ts
 ├── design/                     # Generation source of truth (human/agent editable)

@@ -53,8 +53,7 @@
 /* Beside an open panel the bar keeps its three buttons and centres in what is left. */
 .ft-stage:has(.ft-modal--open[data-docked="true"]) {
   & .ft-tankui { left: calc((100% - 28.5rem) / 2); width: auto; }
-  & .ft-toolbar-row1, & .ft-bathymetry, & .ft-sonar-legend { display: none; }
-  & .ft-toolbar-row2 { border: 0; padding: 0; }
+  & .ft-toolbar-row1, & .ft-bathymetry { display: none; }
 }
 
 /* Line from the fish to its panel. */

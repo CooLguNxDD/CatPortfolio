@@ -102,11 +102,11 @@ function whiskers(): THREE.BufferGeometry {
 /** A carpeted perch on a rope-wound post, cut as coarsely as the cat. */
 function tower(): { post: THREE.BufferGeometry; perch: THREE.BufferGeometry } {
   const profile: THREE.Vector2[] = []
-  const turns = 27
+  const { top, radius, thick, z, turns } = CAT_SPEC.tower
   const turn = 1.5
   for (let i = 0; i <= turns * 2; i++) profile.push(new THREE.Vector2(i % 2 ? 2.65 : 2.25, (i / 2) * turn))
-  const post = new THREE.LatheGeometry(profile, 9).translate(0, -24 - turns * turn, -5)
-  return { post, perch: new THREE.CylinderGeometry(10, 9.2, 2, 13, 1).translate(0, -23.4, -5) }
+  const post = new THREE.LatheGeometry(profile, 9).translate(0, top - thick - turns * turn, z)
+  return { post, perch: new THREE.CylinderGeometry(radius[0], radius[1], thick, 15, 1).translate(0, top - thick / 2, z) }
 }
 
 export class TankCat {
@@ -161,7 +161,7 @@ export class TankCat {
     for (const [socket, out] of [[parts.eyeL, -1], [parts.eyeR, 1]] as const) {
       const mesh = this.add(socket, ball, eye)
       mesh.scale.z = CAT_SPEC.eye.flat
-      mesh.rotation.y = out * 0.34
+      mesh.rotation.set(CAT_SPEC.eye.tilt, out * 0.34, 0)
     }
     const hair = patchWater(new THREE.MeshBasicMaterial({ color: "#d9dde4", transparent: true, opacity: 0.55 }), water, { key: "cat-whisker", caustics: false, fragmentColor: ABOVE_WATER })
     this.add(parts.headPivot, whiskers(), hair)
@@ -179,7 +179,7 @@ export class TankCat {
 
   /** Copy what the animation decided into the eye shader. */
   update(state: CatAnimationState): void {
-    this.eye.uEye.value.set(state.lookX, -state.lookY, state.pupilDilation, state.lid)
+    this.eye.uEye.value.set(state.lookX, CAT_SPEC.eye.lift - state.lookY, state.pupilDilation, state.lid)
   }
 
   dispose(): void {

@@ -1,24 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react"
 import type { PipelineContent } from "@/content/pipelineSchema"
-import { usePreferencesStore } from "@/store"
+import { useStill } from "@/hooks/useStill"
 import { VISUALS } from "@/visuals/resolve"
 import { buildStops, createTimeline, type PipelineStop } from "./timeline"
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
 const STEP_MS = VISUALS.motion.flow * VISUALS.motion.unitMs
-
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION)
-  query.addEventListener("change", onChange)
-  return () => query.removeEventListener("change", onChange)
-}
-
-/** No motion when the system or the site's own switch says so; assumes so until a browser answers. */
-function useStill() {
-  const reduced = useSyncExternalStore(subscribeReducedMotion, () => window.matchMedia(REDUCED_MOTION).matches, () => true)
-  return !usePreferencesStore((s) => s.pageMotion) || reduced
-}
 
 const percent = (progress: number) => `${(progress * 100).toFixed(3)}%`
 

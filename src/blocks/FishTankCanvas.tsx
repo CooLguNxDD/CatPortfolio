@@ -1112,6 +1112,7 @@ export default function FishTankCanvas({
       // Fade the surface composition away during the dive and for fish focus.
       const surfaceFrame = immersive && !selected ? 1 - prog : 0
       const wideSurface = w > CAMERA_CONFIG.dossierSideOffsetBreakpointPx
+      camera.zoom = wideSurface ? 1 : 1 + (CAMERA_CONFIG.portraitSurfaceZoom - 1) * surfaceFrame
       camera.setViewOffset(w, h, wideSurface ? -w * 0.18 * surfaceFrame : 0,
         (wideSurface ? 0.12 : 0.25) * h * surfaceFrame, w, h)
 

@@ -87,7 +87,7 @@ export function SonarMiniMap({ fish }: SonarMiniMapProps) {
         aria-expanded={open}
         title={open ? "Hide sonar" : "Show sonar"}
       >
-        ◎ Sonar
+        <i aria-hidden="true" /> sonar
       </button>
       {open ? (
         <svg

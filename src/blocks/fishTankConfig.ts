@@ -30,6 +30,8 @@ export const CAMERA_CONFIG = {
   wheelZoomSensitivity: 0.02,
   /** Keep the surface camera outside the mascot's oversized head. */
   surfaceMinRadius: 26,
+  /** Tall screens step back so both ears fit beside each other. */
+  portraitSurfaceZoom: 0.84,
   surfaceReturnThreshold: 0.05,
   submergedThreshold: 0.95,
   targetSnapDistance: 0.08,
@@ -144,7 +146,7 @@ export const LABEL_CONFIG = {
   ndcCullY: 1.1,
   litVisibilityThreshold: 0.35,
   hotLitThreshold: 1,
-  pillBackground: "rgba(10, 16, 26, 0.78)",
+  pillBackground: "color-mix(in oklab, var(--card) 82%, transparent)",
   pillShadow: "0 0 10px rgba(0,0,0,0.5)",
   pillBorderAlpha: "88",
   hotShadow: (hex: string) => `0 0 16px ${hex}aa,0 0 6px ${hex}77,0 2px 12px rgba(0,0,0,.6)`,
