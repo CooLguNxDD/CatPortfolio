@@ -22,7 +22,12 @@
     "check:themes": "tsx scripts/gen-themes.ts --check",
     "convert:fish": "node scripts/convert-fish-assets.mjs",
     "worker:dev": "wrangler dev --config cloudflare-worker/wrangler.jsonc",
-    "worker:deploy": "wrangler deploy --config cloudflare-worker/wrangler.jsonc"
+    "worker:deploy": "wrangler deploy --config cloudflare-worker/wrangler.jsonc",
+    "gen:layout-schema": "tsx scripts/gen-layout-schema.ts",
+    "check:layout-schema": "tsx scripts/gen-layout-schema.ts --check",
+    "publish:layout": "tsx scripts/publish-layout.ts",
+    "server:dev": "go -C server run .",
+    "server:test": "go -C server test ./..."
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.9",
@@ -37,10 +42,10 @@
     "mitt": "^3.0.1",
     "motion": "^12.42.2",
     "radix-ui": "^1.6.1",
-    "recharts": "^3.10.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-markdown": "^10.1.0",
+    "recharts": "^3.10.1",
     "remark-gfm": "^4.0.1",
     "shadcn": "^4.13.0",
     "tailwind-merge": "^3.6.0",
@@ -61,7 +66,8 @@
     "typescript": "~6.0.2",
     "vite": "^8.1.1",
     "vitest": "^4.1.9",
-    "yaml": "^2.9.0"
+    "yaml": "^2.9.0",
+    "zod-to-json-schema": "3.25.2"
   },
   "allowScripts": {
     "esbuild@0.28.1": true

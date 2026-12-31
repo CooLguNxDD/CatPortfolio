@@ -23,6 +23,13 @@ const HOSTS = new Set([
   "chevrotain.io", "langium.org", "en.wikipedia.org", // Mermaid parser documentation/attribution.
   "redux.js.org", "redux-toolkit.js.org", "bit.ly", // Recharts bundled dependency diagnostics.
   "docs.google.com", // Declared external context source in design/sources.yaml.
+  // Google Cloud's shared public endpoints and registries used by server/ and deploy/gcp/. A deployed
+  // service address or bucket belongs to one project and must still fail.
+  "cloud.google.com", "docs.cloud.google.com", "console.cloud.google.com", "shell.cloud.google.com", "aistudio.google.com",
+  "aiplatform.googleapis.com", "generativelanguage.googleapis.com", "www.googleapis.com",
+  "run.googleapis.com", "cloudbuild.googleapis.com", "artifactregistry.googleapis.com",
+  "storage.googleapis.com", "iam.googleapis.com", "iam.gserviceaccount.com", "gcr.io", "docker.pkg.dev",
+  "golang.org", // Go module paths.
 ])
 // Reserved documentation domains: allowed only in existing fixtures, never page content/dist.
 const EXAMPLE_FILES = new Set([
@@ -34,6 +41,8 @@ const DEV_FILES = new Set([
   "scripts/gen-layout.ts", "scripts/gen-themes.ts", "scripts/gen-fragments.ts",
   "scripts/check-public-safety.mjs", // The scanner's explicit loopback policy constants, not deployment coordinates.
 ])
+// Our own shell scripts: ".sh" is also a public DNS suffix.
+const SCRIPT_NAMES = new Set(["docker-entrypoint.sh", "deploy.sh", "check.sh", "settings.sh"])
 function devFile(path) {
   return DEV_FILES.has(path) || /^(?:src|scripts)\/.*\/__tests__\/[^/]+\.[cm]?[jt]sx?$/.test(path)
 }
@@ -41,7 +50,7 @@ function devFile(path) {
 // text (including config and dotfiles). dist JS is deliberately NOT excluded as vendored.
 function excluded(path) {
   return /(?:^|\/)(?:node_modules|\.git)(?:\/|$)/.test(path)
-    || /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$/.test(path)
+    || /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum)$/.test(path)
     || /^(?:public\/models\/|src\/fish\/generated\/)/.test(path)
     || path.startsWith("playwright-report/") // Generated third-party HTML reporter, never shipped by Vite.
 }
@@ -80,7 +89,7 @@ function isSyntaxEndpoint(match, line, path) {
   if (/\.css$/.test(path) && /(?:^|[;{])\s*$/.test(line.slice(0, match.index))) return true
   if (path === "design/fish/tank3d-extract.js" && host === "school" && /(?:^|[,{}])\s*$/.test(line.slice(0, match.index))) return true
   if (path === "src/render/LayoutRenderer.tsx" && host === "cols" && line.includes("// Explicit level.cols")) return true
-  if ((path === "Dockerfile" || path === "docker-compose.yml") && /(?:FROM|image:)\s+[^\s]*$/.test(line.slice(0, match.index))) return true
+  if ((path === "Dockerfile" || path === "server/Dockerfile" || path === "docker-compose.yml") && /(?:FROM|image:)\s+[^\s]*$/.test(line.slice(0, match.index))) return true
   // In minified JS only a literal authority (or URL authority) is an endpoint;
   // `a: 99` object properties and ternaries are not endpoints.
   if (/^dist\/.*\.js$/.test(path) && !/(?:["'`]|\/\/)$/.test(line.slice(0, match.index))) return true
@@ -125,7 +134,7 @@ export function scanText(text, path) {
       // hostname is a leaked config value (e.g. a baked backend name), so check those.
       if (minified && !(/["'`]$/.test(line.slice(0, match.index)) && line[match.index + match[0].length] === line[match.index - 1])) continue
       // File names/import paths with recognised source extensions are not DNS names.
-      if (match[0] === "docker-entrypoint.sh" || match[0] === "env.example") continue
+      if (SCRIPT_NAMES.has(match[0]) || match[0] === "env.example") continue
       if (/\.(?:xyz|xy|rgba)$/.test(match[0]) && /\.(?:[jt]s|glsl)$/.test(path) && /^\s*[;,)]/.test(line.slice(match.index + match[0].length))) continue
       if (match[0] === "import.meta.env.DEV") continue
       // Reviewed property references in source/design documentation, not DNS names.

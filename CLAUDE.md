@@ -11,7 +11,7 @@
   - **Text matrix (`?v=text`)** — recruiter index (`FishFlatGrid`, highlight then timeline years) + chat panel + live layout. Ask questions are stored in `portfolio_ask_turns` (length-capped; that is not consent). Canonical/OG URL is the absolute `?v=text` link.
 - **`/ask`** — kept as a `beforeLoad` redirect to `/` (same search params) so old links still resolve. Bare `/ask` now opens the tank, matching the single front door.
 - Layout source of truth is `design/layout.yaml` → `npm run compile:layout` → `src/content/layout.json`. CI verifies sync (`check:layout`), never generates.
-- Backend is **OpenCat Tunnel (OCT)**, an MCP + REST server. All calls degrade to the baked snapshot — the site never hard-fails on a backend outage (it backs a public HR-facing link).
+- Two backends speak the same browser contract: the **standalone Go backend** in `server/` (one Google Cloud Run service that also serves the site; no home network involved, see "Standalone Backend") and **OpenCat Tunnel (OCT)**, the older MCP + REST server at home. All calls degrade to the baked snapshot — the site never hard-fails on a backend outage (it backs a public HR-facing link).
 - Deployed to GitHub Pages (`base: "/CatPortfolio/"`); also runs under local Docker/nginx on the configured local server.
 
 ## Dev Rules
@@ -181,6 +181,17 @@ Loaders in `src/content/loadLayout.ts` — every one falls back to `loadBaked()`
 - **Agent status:** `api/agentStatus.ts` polls public `GET /api/portfolio/public/agent-status` (`{job_id, status, updated_at}` only — never applicant PII), rendered by `AgentStatusPill` at `refetchInterval: 8000`. Polling by design; no SSE.
 - **nginx (`nginx.conf`, `nginx.ngrok.conf`):** serves the SPA under `/CatPortfolio/` and reverse-proxies `/api/` and `/mcp` to the private runtime-configured upstream so the browser stays same-origin. 600s read/send timeouts; Authorization forwarded on `/mcp`.
 
+## Standalone Backend (`server/`, `deploy/gcp/`)
+
+One Go binary: the built site, `/api/portfolio/public/{layout,layout/{id},agent-status}`, `/api/health` and `/mcp` (tool `run_graph`, stateless Streamable HTTP via the official Go SDK). Guides: `server/README.md`, `deploy/gcp/README.md`.
+
+- **Declared data:** `server/config/default.json` (limits, CORS, headers, cache rules, model providers, intents, synonyms, wording), `ask.prompt.md`, `draft.schema.json`. The environment names that may override it are the table in `internal/config/config.go`.
+- **Packages:** `inventory` (projects from `layout.json`, profile pieces and `server/content/catalog.json`), `ask` (pure: message → intent → draft → envelope), `llm` (only outbound caller; Gemini by Google identity or API key), `store` (published and visitor layouts as folders, schema-checked), `limit`, `httpapi` (wiring). Allowed imports are the table in `server/main_test.go`.
+- **The model only drafts.** Its slugs are checked against the inventory, a failure or the daily limit falls back to an answer from the data, and a saved visitor view never holds model text.
+- **Contract with the browser** (`server/contract/`): `layout.schema.json` is generated from `src/content/schema.ts` (`npm run gen:layout-schema`); `ask-message.txt` is what `ChatPanel` sends; `answer-*.json` are real answers (`go test ./internal/ask -update`). `scripts/__tests__/backend-contract.test.ts` reads all of them with the real browser parsers. After changing the schema, `instructions.ts` or `askDirective`, regenerate and run both suites.
+- **Nothing calls home.** `npm run publish:layout` pushes tailored layouts from the home computer to a private bucket.
+- Not served here: `layout-for-query` and `compose` (no caller in the app), `get_context_discovery` (answers never queue a job).
+
 ## Project Structure
 
 ```
@@ -251,6 +262,8 @@ CatPortfolio/
 │   ├── fish/                   # tank3d extraction notes (README, body/css/js)
 │   ├── prototypes/             # Layout drafts + HTML prototypes
 │   └── sampleDesign/
+├── server/                     # Standalone Go backend + Dockerfile for the one-image deploy
+├── deploy/gcp/                 # deploy.sh (Cloud Run), settings.sh, check.sh, cloudbuild.yaml, guide
 ├── docs/ci-safety.md            # Session-applied CI safety job + local gitleaks/scanner commands
 ├── scripts/                    # compile-layout · compile-pipeline · check-public-safety · gen-layout · gen-fragments · gen-themes · convert:fish
 ├── .claude/skills/             # react-app-guide · react_generator · agy-tdd-pipeline
@@ -286,6 +299,10 @@ npm run gen:themes       # Pull theme JSON from OCT design-context theme_defs (m
 npm run check:themes     # Diff on-disk src/themes vs live OCT (needs OCT_URL; not CI)
 npm run convert:fish     # FBX → public/models GLB (local LayerLab pack; not CI)
 npm run test:e2e         # Playwright (starts Vite unless E2E_ORIGIN is set)
+npm run server:dev       # Standalone Go backend, API only, on its default port
+npm run server:test      # Its tests
+npm run gen:layout-schema # src/content/schema.ts → server/contract/layout.schema.json
+npm run publish:layout   # Push tailored layouts to the cloud bucket (deploy/gcp/README.md)
 npm run worker:dev       # Test Cloudflare Worker locally (Wrangler default port)
 npm run worker:deploy    # Deploy Cloudflare Worker to edge
 ```
@@ -313,6 +330,7 @@ npm run worker:deploy    # Deploy Cloudflare Worker to edge
 | Tests | Vitest |
 | Linter | oxlint |
 | Layout pipeline | `yaml` + tsx scripts |
+| Cloud backend | Go 1.27 (`server/`): `modelcontextprotocol/go-sdk`, `google/jsonschema-go`, `x/oauth2`; Cloud Run |
 | Deploy | GitHub Pages via Actions (SPA 404 fallback) |
 
 ## Generation Pipeline (headless agent)

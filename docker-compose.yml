@@ -20,6 +20,25 @@ services:
       # refresh the page, no rebuild. Shadows the copy baked into the image.
       - ./public/profile-pieces:/usr/share/nginx/html/profile-pieces:ro
 
+  # ── The Google Cloud image, run here (server/README.md) ─────────────────────
+  # Needs no .env and no home backend:  docker compose --profile cloud up --build catportfolio-cloud
+  catportfolio-cloud:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: catportfolio-cloud
+    read_only: true
+    ports:
+      - "11001:8080"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-off}      # or gemini-api, with GEMINI_API_KEY set
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - VISITOR_DIR=/data/visitor
+    tmpfs:
+      - /data/visitor:uid=65532,gid=65532
+    profiles:
+      - cloud
+
   # ── Optional: local dev server (hot-reload, no build step) ──────────────────
   catportfolio-dev:
     image: node:22-alpine

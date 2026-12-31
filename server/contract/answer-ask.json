@@ -1,0 +1,41 @@
+{
+  "status": "success",
+  "summary": "**WelTel EKS · Terraform · runners**\n\nDevOps track — ~570+ infra commits covering self-hosted GitHub runners, Terraform multi-AZ VPC, and cloud cost reduction that cut WelTel’s AWS bill by about 30% while keeping clinical deploys reliable.\n\n- infra commits: 570+\n- AWS cost: −30%\n- runners: self-hosted",
+  "focus_slug": "weltel-devops",
+  "highlight_slugs": [
+    "weltel-devops"
+  ],
+  "recommendations": [
+    {
+      "slug": "whiskers-agent",
+      "name": "Whiskers Agent (personal OSS)",
+      "blurb": "Personal open source MCP platform: LangGraph agents, OAuth gateway and plugin tools.",
+      "tags": [
+        "personal OSS",
+        "MCP",
+        "LangGraph",
+        "OAuth",
+        "agents",
+        "plugins"
+      ],
+      "reason": "Another project worth a look",
+      "in_tank": false
+    },
+    {
+      "slug": "catportfolio",
+      "name": "CatPortfolio (this site)",
+      "blurb": "This site: the page is data, checked by a schema and drawn by a block registry.",
+      "tags": [
+        "personal OSS",
+        "React",
+        "TypeScript",
+        "three.js",
+        "Zod",
+        "Go",
+        "Cloud Run"
+      ],
+      "reason": "Another project worth a look",
+      "in_tank": false
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": { "type": "string" },
+    "focus_slug": { "type": "string" },
+    "highlight_slugs": { "type": "array", "items": { "type": "string" } },
+    "recommend": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "slug": { "type": "string" }, "reason": { "type": "string" } },
+        "required": ["slug", "reason"]
+      }
+    },
+    "job": {
+      "type": "object",
+      "properties": { "company": { "type": "string" }, "role": { "type": "string" } },
+      "required": ["company", "role"]
+    }
+  },
+  "required": ["answer", "focus_slug", "highlight_slugs", "recommend", "job"]
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "personal-oss",
+  "title": "Personal open source, not in the default tank",
+  "fish": [
+    {
+      "slug": "whiskers-agent",
+      "title": "Whiskers Agent (personal OSS)",
+      "species": "ai",
+      "size": 0.8,
+      "depth": 0.2,
+      "speed": 0.5,
+      "glow": 0.8,
+      "school": 2,
+      "tags": ["personal OSS", "MCP", "LangGraph", "OAuth", "agents", "plugins"],
+      "blurb": "Personal open source MCP platform: LangGraph agents, OAuth gateway and plugin tools.",
+      "description": "A personal open source MCP platform, separate from any employer. A gateway takes natural language from a console or CLI, routes it with GOAP planning and embeddings, and runs plugin tools across several model providers. It also bakes the tailored layouts this portfolio can show.",
+      "link": { "label": "Source on GitHub", "href": "https://github.com/CooLguNxDD/OpenCat-Mcp-Full" }
+    },
+    {
+      "slug": "catportfolio",
+      "title": "CatPortfolio (this site)",
+      "species": "platform",
+      "size": 0.65,
+      "depth": 0.12,
+      "speed": 0.5,
+      "glow": 0.7,
+      "school": 2,
+      "tags": ["personal OSS", "React", "TypeScript", "three.js", "Zod", "Go", "Cloud Run"],
+      "blurb": "This site: the page is data, checked by a schema and drawn by a block registry.",
+      "description": "The agentic portfolio you are looking at. A validated layout goes through a registry of blocks, so a question or a tailored link can change the page without changing the code. A small Go service answers questions and serves tailored layouts.",
+      "link": { "label": "Source on GitHub", "href": "https://github.com/CooLguNxDD/CatPortfolio" }
+    }
+  ]
+}
