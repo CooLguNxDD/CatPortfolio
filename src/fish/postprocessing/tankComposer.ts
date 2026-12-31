@@ -1,42 +1,33 @@
 /**
  * Tank post-processing chain.
  *
- *   RenderPass
- *     → Bokeh        depth-of-field around the focused specimen
- *     → Bloom        bioluminescent lift on emissive surfaces
- *     → Wobble       underwater UV shimmer + chromatic split
- *     → OutputPass   tone mapping + sRGB
+ *   WaterPass     scene, light beams, distance blur (waterPass.ts)
+ *     → Bloom     glow on emissive surfaces and the sun (high tier)
+ *     → Wobble    underwater shimmer + chromatic split (high tier)
+ *     → Output    tone mapping + sRGB
  *
- * Beer-Lambert absorption is NOT a pass here: it lives in the fog chunk
- * (fish/shaders/absorption.ts), because a depth-sampling pass would read the
- * same target the composer writes into — a framebuffer feedback loop.
- *
- * On the low quality tier this collapses to `RenderPass → OutputPass`, which is
- * what mobile used to get from the old direct-render path — every optional pass
- * is disabled rather than constructed, so the extra render targets are never
- * allocated. Under `prefers-reduced-motion` the tier already reports
- * `timeScale: 0`, so the caller feeds a frozen clock and nothing animates.
+ * Both tiers run the same scene; the low tier only spends less on it.
  */
 
 import * as THREE from "three"
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js"
-import { BokehPass } from "three/addons/postprocessing/BokehPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js"
 
+import type { WaterMood } from "@/fish/env/schema"
+import type { WaterUniforms } from "@/fish/scene/water"
 import { createUnderwaterShader, MAX_WOBBLE_OFFSET } from "@/fish/shaders/underwaterPass"
+import { WaterPass, type WaterPassQuality } from "./waterPass"
 
 export interface TankComposerOptions {
   width: number
   height: number
   /** fbm octaves compiled into the wobble pass. */
-  octaves?: number
-  /** Low tier renders scene + output only. */
-  effects?: boolean
+  octaves: number
+  high: boolean
   /** Wobble is separately gated (it is also off for reduced motion). */
-  wobble?: boolean
+  wobble: boolean
 }
 
 /** Per-frame inputs — everything the passes need that changes over time. */
@@ -45,235 +36,89 @@ export interface TankFrameState {
   time: number
   /** Underwater wobble amount, 0..1. */
   wobble: number
-  /** Distance from camera to the focused specimen; 0 disables the bokeh blur. */
+  /** Distance from camera to the focused specimen; 0 is the resting lens. */
   focusDistance: number
-}
-
-export interface BloomSettings {
-  strength: number
-  radius: number
-  threshold: number
+  mood: WaterMood
 }
 
 export interface TankComposerBundle {
   render(state: TankFrameState): void
   setSize(width: number, height: number): void
-  /** Retune bloom in place (day/night resample) — no-op on the low tier (no bloom pass). */
-  setBloom(settings: BloomSettings): void
+  /** Fraction of the full resolution to render at. */
+  setScale(scale: number): void
+  /** Drop every effect that only polishes the picture; there is no way back. */
+  simplify(): void
+  /** Height of the drawing buffer, for point sizes. */
+  pixelHeight(): number
   dispose(): void
 }
 
-/** Bokeh strength when a specimen is locked; 0 outside focus mode. */
-const FOCUS_MAX_BLUR = 0.016
+const QUALITY: Record<"low" | "high", WaterPassQuality & { maxPixelRatio: number }> = {
+  low: { samples: 2, shaftSteps: 10, shaftScale: 4, lens: false, maxPixelRatio: 1.5 },
+  high: { samples: 4, shaftSteps: 22, shaftScale: 2, lens: true, maxPixelRatio: 1.5 },
+}
 
-/**
- * Background-Only Depth-of-Field Shader:
- * Keeps the focused specimen 100% crisp within a generous focal deadband (±4.0 units),
- * and smoothly applies creamy bokeh blur ONLY to the background behind the subject.
- */
-const BACKGROUND_BOKEH_FRAGMENT = /* glsl */ `
-  #include <common>
-  #include <packing>
-
-  varying vec2 vUv;
-  uniform sampler2D tColor;
-  uniform sampler2D tDepth;
-
-  uniform float maxblur;
-  uniform float aperture;
-  uniform float nearClip;
-  uniform float farClip;
-  uniform float focus;
-  uniform float aspect;
-
-  float getDepth( const in vec2 screenPosition ) {
-    #if DEPTH_PACKING == 1
-    return unpackRGBAToDepth( texture2D( tDepth, screenPosition ) );
-    #else
-    return texture2D( tDepth, screenPosition ).x;
-    #endif
-  }
-
-  float getViewZ( const in float depth ) {
-    #if PERSPECTIVE_CAMERA == 1
-    return perspectiveDepthToViewZ( depth, nearClip, farClip );
-    #else
-    return orthographicDepthToViewZ( depth, nearClip, farClip );
-    #endif
-  }
-
-  void main() {
-    vec4 centerCol = texture2D( tColor, vUv );
-    if ( focus <= 0.0 || maxblur <= 0.0 ) {
-      gl_FragColor = centerCol;
-      return;
-    }
-
-    vec2 aspectcorrect = vec2( 1.0, aspect );
-    float viewZ = getViewZ( getDepth( vUv ) );
-    float dist = -viewZ; // positive distance from camera
-    float diff = dist - focus;
-
-    // FOCAL DEADBAND: ±4.2 world units around focused fish is 100% SHARP (ZERO BLUR!)
-    float focalBand = 4.2;
-    if ( abs(diff) <= focalBand ) {
-      gl_FragColor = centerCol;
-      return;
-    }
-
-    // Only blur the background (objects behind the focused specimen)
-    float blurAmount = 0.0;
-    if ( diff > focalBand ) {
-      float bgDelta = diff - focalBand;
-      blurAmount = clamp( bgDelta * aperture * 2.2, 0.0, maxblur );
-    }
-
-    if ( blurAmount <= 0.0001 ) {
-      gl_FragColor = centerCol;
-      return;
-    }
-
-    vec2 dofblur = vec2( blurAmount );
-    vec2 dofblur9 = dofblur * 0.9;
-    vec2 dofblur7 = dofblur * 0.7;
-    vec2 dofblur4 = dofblur * 0.4;
-
-    vec4 col = vec4( 0.0 );
-    col += texture2D( tColor, vUv.xy );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.0,   0.4  ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.15,  0.37 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.29,  0.29 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.37,  0.15 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.40,  0.0  ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.37, -0.15 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.29, -0.29 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.15, -0.37 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.0,  -0.4  ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.15,  0.37 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.29,  0.29 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.37,  0.15 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.4,   0.0  ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.37, -0.15 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.29, -0.29 ) * aspectcorrect ) * dofblur );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.15, -0.37 ) * aspectcorrect ) * dofblur );
-
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.15,  0.37 ) * aspectcorrect ) * dofblur9 );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.37,  0.15 ) * aspectcorrect ) * dofblur9 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.37, -0.15 ) * aspectcorrect ) * dofblur9 );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.15, -0.37 ) * aspectcorrect ) * dofblur9 );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.15,  0.37 ) * aspectcorrect ) * dofblur7 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.37,  0.15 ) * aspectcorrect ) * dofblur7 );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.37, -0.15 ) * aspectcorrect ) * dofblur7 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.15, -0.37 ) * aspectcorrect ) * dofblur7 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.29,  0.29 ) * aspectcorrect ) * dofblur4 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.40,  0.0  ) * aspectcorrect ) * dofblur4 );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.29,  0.29 ) * aspectcorrect ) * dofblur4 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.0,   0.4  ) * aspectcorrect ) * dofblur4 );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.29, -0.29 ) * aspectcorrect ) * dofblur4 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.0,  -0.4  ) * aspectcorrect ) * dofblur4 );
-    col += texture2D( tColor, vUv.xy + ( vec2(  0.29, -0.29 ) * aspectcorrect ) * dofblur4 );
-    col += texture2D( tColor, vUv.xy + ( vec2( -0.4,   0.0  ) * aspectcorrect ) * dofblur4 );
-
-    gl_FragColor = col / 33.0;
-  }
-`
-
-/**
- * Builds the tank's post-processing chain: `RenderPass` always, then bokeh +
- * bloom + wobble only when `options.effects` is on (quality-tier gated —
- * `tier: "low"` gets `RenderPass -> OutputPass` only) plus an `OutputPass`.
- */
 export function createTankComposer(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
+  water: WaterUniforms,
   options: TankComposerOptions,
 ): TankComposerBundle {
   const width = Math.max(1, Math.floor(options.width) || 1)
   const height = Math.max(1, Math.floor(options.height) || 1)
-  const effects = options.effects !== false
-  const wobbleEnabled = effects && options.wobble !== false
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, effects ? 1.5 : 2)
+  const quality = QUALITY[options.high ? "high" : "low"]
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, quality.maxPixelRatio)
 
-  const target = new THREE.WebGLRenderTarget(
-    Math.max(1, Math.floor(width * pixelRatio)),
-    Math.max(1, Math.floor(height * pixelRatio)),
-    {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      stencilBuffer: false,
-      depthBuffer: true,
-    },
-  )
+  // Full-screen passes need no depth of their own; WaterPass owns the one that matters.
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })
   const composer = new EffectComposer(renderer, target)
-  composer.setPixelRatio(pixelRatio)
-  composer.setSize(width, height)
 
-  composer.addPass(new RenderPass(scene, camera))
-
-  let bokeh: BokehPass | null = null
-  let bloom: UnrealBloomPass | null = null
-  let wobble: ShaderPass | null = null
-  const aspect = new THREE.Vector2(1, height / Math.max(1, width))
-
-  if (effects) {
-    // Bokeh pass patched with background-only depth of field
-    bokeh = new BokehPass(scene, camera, { focus: 20, aperture: 0.0012, maxblur: 0 })
-    const mat = (bokeh as unknown as { materialBokeh?: THREE.ShaderMaterial }).materialBokeh
-    if (mat) {
-      mat.fragmentShader = BACKGROUND_BOKEH_FRAGMENT
-      mat.needsUpdate = true
-    }
-    composer.addPass(bokeh)
-
-    bloom = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
-      0.42, // delicate radiant glow
-      0.35, // soft gaussian dispersion
-      0.72, // only bloom high-luminance emissive surfaces
-    )
-    composer.addPass(bloom)
-  }
-
-  if (wobbleEnabled) {
-    wobble = new ShaderPass(createUnderwaterShader(options.octaves ?? 4))
-    wobble.uniforms.uAspect.value = aspect
-    composer.addPass(wobble)
-  }
-
+  const scenePass = new WaterPass(scene, camera, water, quality)
+  composer.addPass(scenePass)
+  const bloom = options.high ? new UnrealBloomPass(new THREE.Vector2(width, height), 0.3, 0.5, 0.85) : null
+  if (bloom) composer.addPass(bloom)
+  const wobble = options.high && options.wobble ? new ShaderPass(createUnderwaterShader(options.octaves)) : null
+  if (wobble) composer.addPass(wobble)
   composer.addPass(new OutputPass())
-
+  let bufferHeight = height
+  let scale = 1
+  let size: [number, number] = [width, height]
+  const fit = () => {
+    composer.setPixelRatio(pixelRatio * scale)
+    composer.setSize(...size)
+    bufferHeight = size[1] * pixelRatio * scale
+    if (wobble) (wobble.uniforms.uAspect!.value as THREE.Vector2).set(1, size[1] / size[0])
+  }
+  fit()
   return {
-    render(state: TankFrameState) {
-      if (bokeh) {
-        // Blur only background while a specimen is locked; focused specimen stays 100% sharp.
-        const focusing = state.focusDistance > 0
-        bokeh.uniforms.focus.value = focusing ? state.focusDistance : 20
-        bokeh.uniforms.maxblur.value = focusing ? FOCUS_MAX_BLUR : 0
-      }
+    render({ time, wobble: amount, focusDistance, mood }) {
+      scenePass.shafts = mood.shafts
+      scenePass.focus = focusDistance
+      renderer.toneMappingExposure = mood.exposure
+      if (bloom) [bloom.strength, bloom.radius, bloom.threshold] = mood.bloom
       if (wobble) {
-        wobble.uniforms.uTime.value = state.time
-        wobble.uniforms.uAmount.value =
-          Math.max(0, Math.min(1, state.wobble)) * MAX_WOBBLE_OFFSET
+        wobble.uniforms.uTime!.value = time
+        wobble.uniforms.uAmount!.value = Math.max(0, Math.min(1, amount)) * MAX_WOBBLE_OFFSET
       }
       composer.render()
     },
-    setSize(w: number, h: number) {
-      const cw = Math.max(1, Math.floor(w))
-      const ch = Math.max(1, Math.floor(h))
-      composer.setSize(cw, ch)
-      bloom?.resolution.set(cw, ch)
-      bokeh?.setSize(cw, ch)
-      aspect.set(1, ch / cw)
+    setSize(w, h) {
+      size = [Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h))]
+      fit()
     },
-    setBloom(settings: BloomSettings) {
-      if (!bloom) return
-      bloom.strength = settings.strength
-      bloom.radius = settings.radius
-      bloom.threshold = settings.threshold
+    setScale(next) {
+      scale = next
+      fit()
     },
+    simplify() {
+      scenePass.simplify()
+      for (const pass of [bloom, wobble]) if (pass) pass.enabled = false
+    },
+    pixelHeight: () => bufferHeight,
     dispose() {
-      bokeh?.dispose()
+      scenePass.dispose()
+      bloom?.dispose()
       wobble?.dispose()
       target.dispose()
       composer.dispose()

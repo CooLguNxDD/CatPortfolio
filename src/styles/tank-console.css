@@ -1,0 +1,238 @@
+/* The tank's controls: a terminal lit by the water behind it.
+   Colours are the environment's (fish/env/hud.ts writes --hud-* on the stage); time is styles/motion.css. */
+
+/* Registered, so swapping the environment fades the controls along with the water. */
+@property --hud-bg { syntax: "<color>"; inherits: true; initial-value: #06151f; }
+@property --hud-card { syntax: "<color>"; inherits: true; initial-value: #0a2333; }
+@property --hud-raised { syntax: "<color>"; inherits: true; initial-value: #0f3448; }
+@property --hud-fg { syntax: "<color>"; inherits: true; initial-value: #eaf9fc; }
+@property --hud-dim { syntax: "<color>"; inherits: true; initial-value: #9fc0cc; }
+@property --hud-line { syntax: "<color>"; inherits: true; initial-value: #2b5568; }
+@property --hud-accent { syntax: "<color>"; inherits: true; initial-value: #ff9d73; }
+@property --hud-glow { syntax: "<color>"; inherits: true; initial-value: #86e4f2; }
+
+.ft-stage {
+  --bg: var(--hud-bg); --bg-sunken: var(--hud-bg); --bg-elevated: var(--hud-card);
+  --card: var(--hud-card); --card-soft: var(--hud-raised);
+  --fg: var(--hud-fg); --fg-muted: var(--hud-dim); --fg-subtle: var(--hud-dim);
+  --hairline: var(--hud-line); --border: var(--hud-line); --border-strong: var(--hud-dim);
+  --amber: var(--hud-accent); --amber-glow: var(--hud-accent); --cyan: var(--hud-glow);
+  --amber-soft: color-mix(in oklab, var(--hud-accent) 22%, var(--hud-card));
+  /* Aliases that :root already resolved against the page theme. */
+  --background: var(--bg); --foreground: var(--fg); --text: var(--fg-muted); --text-h: var(--fg);
+  --card-foreground: var(--fg); --popover: var(--card); --popover-foreground: var(--fg);
+  --primary: var(--amber); --primary-foreground: var(--bg); --secondary: var(--card-soft); --secondary-foreground: var(--fg);
+  --muted: var(--bg-sunken); --muted-foreground: var(--fg-muted); --accent: var(--amber); --accent-foreground: var(--fg);
+  --accent-bg: color-mix(in oklab, var(--amber) 12%, transparent); --accent-border: color-mix(in oklab, var(--amber) 50%, transparent);
+  --code-bg: var(--bg-sunken); --input: var(--border); --ring: var(--border-strong);
+  --ft-mono: var(--mono);
+  color-scheme: dark;
+}
+.ft-stage:not([data-still]) { transition: --hud-bg 1.2s, --hud-card 1.2s, --hud-raised 1.2s, --hud-fg 1.2s, --hud-dim 1.2s, --hud-line 1.2s, --hud-accent 1.2s, --hud-glow 1.2s; }
+/* The panels are dark under a light page too, so the domains keep their light colours. */
+html[data-light="true"] .ft-stage {
+  --accent-ai: oklch(0.787 0.119 305); --accent-devops: oklch(0.858 0.109 143); --accent-mobile: oklch(0.870 0.075 336); --accent-platform: oklch(0.847 0.083 210);
+  --neon: oklch(0.858 0.109 143); --pink: oklch(0.870 0.075 336); --violet: oklch(0.787 0.119 305);
+}
+html[data-light="true"] .ft-stage :is(.view-switch button[aria-pressed="true"], .ft-cta) { background: var(--amber); }
+
+/* ---------- One surface for every control ---------- */
+.ft-stage :is(.ft-toolbar, .ft-console, .ft-bathymetry, .view-switch, .ft-surface-pill, .ft-sonar-toggle, .ft-sonar-legend, .ft-waterline) {
+  border: 1px solid var(--hairline); border-radius: 8px;
+  background: repeating-linear-gradient(color-mix(in oklab, var(--cyan) 5%, transparent) 0 1px, transparent 1px 3px), color-mix(in oklab, var(--card) 86%, transparent);
+  box-shadow: 0 1rem 2.5rem -1rem rgb(0 0 0 / 0.55); backdrop-filter: blur(14px);
+  font-family: var(--ft-mono); letter-spacing: 0;
+}
+/* Corner ticks, like a viewfinder. */
+.ft-toolbar::before, .ft-console::before {
+  content: ""; position: absolute; inset: -1px; z-index: 2; border-radius: inherit; border: 1.5px solid var(--amber); pointer-events: none;
+  mask: conic-gradient(#000 0 0) 0 0 / 14px 14px, conic-gradient(#000 0 0) 100% 0 / 14px 14px, conic-gradient(#000 0 0) 0 100% / 14px 14px, conic-gradient(#000 0 0) 100% 100% / 14px 14px;
+  mask-repeat: no-repeat;
+}
+.ft-stage .view-switch { padding: 3px; }
+.ft-stage .view-switch button { border-radius: 5px; font-weight: 500; }
+.ft-stage .ft-surface-pill { font-weight: 500; }
+.ft-stage .ft-btn { border-radius: 8px; font-family: var(--ft-mono); letter-spacing: 0; }
+
+/* ---------- Bar under water ---------- */
+.ft-tankui { position: absolute; z-index: 20; bottom: 22px; left: 50%; transform: translateX(-50%); width: min(800px, calc(100vw - 36px)); pointer-events: auto; }
+.ft-toolbar { position: relative; display: grid; gap: 8px; padding: 10px; }
+.ft-toolbar-row1, .ft-toolbar-row2 { display: flex; align-items: center; gap: 8px; }
+.ft-prompt-sign { color: var(--amber); font-size: 15px; line-height: 1; }
+.ft-toolbar .ft-prompt-sign { padding-left: 6px; }
+.ft-input { flex: 1; min-width: 8rem; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--hairline); background: none; color: var(--fg); font: 14px var(--ft-mono); caret-color: var(--amber); caret-shape: block; }
+.ft-input::placeholder { color: var(--fg-muted); }
+.ft-input:focus { outline: none; border-color: var(--amber); }
+.ft-chips { display: flex; gap: 2px; }
+/* A domain is its animal; the word slides out when it matters. */
+.ft-chip { display: inline-flex; align-items: center; height: 36px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; color: var(--fg); font: 13px var(--ft-mono); cursor: pointer; }
+.ft-chip svg { width: 32px; height: 21px; }
+.ft-chip span { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; }
+.ft-chip:is(:hover, :focus-visible, .on) span { max-width: 9.5rem; margin-left: 7px; opacity: 1; }
+.ft-chip:hover { background: color-mix(in oklab, var(--scene-accent) 14%, transparent); }
+.ft-chip.on { border-color: var(--scene-accent); background: color-mix(in oklab, var(--scene-accent) 20%, transparent); }
+.ft-chip:focus-visible { outline: 2px solid var(--amber); }
+.ft-count { display: flex; flex-wrap: wrap; align-content: center; gap: 3px; max-width: 5.5rem; padding: 0 4px; }
+.ft-count i { width: 6px; height: 14px; border-radius: 1px; background: var(--hairline); }
+.ft-count i[data-lit="true"] { background: var(--amber); box-shadow: 0 0 6px color-mix(in oklab, var(--amber) 60%, transparent); }
+.ft-dock-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid var(--hairline); border-radius: 6px; color: var(--fg); font: 14px var(--ft-mono); white-space: nowrap; cursor: pointer; }
+.ft-dock-btn:hover { border-color: var(--amber); color: var(--amber); }
+.ft-dock-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.ft-dock-btn.on { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 18%, transparent); color: var(--amber); }
+.ft-dock-btn--primary, .ft-dock-btn--primary:hover { border-color: var(--amber); background: var(--amber); color: var(--bg); font-weight: 600; }
+.ft-dock-btn--primary:hover { filter: brightness(1.08); }
+
+/* ---------- Year gauge ---------- */
+.ft-gauge { position: relative; display: grid; grid-template-columns: repeat(var(--stops), minmax(3.4rem, 1fr)); font-family: var(--ft-mono); }
+.ft-gauge button { position: relative; padding: 16px 0 0; color: var(--fg-muted); font: 12px/18px var(--ft-mono); white-space: nowrap; cursor: pointer; }
+/* Line and stops; the older the year, the deeper the water it stands for. */
+.ft-gauge button::before { content: ""; position: absolute; inset: 8px 0 auto; height: 1px; background: var(--hairline); }
+.ft-gauge button:first-of-type::before { left: 50%; }
+.ft-gauge button:last-of-type::before { right: 50%; }
+.ft-gauge button::after { content: ""; position: absolute; left: 50%; top: 5px; width: 7px; height: 7px; margin-left: -3.5px; rotate: 45deg; border: 1px solid var(--fg-muted); background: var(--card); }
+.ft-gauge button:hover, .ft-gauge button[aria-pressed="true"] { color: var(--fg); }
+.ft-gauge button:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; border-radius: 4px; }
+/* The sounding weight. */
+.ft-gauge::after { content: ""; position: absolute; z-index: 1; top: 2px; left: calc((var(--at) + 0.5) * 100% / var(--stops)); width: 13px; height: 13px; margin-left: -6.5px; rotate: 45deg; border-radius: 2px; background: var(--amber); box-shadow: 0 0 12px var(--amber); pointer-events: none; }
+.ft-bathymetry { position: absolute; z-index: 25; right: 12px; top: 72px; padding: 4px 6px; pointer-events: auto; }
+.ft-bathymetry::after { top: 6px; left: calc(6px + (var(--at) + 0.5) * (100% - 12px) / var(--stops)); }
+.ft-stage[data-console-open] .ft-bathymetry { visibility: hidden; }
+
+/* ---------- Sonar ---------- */
+.ft-sonar-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 10px; color: var(--fg); font-size: 13px; cursor: pointer; pointer-events: auto; }
+.ft-sonar-toggle i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--fg-muted); }
+.ft-sonar-toggle[aria-expanded="true"] i { border-color: var(--amber); background: var(--amber); }
+.ft-sonar-toggle:hover { color: var(--amber); }
+.ft-sonar-toggle:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+/* Names wait beside the disc until someone points at it or tabs in. */
+.ft-sonar-legend { position: absolute; left: calc(100% + 8px); bottom: 0; display: grid; margin: 0; padding: 4px; list-style: none; opacity: 0; pointer-events: none; }
+.ft-sonar-legend::before { content: ""; position: absolute; right: 100%; inset-block: 0; width: 12px; }
+.ft-sonar:has(.ft-sonar-disc:hover, .ft-sonar-legend:hover, :focus-visible) .ft-sonar-legend { opacity: 1; pointer-events: auto; }
+.ft-sonar-legend-btn { width: 100%; padding: 4px 8px; border-radius: 5px; color: var(--fg); font: 13px var(--ft-mono); text-align: left; white-space: nowrap; cursor: pointer; }
+.ft-sonar-legend-btn:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--amber) 18%, transparent); outline: none; }
+
+/* ---------- Console ---------- */
+.ft-console { position: absolute; z-index: 65; right: 12px; bottom: 138px; width: min(384px, calc(100vw - 24px)); max-height: calc(100% - 206px); display: grid; gap: 10px; padding: 0 12px 10px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; color: var(--fg); }
+.ft-stage .ft-console { background-color: color-mix(in oklab, var(--card) 92%, transparent); }
+.ft-console-bar { display: flex; align-items: center; justify-content: space-between; height: 34px; margin: 0 -12px -10px; padding: 0 2px 0 12px; font-size: 13px; color: var(--fg-muted); }
+.ft-console-bar b { color: var(--amber); font-weight: 500; }
+.ft-console-bar button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; color: var(--fg); cursor: pointer; }
+.ft-console-bar button:hover { color: var(--amber); }
+.ft-console-bar svg { width: 16px; height: 16px; }
+.ft-caret { display: inline-block; width: 7px; height: 14px; margin-left: 6px; vertical-align: -2px; background: var(--amber); }
+.ft-console-scene { display: block; width: calc(100% + 24px); margin: 0 -12px; border-block: 1px solid var(--hairline); background: var(--bg); font-family: var(--ft-mono); cursor: crosshair; }
+
+/* Portholes */
+.ft-ports { display: flex; justify-content: space-between; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ft-port { position: relative; cursor: pointer; }
+.ft-port input, .ft-light input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ft-port-glass { position: relative; display: grid; align-items: end; justify-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 50%; border: 2px solid var(--hairline); background: linear-gradient(var(--port-top), var(--port-mid) 45%, var(--port-deep)); }
+.ft-port-glass pre { margin: 0 0 5px; color: var(--port-life); font: 700 8px/8px var(--ft-mono); text-shadow: 0 0 3px rgb(0 0 0 / 0.7); }
+/* Light sliding over the water. */
+.ft-port-glass::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.35) 50%, transparent 58%); translate: -45% 0; }
+.ft-port:hover .ft-port-glass { border-color: var(--port-life); }
+.ft-port input:checked ~ .ft-port-glass { border-color: var(--port-life); box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--port-life), 0 0 18px -2px var(--port-life); }
+.ft-port input:focus-visible ~ .ft-port-glass { outline: 2px solid var(--fg); outline-offset: 5px; }
+
+/* Light switch and tiles */
+.ft-console-tools { display: flex; align-items: stretch; justify-content: space-between; gap: 6px; }
+.ft-light { position: relative; display: grid; grid-template-rows: repeat(3, 1fr); width: 30px; min-width: 0; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: 6px; }
+.ft-light::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(100% / 3); translate: 0 calc(var(--at) * 100%); border-radius: 5px; background: var(--amber); }
+.ft-light label { position: relative; display: grid; place-items: center; min-height: 19px; color: var(--fg-muted); }
+.ft-light label:has(input:checked) { color: var(--bg); }
+.ft-light label:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 1px; border-radius: 5px; }
+.ft-light svg { width: 13px; height: 13px; }
+.ft-tile { flex: 1; display: grid; grid-template-rows: 34px auto; justify-items: center; gap: 2px; min-width: 0; padding: 5px 2px 4px; border: 1px solid var(--hairline); border-radius: 6px; color: var(--fg-muted); font: 12px/16px var(--ft-mono); cursor: pointer; }
+.ft-tile:hover { border-color: var(--amber); color: var(--fg); }
+.ft-tile:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.ft-tile[aria-pressed="true"] { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 14%, transparent); color: var(--amber); }
+.ft-tile-art { display: grid; place-items: center; width: 100%; height: 100%; }
+.ft-tile-art svg { width: 20px; height: 20px; stroke-width: 1.6; }
+.ft-art-eq { display: flex; align-items: center; gap: 2px; height: 22px; }
+.ft-art-eq i { width: 3px; height: 3px; border-radius: 1px; background: currentColor; }
+[aria-pressed="true"] > .ft-tile-art .ft-art-eq i { height: calc(9px + var(--i) * 7px - var(--i) * var(--i) * 1.6px); }
+.ft-art-radar { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid currentColor; background: radial-gradient(circle, currentColor 1.5px, transparent 2px 6px, currentColor 6.5px, transparent 7px); }
+[aria-pressed="true"] > .ft-tile-art .ft-art-radar { background: conic-gradient(from 0deg, transparent 60%, currentColor), radial-gradient(circle, currentColor 1.5px, transparent 2px); }
+.ft-art-food { display: flex; gap: 5px; height: 22px; align-items: start; }
+.ft-art-food i { width: 5px; height: 5px; margin-top: calc(var(--i) * 6px); border-radius: 50%; background: var(--amber); }
+
+/* Moves */
+.ft-moves { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--fg-muted); font-size: 12px; line-height: 16px; }
+.ft-moves li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ft-moves svg { width: 15px; height: 15px; color: var(--cyan); }
+
+/* Log and prompt */
+.ft-console-foot { position: sticky; bottom: -10px; z-index: 1; margin: 0 -12px -10px; padding: 7px 12px 9px; border-top: 1px solid var(--hairline); background: color-mix(in oklab, var(--bg) 60%, var(--card)); font-size: 13px; line-height: 20px; }
+.ft-log { min-height: 20px; margin: 0; color: var(--cyan); }
+.ft-log[data-ok="true"] span::before { content: "✓ "; }
+.ft-log[data-ok="false"] { color: var(--amber); }
+.ft-log span { display: inline-block; max-width: 100%; overflow: hidden; vertical-align: top; }
+.ft-log[data-ok="true"] span { white-space: nowrap; }
+.ft-prompt { display: flex; align-items: center; gap: 8px; }
+.ft-prompt-line { position: relative; flex: 1; }
+.ft-prompt-line input { position: relative; width: 100%; height: 24px; padding: 0; border: 0; background: none; color: var(--fg); font: 13px var(--ft-mono); caret-color: var(--amber); caret-shape: block; outline: none; }
+.ft-prompt:focus-within .ft-prompt-sign { text-shadow: 0 0 8px var(--amber); }
+.ft-prompt-ghost { position: absolute; inset: 0; color: color-mix(in oklab, var(--fg-muted) 75%, transparent); font: 13px/24px var(--ft-mono); white-space: pre; }
+.ft-prompt-ghost i { visibility: hidden; font-style: normal; }
+
+/* ---------- Motion ---------- */
+.ft-stage:not([data-still]) {
+  & .ft-console { animation: ft-boot var(--mo-enter) var(--mo-ease-out); }
+  & .ft-console > * { animation: ft-line var(--mo-micro) var(--mo-ease-out) backwards; }
+  & .ft-console > :nth-child(2) { animation-delay: calc(var(--mo-stagger) * 2); }
+  & .ft-console > :nth-child(3) { animation-delay: calc(var(--mo-stagger) * 4); }
+  & .ft-console > :nth-child(4) { animation-delay: calc(var(--mo-stagger) * 6); }
+  & .ft-console > :nth-child(n + 5) { animation-delay: calc(var(--mo-stagger) * 8); }
+  & .ft-caret { animation: ft-blink 1.1s steps(2, jump-none) infinite; }
+  & .ft-log span { animation: ft-type calc(var(--n) * 28ms + 60ms) steps(calc(var(--n) + 2)); }
+  & .ft-port-glass::after { animation: ft-glint var(--mo-drift) var(--mo-ease-in-out) infinite; }
+  & .ft-port:nth-of-type(even) .ft-port-glass::after { animation-delay: calc(var(--mo-drift) / -2); }
+  & .ft-port-glass { transition: scale var(--mo-micro) var(--mo-ease-out), box-shadow var(--mo-micro); }
+  & .ft-port:hover .ft-port-glass { scale: 1.08; }
+  & .ft-light::before { transition: translate var(--mo-enter) var(--mo-ease-out); }
+  & .ft-gauge::after { transition: left var(--mo-enter) var(--mo-ease-out); }
+  & [aria-pressed="true"] > .ft-tile-art .ft-art-eq i { animation: ft-eq 700ms var(--mo-ease-in-out) calc(var(--i) * -230ms) infinite alternate; }
+  & [aria-pressed="true"] > .ft-tile-art .ft-art-radar { animation: ft-sweep var(--mo-flow) linear infinite; }
+  & .ft-art-food[data-fed="true"] i { animation: ft-sink var(--mo-hero) var(--mo-ease-in-out) calc(var(--i) * 110ms); }
+  & .ft-chip span { transition: max-width var(--mo-enter) var(--mo-ease-out), opacity var(--mo-micro), margin var(--mo-micro); }
+  & .ft-chip:is(:hover, .on) svg { animation: ft-wiggle 900ms var(--mo-ease-in-out) infinite alternate; }
+  & .ft-count i { transition: background var(--mo-enter); }
+  & .ft-sonar-legend { transition: opacity var(--mo-micro); }
+}
+@keyframes ft-boot { from { clip-path: inset(48% 0 48% 0); filter: brightness(2.2); } 45% { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 0); filter: none; } }
+@keyframes ft-line { from { opacity: 0; translate: 0 6px; } }
+@keyframes ft-blink { to { opacity: 0; } }
+@keyframes ft-type { from { max-width: 0; } }
+@keyframes ft-glint { from { translate: -45% 0; } 45%, to { translate: 45% 0; } }
+@keyframes ft-eq { from { height: 4px; } }
+@keyframes ft-sweep { to { rotate: 360deg; } }
+@keyframes ft-sink { 60% { translate: 0 24px; opacity: 0; } 61% { translate: 0 -10px; } }
+@keyframes ft-wiggle { from { rotate: -4deg; } to { rotate: 4deg; translate: -2px 0; } }
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .ft-tankui { bottom: 10px; width: min(520px, calc(100vw - 24px)); }
+  .ft-toolbar { padding: 6px; }
+  /* Search lives in the story; the year gauge and sonar switch in the console. */
+  .ft-toolbar-row1, .ft-bathymetry, .ft-sonar-toggle, .ft-sonar-legend { display: none; }
+  .ft-toolbar-row2 { gap: 6px; }
+  .ft-dock-btn { min-height: 44px; padding: 0 6px; font-size: 13px; }
+  .ft-tile { padding-block: 7px 6px; }
+  .ft-gauge button { padding-bottom: 8px; }
+}
+@media (max-width: 640px) {
+  .ft-console { left: 12px; right: 12px; bottom: 76px; width: auto; max-height: calc(100% - 140px); }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  /* Below the corner buttons, which stay reachable. */
+  .ft-console { top: 60px; bottom: 70px; width: min(372px, 48vw); max-height: none; align-content: start; }
+  .ft-console-bar { margin-bottom: 0; }
+  /* Hardly 200px high: the switches come first, the picture is behind the panel anyway. */
+  .ft-console-scene, .ft-moves { display: none; }
+  .ft-port-glass { width: 48px; height: 48px; }
+}
+
+/* ---------- Tour card ---------- */
+.ft-tutorial-close { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--hairline); border-radius: 6px; color: var(--fg); cursor: pointer; }
+.ft-tutorial-close:hover { border-color: var(--amber); color: var(--amber); }
+.ft-tutorial-close:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }

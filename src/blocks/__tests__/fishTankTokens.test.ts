@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   accentScopeElement,
-  liftHex,
   mixHex,
   isLightSurface,
   oklchLightness,
@@ -16,12 +15,6 @@ describe("fishTankTokens colour helpers", () => {
     expect(isLightSurface("oklch(0.18 0.018 45)")).toBe(false)
     expect(isLightSurface("oklch(0.958 0.006 265)")).toBe(true)
     expect(isLightSurface("oklch(0.243 0.030 284)")).toBe(false)
-  })
-
-  it("lifts hex toward white", () => {
-    const mid = liftHex(0x000000, 0.5)
-    expect(mid).toBe(0x808080)
-    expect(liftHex(0xff0000, 0)).toBe(0xff0000)
   })
 
   it("mixes hex colours", () => {
@@ -113,7 +106,7 @@ describe("resolveTankQuality", () => {
     stubMatchMedia(["(pointer: coarse)"])
     const q = resolveTankQuality()
     expect(q.tier).toBe("low")
-    expect(q.rayCount).toBeLessThan(9)
+    expect(q.shadowMapSize).toBe(0)
     expect(q.wobble).toBe(false)
   })
 

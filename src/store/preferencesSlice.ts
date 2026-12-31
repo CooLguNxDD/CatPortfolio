@@ -32,6 +32,11 @@ export interface PreferencesSlice {
    * persists rather than living in the transient tank slice.
    */
   circadian: CircadianMode
+  /**
+   * Aquarium environment picked on this device (fish/env/environments.json).
+   * null follows the layout's own `tankTheme`, else the default environment.
+   */
+  tankEnv: string | null
   notifications: NotificationPreferences
   /**
    * First-run tank tutorial answered (finished or skipped) on this device.
@@ -44,6 +49,7 @@ export interface PreferencesSlice {
   setAccent: (accent: Accent) => void
   setDensity: (density: Density) => void
   setCircadian: (mode: CircadianMode) => void
+  setTankEnv: (env: string | null) => void
   /** Cycle auto → day → night → auto, for the single chrome chip. */
   cycleCircadian: () => void
   setNotification: (key: keyof NotificationPreferences, enabled: boolean) => void
@@ -76,6 +82,7 @@ export const createPreferencesSlice: StateCreator<PreferencesSlice> = (set) => (
   accent: "amber",
   density: "comfortable",
   circadian: "auto",
+  tankEnv: null,
   notifications: DEFAULT_NOTIFICATIONS,
   tankTutorialSeen: false,
   pageMotion: true,
@@ -83,6 +90,7 @@ export const createPreferencesSlice: StateCreator<PreferencesSlice> = (set) => (
   setAccent: (accent) => set({ accent }),
   setDensity: (density) => set({ density }),
   setCircadian: (circadian) => set({ circadian }),
+  setTankEnv: (tankEnv) => set({ tankEnv }),
   cycleCircadian: () =>
     set((state) => ({
       circadian:

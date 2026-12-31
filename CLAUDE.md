@@ -35,7 +35,7 @@
 - Act 1 is ten ordered stages with LLM labels, local quality gates, human review, and one anonymised recorded bake. The specimen fish (`visuals/parts.tsx`) highlight the AI/platform tracks without importing three. Act 2 is a role-only service overview. Text never depends on motion.
 - **Request-token motion (`src/pipeline/`).** Every stage and hop carries a stable content `id` (kebab case, unique, first hop `browser`; schema-enforced) rendered as `data-stop-id` on its `li`. `timeline.ts` is pure (no DOM/UI imports): `buildStops(content)` = Act 1 stages, hops out, hops reversed back to `browser`; `createTimeline(stops)` gives `actBoundary`, `indexAt`/`stopAt(progress)` (clamped, NaN = 0, monotonic, first 0 / last 1), `progressFor`, `nextStop`/`prevStop` (hold at the ends), `indexOfId`. `PipelineMotion.tsx` is `React.lazy`-loaded by `PipelinePage` into its own chunk (`Suspense fallback={null}` + a boundary that renders nothing on chunk failure) and receives the parsed content as a prop, so neither `pipeline.json` nor the page markup lands in the motion chunk. It draws a sticky bar: `pipeline-play` (one stop per `motion.flow`, scrolls the stop into view, stops when the visitor scrolls or presses a key), a rail with the token `data-testid="pipeline-token"` (`data-stop`, `data-act` `tailor|serve`, `data-leg` `stage|out|back`), `pipeline-step-prev`/`pipeline-step-next` buttons (`aria-disabled` at the ends, focus kept, never scroll), the stop name in a polite live region (off while playing), and `pipeline-motion-caption` ("the request you just saw") at the act boundary. It reports its stop through `onStop`; the page owns that state and sets `aria-current="step"` and both pictures. Scroll drives it through an IntersectionObserver centre band (10% of viewport height as a pixel `rootMargin`, rebuilt on resize, never a percentage margin since those can resolve against width; nearest item wins; a return-leg stop is kept while its hop is in view). CSS transitions only, theme variables only (no colour literals in `src/pipeline/` or `styles/pipeline*.css`), no three.
 - **Reduced motion:** `prefers-reduced-motion: reduce` or `pageMotion: false` renders only a hidden `pipeline-motion-static` marker: no token, no controls, no reserved bar height, no `aria-current`, finished pictures. The bar space (`--bar`) and sticky slot are reserved only when motion is on, so the lazy load does not shift layout. Tests: `src/pipeline/__tests__/timeline.test.ts`, `e2e/pipeline.spec.ts` (token path, scroll into Act 2, reduced motion `getAnimations()`, chunk failure).
-- Browser tests use a dedicated strict Vite server (or explicit `E2E_ORIGIN`) rather than silently reusing another checkout; local concurrency is capped for GPU/timer stability. Existing Ask/GLB suites pin an empty runtime profile-piece index so their four-specimen fixtures stay deterministic; runtime piece merging is covered by its own unit suite.
+- Browser tests use a dedicated strict Vite server (or explicit `E2E_ORIGIN`) rather than silently reusing another checkout; local concurrency is capped for GPU/timer stability. Existing Ask/tank suites pin an empty runtime profile-piece index so their four-specimen fixtures stay deterministic; runtime piece merging is covered by its own unit suite.
 - The only live request is `fetchAgentStatus` via a page-owned Query, bounded timeout and no retries. Failure, null, and timeout read **offline (snapshot)**; neither status nor applicant data is displayed. Static content always renders.
 - `scripts/check-public-safety.mjs` (Node, no added dependencies) scans tracked text and `dist/`; `--files <path>...` narrows input. Findings are `path:line: rule` without matched values. It rejects IPv4, endpoint literals, unapproved hosts and common secret shapes. Tests: `scripts/__tests__/check-public-safety.test.ts`, `scripts/__tests__/compile-pipeline.test.ts`, `e2e/pipeline.spec.ts`.
 - Security: page copy contains service roles only, never network coordinates, applicant PII or credential names/values. The Cloudflare edge holds the API key as a secret; the browser should receive no key. Scanner host allowlists, exact development exceptions, syntax disambiguation and vendor/binary exclusions are commented in the script. Minified JS uses scheme-anchored hostname detection, supplemented by the rendered-DOM E2E scan. The scanner covers `cloudflare-worker/**` (source, config, tests and docs) with no whole-file dev exemption; only the exact local CORS origin in Worker source is excepted. `UPSTREAM_HOST` comes only from Worker secrets/dashboard vars, never a tracked default: missing/blank host returns 500 before any upstream fetch; malformed hosts also fail closed, and 502 bodies never echo upstream errors. Set the host before the next Worker deploy. Account selection uses the logged-in account or private `CLOUDFLARE_ACCOUNT_ID`. The ready-to-paste gitleaks + tracked-source/build scanner CI job is in `docs/ci-safety.md`; the session applies it, never edit protected workflows here.
@@ -60,7 +60,7 @@
 
 - `/` → `routes/HomePage.tsx` — `usePageLayout` resolves demo (`?j=`), live default, or a patched working copy. Tank mode renders `FishTankStage` (Ask dock + chrome); text mode renders `StoryView`. `components/ViewSwitch.tsx` is the one control between them. Picking a project navigates with `resetScroll: false`; without it the router jumps to the top.
 - `/ask` → `beforeLoad` redirect onto `/` with the same search params. No page component.
-- `App.tsx` shell — nav, one "Appearance" popover (radix `Popover`: mode, accent, theme; portaled with `data-accent` spread so it follows the accent), demo chip. The dev-only Cat companion is no longer mounted from the shell (its header toggle was removed); never statically import the `@/object3D/Cat` barrel into the shell, or every page modulepreloads three. Re-bakes `?j=` into the URL if the session store has a short id but the URL lost it, preserving `v`/`f`/`scrollTo` via `lib/demoSearch.ts` (`mergeDemoSearch` / `clearDemoSearch`). `data-accent` lives on this shell `<div>`, not `<html>` (ThemeProvider's inline theme vars on `documentElement` would beat an attribute selector there). Accent tokens are mode-aware: `html[data-light="true"]` in `index.css` tunes `--accent-*` for light themes that don't declare their own (only `paper` today). The fish tank reads CSS tokens from that same `[data-accent]` shell (`fishTankTokens.ts::accentScopeElement`), not `<html>`, so it inherits the picked accent instead of always seeing the theme's base amber.
+- `App.tsx` shell — nav, one "Appearance" popover (radix `Popover`: mode, accent, theme; portaled with `data-accent` spread so it follows the accent), demo chip. The dev-only Cat companion is no longer mounted from the shell (its header toggle was removed); never statically import the `@/object3D/Cat` barrel into the shell, or every page modulepreloads three. Re-bakes `?j=` into the URL if the session store has a short id but the URL lost it, preserving `v`/`f`/`scrollTo` via `lib/demoSearch.ts` (`mergeDemoSearch` / `clearDemoSearch`). `data-accent` lives on this shell `<div>`, not `<html>` (ThemeProvider's inline theme vars on `documentElement` would beat an attribute selector there). Accent tokens are mode-aware: `html[data-light="true"]` in `index.css` tunes `--accent-*` for light themes that don't declare their own (only `paper` today). The fish tank's 3D scene reads CSS tokens from that same `[data-accent]` shell (`fishTankTokens.ts::accentScopeElement`), not `<html>`; its controls take their colours from the environment instead (see Fish Tank).
 
 ## Story, pictures and motion
 
@@ -70,7 +70,7 @@
 - **Playing:** `visuals/usePlay.ts` gives `still | armed | live | resting`; CSS keys on `[data-play]`. The still state is the finished drawing, so reduced motion, print and the "Animate pages" switch (preference `pageMotion`, `data-motion` on the app root) all show complete pictures. Loops run only on screen.
 - **Story:** `components/story/` (`StoryView`, `StoryOpening`, `ProjectStation`, `DepthRail`, `RimCat`, `school.ts`). `?f=` opens a project. `render/dagLevels.ts` decides which layout blocks the story already tells (`absorbs`) and which wait under the fold (`folds`); a block that chat patched or a `?scrollTo=` link asked for stays shown for the session (`layoutSlice.shownBlockIds`).
 - **One project text:** `components/project/ProjectWords.tsx` is used by the story and by the tank's `FishDossier`.
-- **Tank HUD:** `styles/tank-hud.css` holds the welcome, corner pills and project panel; `fish-tank.css` the bar, sonar, controls and gate.
+- **Tank HUD:** `styles/tank-hud.css` holds the welcome, corner pills and project panel; `tank-console.css` the environment colours, bar, console and year gauge; `fish-tank.css` the stage, sonar and gate.
 - E2E: `e2e/story.spec.ts`, `e2e/pipeline.spec.ts`.
 
 ## Fish Tank
@@ -81,43 +81,50 @@ Ported from the Open Design `tank3d.html` prototype. See `design/fish/README.md`
 |---|---|
 | Specimens from a `fishTank` block, or derived from any layout | `fish/sceneFromLayout.ts`, `blocks/fishFromLayout.ts` |
 | Filter / lit / dim math (pure) | `fish/matchFish.ts` |
-| Domain → mesh form | `fish/formFromDomain.ts`, `fish/speciesMeshes.ts` |
-| 3D asset registry (manifest) | `fish/assetRegistry.ts` — all 98 fish + 55 props from `src/fish/generated/fish-manifest.json` (copied from `public/models/` by `convert:fish`) |
-| 3D GLTF Model Engine & Caching | `fish/modelLoader.ts` (paths from the registry; skeleton cloning, shared palette) |
-| Per-rig +Z facing offsets | `fish/gltfFacing.ts` |
-| Quality split (GLB vs procedural) | `fish/gltfQuality.ts` — high loads GLB heroes/scenery/ambient; low stays procedural |
-| Seabed 3D Flora, Reef & Props | `fish/seabedFlora.ts` (LayerLab corals, rocks, seaweed, shells — high tier only) |
-| Asset Catalog Index Metadata | `fish/fishCatalogMetadata.ts` (17 groups, 153 catalog entries = 98 fish + 55 props) |
+| Domain → animal (`ai→manta`, `devops→white_shark`, `mobile→clownfish`, `platform→green_turtle`) | `fish/heroSpecies.ts` |
+| Asset data: 37 props, 15 species, the cat | `fish/gen/props.json`, `fish/gen/creatures/species.json`, `fish/gen/cat/cat.json` (Zod: `fish/gen/schemas.ts`) |
+| Asset generators (pure, no three): fields → surface nets, lofted bodies, painted skins, low poly folding | `fish/gen/{field,nets,surface,mesh,facet,textures}.ts`, `gen/generators/`, `gen/creatures/`, `gen/cat/build.ts` |
+| Building off the main thread | `fish/gen/jobs.ts` (job table), `worker.ts`, `client.ts` (`assetFactory`: pool, cache, inline fallback) |
+| Environments as data (reef, kelp, river, ruins, abyss) | `fish/env/environments.json` + `schema.ts`, `environments.ts` (`resolveTankEnvironment`), `terrain.ts`, `scatter.ts` |
+| Drawing an environment | `fish/scene/world.ts` (swap, growth), `scenery.ts` (`PropBatch`: culling + two detail levels), `schools.ts`, `schoolMotion.ts` (pure), `shell.ts` (surface, glass, backdrop), `particles.ts` |
+| Water light shared by every material | `fish/scene/water.ts` (`patchWater`, `WaterUniforms`), `ambientLight.ts` |
+| Project animals and the cat | `fish/scene/hero.ts`, `fish/scene/tankCat.ts` (flat facets, shader eyes, cat tower; a round kitten with its front paws over the glass edge on purpose, the owner asked for both) |
 | Swim + camera math (pure, testable) | `blocks/fishTankLayout.ts` |
 | Boids steering + cursor intent (pure) | `fish/fishBoids.ts`, `fish/cursorIntent.ts` |
 | Per-fish behaviour states + integrated swim body (pure) | `fish/fishBehavior.ts`, `fish/fishLocomotion.ts` |
-| Theme tokens, quality tiers, circadian cycle | `blocks/fishTankTokens.ts` (`resolveCircadianPhase` / `applyCircadian`) |
-| Numeric tuning: camera feel, geometry placement, particles, interaction/highlight formulas | `blocks/fishTankConfig.ts` (`resolveFishTankTuning(light)` for the day/night-varying subset — opacities, fish emissive floors, accent/bed light intensity) |
-| GPU shoal — InstancedMesh, vertex-shader path + spine | `fish/minnowField.ts`, `fish/shaders/spineDeform.ts` |
-| Post chain (bokeh → bloom → wobble → output) | `fish/postprocessing/tankComposer.ts` |
-| Optics: Beer-Lambert fog chunk, world-space caustics | `fish/shaders/absorption.ts`, `fish/shaders/causticProjection.ts` |
+| Theme tokens, quality tiers, day/night phase | `blocks/fishTankTokens.ts` (`resolveCircadianPhase`, `resolveTankThemePalette(phase)`) |
+| Numeric tuning: camera, picking, name tags, cat | `blocks/fishTankConfig.ts` |
+| Post chain (water → bloom → wobble → output) | `fish/postprocessing/waterPass.ts` (scene + depth, light beams, distance blur), `tankComposer.ts` |
+| Stepping down on slow machines (pure) | `fish/renderScale.ts` |
+| Name tags that never overlap (pure) | `fish/labelLayout.ts` |
 | Spatial audio (HRTF panner, waterline filter) + its math | `fish/fishAudio.ts`, `fish/audioMath.ts` |
 | Sonar / bathymetry projection (pure) | `fish/sonarProjection.ts`, `fish/bathymetry.ts` |
 | Transient UI: scene, chrome, query, domain, bake dim, depth lock, sonar | `store/fishTankSlice.ts` (non-persisted; rAF smoothstep dive/surface) |
+| Colours of the controls from the environment (pure) | `fish/env/hud.ts`, `hooks/useTankHud.ts` |
+| Console: text aquarium and command words (pure) | `fish/console/{scene,commands}.ts` |
 | Controller & hotkeys composing all of the above | `hooks/{useFishTank,useTankHotkeys}.ts` |
-| Views (DOM) | `components/FishTankStage.tsx`, `components/fish/{FishTankChrome,FishDossier,SonarMiniMap,DepthScrubber,ShortcutsModal,LandscapeGate,SceneControls,TankTutorial}.tsx` |
+| Views (DOM) | `components/FishTankStage.tsx`, `components/fish/{FishTankChrome,FishDossier,SonarMiniMap,DepthScrubber,ShortcutsModal,LandscapeGate,SceneControls,ConsoleScene,ConsolePrompt,EnvironmentPicker,TankTutorial}.tsx` |
 | Reusable swipe deck | `components/ui/scroll-cards.tsx` (`ScrollCards`: scroll-snap cards, dots, arrow keys, `renderActions`, controlled or not) |
 | Touch gestures (pure): pinch radius, double-tap | `fish/touchGestures.ts` (wired in `FishTankCanvas` pointer handlers) |
-| Pure catalog lookups (no three) | `fish/modelInfo.ts` (`getModelInfo`, `resolveModelId`; re-exported by `modelLoader`). DOM views import this, never `modelLoader`, or three lands in the entry chunk. |
-| WebGL only — sole importer of `three` | `blocks/FishTankCanvas.tsx` (lazy chunk; `manualChunks` splits `three` out of index) |
+| Pure species names (no three) | `fish/modelInfo.ts` (`getModelInfo(domain)`). DOM views import this, never `fish/scene/*`, or three lands in the entry chunk. |
+| WebGL only — with `fish/scene/*` and `fish/postprocessing/*` the only importers of `three` in the tank | `blocks/FishTankCanvas.tsx` (lazy chunk; `manualChunks` splits `three` out of index) |
 | Registry block | `blocks/FishTank.tsx` → registry `fishTank` |
 
 - Contract: `props.fish[]` ≤ 40 specimens, `species: DomainId` (`ai|devops|mobile|platform`), bounded `size/depth/speed/glow` ∈ [0,1], `school` 0..15. Theme by `tankTheme` id — **never raw colours**.
 - Scene states: `surface` (cat on the rim) ↔ `tank` (submerged), lerped by `stageProgress`. "Browse projects" and the view switch leave for the story (`?v=text`); there is no second flat index inside the tank.
 - `highlightSlugs` / `curationLabel` drive bake dimming — non-highlighted fish fade when a job bake is active.
 - Failures isolate via `components/FishTankErrorBoundary.tsx`; per-block throws via `render/BlockErrorBoundary.tsx`.
-- **Optics.** `installBeerLambertFog()` (called once from the canvas) overrides three's `fog_fragment` chunk with per-wavelength extinction — red dies ~17x faster than blue, and `scene.fog.density` stays the strength knob. It is a chunk override, **not** a post pass: a depth-sampling pass reads the same target the composer writes, which WebGL rejects as a framebuffer feedback loop. Caustics are injected world-space into standard materials via `patchMaterialCaustics` so they ride rocks/coral/fish, not just the seabed plane.
-- **Quality tiers gate the post chain and the GLB path.** `tier: "high"` → bokeh + bloom + wobble, LayerLab GLB heroes (domain map `ai→MantaRay`, `devops→GreateWhiteShark`, `mobile→Clownfish`, `platform→GreenTurtle`), GLB reef, ambient GLB shoal. `tier: "low"` (coarse pointer / dense small screens) → `RenderPass → OutputPass` only **and** procedural heroes/reef (no GLB fetch). `timeScale: 0` (reduced motion) freezes shader clocks only — CPU swim, camera drift, pellets and GLB mixers keep running; the inline block shell drops the tank entirely for reduced-motion users; the immersive stage defers to `resolveViewMode`, where an explicit `?v=tank` overrides reduced motion as an explicit opt-in to motion. Canvas `data-tank-*` attributes (`tier`, `gltf-heroes`, `gltf-ready`, `scenery`) are the Playwright seam.
-- **GLB is the primary high-tier renderer.** `buildFishMesh` still builds a procedural silhouette as fallback, then swaps in a cancellable GLB. Caustics, focus-dim opacity, and theme emissive wash write to `gltfMaterials`. Albedo stays the Color.png atlas — domain identity lives in the species/model itself (`ai→MantaRay`, `devops→GreateWhiteShark`, `mobile→Clownfish`, `platform→GreenTurtle`), never a color painted onto or around a fish; there is no per-fish domain-tinted light. Focus/highlight reads via a white bloom lift (`FISH_GLTF_CONFIG`) plus the `INTERACTION_CONFIG` scale step only. Idle mixer speed tracks `bodySpeed`. Dispose aborts in-flight loads. Locomotion stays +Z-forward on the wrapper group.
+- **Everything is generated.** No model files, no asset build step: JSON + seed → meshes in a worker pool at page load. Never add a downloaded model; add a row. The approach (SDF fields, surface nets, colour and occlusion baked into vertices) follows agent-engine's `ae-propgen`, in TypeScript so the tank needs no native or WASM build. The old LayerLab GLB pack and the Blender cat are in git history before this change.
+- **Animals and the cat are low poly on purpose** (the owner prefers it; the seabed, plants and water stay detailed). `gen/facet.ts` folds a fine generated mesh into a few flat facets; the count is data: `facets` in `species.json` (`[light, detailed]`) and per part in `cat.json`, where ears and nose are hand-placed `polys`. Materials use `flatShading`, so facets stay flat while the vertex shader bends the body.
+- **Environments** are rows: water colour and clarity per channel, sun, fog, seabed relief, planting rules, schools, particles, day and night moods. Switching happens in place, props grow in, the canvas never remounts. Order of choice: visitor's pick (`tankEnv`, persisted) → layout `fishTank.tankTheme` → `reef`. `resolveTankEnvironment` ignores unknown ids.
+- **Optics.** `patchWater()` gives every material the same water: per-channel absorption by distance and depth, moving caustics, fish shadows, day/night. `WaterPass` keeps its own depth texture for light beams and the lens (reading the depth of the target being written is a WebGL feedback loop). The surface writes depth only when seen from below, so the lens measures to it and not to the cat tower behind it.
+- **Quality.** `tier: "high"` → detailed meshes up close, shadows, 22-step beams, lens, bloom, wobble. `tier: "low"` (coarse pointer / dense small screens) → light meshes, fewer steps, no bloom, lens or wobble; same shapes and environments. On top of that `renderScale` watches frame time and steps resolution down, last step "plain" (no beams, glow or close-up detail); it never steps back up, and a software renderer starts there. `timeScale: 0` (reduced motion) freezes shader clocks only; the inline block shell drops the tank for reduced-motion users; the immersive stage defers to `resolveViewMode`, where `?v=tank` is an explicit opt-in to motion.
+- **Playwright seam:** canvas `data-tank-tier`, `-env`, `-scenery` (`growing|ready`), `-cat` (`growing|ready`), `-heroes` (count), `-ready`, `-scale`.
+- **Project animals keep their natural colours.** What a fish stands for lives in its species, not in a tint; focus and highlight read through brightness and scale only. They swim in the vertex shader (body wave, wing stroke, fin flutter) driven by locomotion speed; +Z is forward.
 - **Fish are swimmers, not path samples.** `computeFishPose` is a *target*; `fish/fishLocomotion.ts` owns each fish position, velocity and heading. It matches the target velocity as well as chasing its position (so a fish arrives *on* its path at path speed instead of braking onto it), and it only ever reads steering as a heading and a throttle — the body makes way along its own facing and can never slide, stall or pivot in place. Every input goes through it: boids output is a velocity bias, never a displaced target, because a separation term flips sign as two fish pass and a flipping target spins the fish. Shoal bias gain is 0.18 x cruise, measured: above ~0.2 the shoal term beats the path and fish wag.
 - **Feeding is a state machine.** `fish/fishBehavior.ts`: `cruise → hunt → feed → sated → cruise`, with `focused` outranking all of them. Sense 28 / release 34 gives hysteresis on a sinking pellet; a 6 s hunt timeout covers pellets resting below the swim band; the 2.5 s sated cooldown stops one pellet holding the whole shoal. Behaviour decides *what a fish wants*; locomotion decides how fast it can get there.
-- **Ambient shoal.** 240 (high) / 80 (low) GPU commit-minnows in one `InstancedMesh`; orbit path *and* spine wave run in the vertex shader. High tier also adds a small LayerLab ambient GLB shoal (`fish/ambientSchool.ts`). Hero specimens keep a CPU spine rig only while the procedural fallback is visible — after a GLB swap the mixer owns the body.
-- **Underwater bar + Scene controls (design review v2).** The submerged toolbar is search/filters (desktop only) over three primary actions: **Browse projects** (`view:chrome` "flat" → the story), **Ask**, **Controls**. `SceneControls` (bus `controls:toggle` / `controls:close`) holds lighting, sound, sonar, feeding, job highlight, the inline timeline and a gesture/keys guide. `FishTankStage` keeps one panel open at a time (Controls closes Ask/shortcuts and, under 960px, releases the dossier; Ask, fish pick and shortcuts close Controls); Escape order is shortcuts → controls → ask → dossier → surface. Phones show only the three buttons, start with sonar hidden, and toggle it from the panel. `DepthScrubber` is compact chips ("All years" + one per band): a floating strip under the corner pills on desktop, inline in the panel everywhere. E2E: `e2e/tankControls.spec.ts`.
+- **Controls wear the environment.** Everything over the tank (bar, pills, name tags, console, Ask dock, fish panel) takes its colours from the active environment and light, not from the site accent or theme: `hooks/useTankHud.ts` → pure `fish/env/hud.ts::hudPalette` (WCAG contrast pushed, tested for every environment and phase) → `--hud-*` set inline on `.ft-stage`, which remaps the theme tokens below it. The variables are registered with `@property`, so a swap fades.
+- **Underwater bar + console.** The submerged toolbar is a search prompt with fish filters (desktop only) over three primary actions: **Browse projects** (`view:chrome` "flat" → the story), **Ask**, **Controls**. Controls opens the console, `SceneControls` (dialog "Scene controls"; bus `controls:toggle` / `controls:close`): a live text-art aquarium (`ConsoleScene` paints the pure `fish/console/scene.ts`), environment portholes, light switch, animated tiles (sound, sonar, feed, job highlight, tutorial, shortcuts), the year gauge and, with a mouse, a command line (`ConsolePrompt`; words and Tab completion in `fish/console/commands.ts`, handlers in `RUN`). Tiles and typed commands share the same handlers. Little text by design: names live in `aria-label` / `title`. `data-still` on the stage (reduced motion or the site switch, `hooks/useStill.ts`) stops all of its motion. `FishTankStage` keeps one panel open at a time (Controls closes Ask/shortcuts and, under 960px, releases the dossier; Ask, fish pick and shortcuts close Controls); Escape order is shortcuts → controls → ask → dossier → surface. Phones show only the three buttons, start with sonar hidden and have no command line. `DepthScrubber` is the year gauge: a floating strip under the corner pills on desktop, inline in the console everywhere. E2E: `e2e/tankControls.spec.ts`; unit: `fish/__tests__/console.test.ts`.
 - **First-run tutorial.** `TankTutorial` (four `ScrollCards`, touch or mouse wording) opens once per device when the 3D stage mounts, after the landscape gate; `?f=` deep links skip it. Seen = persisted preference `tankTutorialSeen` (any close counts). Scene controls → "Show tutorial" (bus `tutorial:open`) reopens it; it is first in the Escape order and pauses tank hotkeys. E2E suites that exercise other tank features call `e2e/fixtures/tutorial.ts::skipTankTutorial`; the tour itself is `e2e/tankTutorial.spec.ts`.
 - **Surface wheel.** At the surface the canvas wheel handler zooms (and stops propagation) only when the pointer ray hits the cat's hit box; anywhere else it lets the event bubble to `FishTankStage`, which dives on a scroll down. Underwater the canvas owns the wheel for zoom. E2E: `e2e/surfaceWheel.spec.ts`.
 - **Short touch screens (phone landscape, `max-height: 500px` + coarse pointer).** The surface hero swaps its button row (Dive / Ask) for a `.ft-swipe-hint` "Swipe up to dive"; the row is visually hidden but stays in the accessibility tree. Swipe up anywhere on the stage dives (`FishTankStage` touch handler). E2E helper: `e2e/fixtures/swipe.ts::swipeUp`.
@@ -150,7 +157,7 @@ Extensible 2D/3D skeletal rigging and procedural animation framework:
 | Purr Reaction Layer | `animations/PurrReactionLayer.ts` | Click-reactive 26Hz purr resonance, amplitude decay, and haptic feedback. |
 | Idle Breathing & Tail Wave | `animations/BreathingLayer.ts` | Harmonic chest expansion and 7-segment fluid sinusoidal tail travelling wave. |
 | Stylized Low-Poly Geometry | `mesh/CatMeshBuilder.ts` | Procedural Three.js Cat geometry bound to bones with glowing golden eyes. |
-| Giant Perched Mascot | `mesh/catGiantMesh.ts`, `mesh/riggedGiantCat.ts` | Rigged charcoal GLB at `public/models/cat/reference-cat-rigged.glb`, with the procedural mascot retained as loading/error fallback and animation driver. A 6× model scale and upright pelvis pose place the body outside the right glass wall; the support wrist anchors to the rim while head, ears, forepaw and curled tail animate. Inset eyes remain as modeled. Load status: canvas `data-tank-cat-model`. Source Blender file: `../3dModels/cat_reference.blend`. |
+| Giant Perched Mascot | `mesh/catGiantMesh.ts` | Joints and behaviour only (`buildGiantCatRig`, `stepCatAnimation`: gaze, blink, hunt, swat, tail). The body comes from `fish/gen/cat/cat.json` (the pivots too) and is dressed in `fish/scene/tankCat.ts`. |
 | React & DOM Views | `components/Cat3DView.tsx`, `components/CatDOMCompanion.tsx` | Isolated WebGL canvas view & draggable companion widget. The companion is not mounted anywhere today (header toggle removed); kept for reuse. |
 
 - **Zero-Discontinuity Look-At**: Eliminates atan2 branch cuts along negative axes via forward-hemisphere projection and $\arcsin$ vector normalization.
@@ -226,15 +233,18 @@ CatPortfolio/
 │   │       ├── math/           # LinearTransform.ts (affine, continuous arcsin look-at, FOV falloff, ±90° clamp) · SpringDamper.ts
 │   │       ├── rig/            # RigBone.ts · CatRig.ts · types.ts (bone hierarchy, anatomical constraints)
 │   │       ├── animations/     # AnimationLayer.ts · GazeTrackingLayer.ts · BlinkLayer.ts · PurrReactionLayer.ts · BreathingLayer.ts · CatAnimationEngine.ts
-│   │       ├── mesh/           # CatMeshBuilder.ts · CatGLTFLoader.ts · catGiantMesh.ts · riggedGiantCat.ts (skinned giant mascot with procedural fallback)
+│   │       ├── mesh/           # CatMeshBuilder.ts · catGiantMesh.ts (giant mascot rig and behaviour)
 │   │       ├── components/     # Cat3DView.tsx · CatDOMCompanion.tsx (floating companion, currently unmounted)
 │   │       └── index.ts        # Module export barrel
-│   ├── fish/                   # Pure models: sceneFromLayout matchFish formFromDomain speciesMeshes
-│   │                           # modelLoader (async GLTF cache) assetRegistry gltfFacing gltfQuality seabedFlora fishCatalogMetadata
-│   │                           # fishBoids cursorIntent audioMath sonarProjection bathymetry minnowField
-│   │                           # shaders/ (noiseCommon water caustic godRay spineDeform absorption
-│   │                           #   causticProjection underwaterPass) · postprocessing/tankComposer
-│   │                           # components/ (HoloReticle ArchHologram) · catMesh.ts (re-export from @/object3D/Cat)
+│   ├── fish/                   # sceneFromLayout matchFish heroSpecies modelInfo renderScale labelLayout
+│   │                           # fishBoids fishBehavior fishLocomotion cursorIntent audioMath sonarProjection bathymetry
+│   │   ├── gen/                # Asset data + generators + worker (pure): props.json creatures/ cat/ generators/
+│   │   ├── env/                # environments.json, schema, terrain, scatter, hud (pure)
+│   │   ├── console/            # text aquarium, command words (pure)
+│   │   ├── scene/              # three.js: world water schools hero tankCat shell scenery particles
+│   │   ├── postprocessing/     # waterPass tankComposer
+│   │   ├── shaders/            # noiseCommon underwaterPass
+│   │   └── components/         # HoloReticle ArchHologram
 │   ├── routes/                 # HomePage viewMode.ts PipelinePage (lazy; lazy PipelineMotion slot)
 │   ├── pipeline/               # timeline.ts (pure stop math) · icons.ts · pictures.tsx (SVG) · PipelineMotion.tsx (lazy transport bar)
 │   ├── visuals/                # kinds.tsx registry.ts resolve.ts metric.ts geometry.ts parts.tsx usePlay CountUp ProjectScene tour.tsx
@@ -243,16 +253,16 @@ CatPortfolio/
 │   │   ├── story/              # StoryView StoryOpening ProjectStation DepthRail RimCat school.ts
 │   │   ├── project/            # ProjectWords (few words per project, story + tank panel)
 │   │   ├── ViewSwitch.tsx      # 3D tank / Story
-│   │   ├── fish/               # FishTankChrome FishDossier SonarMiniMap DepthScrubber LandscapeGate SceneControls TankTutorial
+│   │   ├── fish/               # FishTankChrome FishDossier SonarMiniMap DepthScrubber LandscapeGate SceneControls ConsoleScene ConsolePrompt EnvironmentPicker TankTutorial
 │   │   ├── chat/               # ChatPanel ChatMessage
 │   │   ├── ThemeProvider.tsx AgenticHeader.tsx SourceCitations.tsx AgentStatusPill.tsx
 │   │   └── ui/                 # shadcn: button card chart (Recharts ChartContainer) · scroll-cards (ScrollCards deck)
 │   ├── store/                  # index.ts + preferences (persisted) / layout / fishTank / chat slices, applyLayout.ts
-│   ├── hooks/                  # useFishTank useDemoLayout usePageLayout useLayoutTheme usePhonePortrait
+│   ├── hooks/                  # useFishTank useTankHud useStill useDemoLayout usePageLayout useLayoutTheme usePhonePortrait
 │   │                           # useThemeRegistry useThemeTokens useLayoutSessionHydrated
 │   ├── api/                    # octClient harness instructions agentStatus
 │   ├── themes/                 # cozy / neon / paper + Catppuccin; globbed by registry.ts (isLight from --bg)
-│   ├── styles/                 # matrix.css (level bands, fold) · motion.css (generated tokens) · fish-tank.css · tank-hud.css · pipeline.css
+│   ├── styles/                 # matrix.css (level bands, fold) · motion.css (generated tokens) · fish-tank.css · tank-hud.css · tank-console.css · pipeline.css
 │   ├── lib/                    # utils.ts (cn) · demoSearch.ts
 │   └── types/three.d.ts
 ├── design/                     # Generation source of truth (human/agent editable)
@@ -268,7 +278,7 @@ CatPortfolio/
 │   ├── prototypes/             # Layout drafts + HTML prototypes
 │   └── sampleDesign/
 ├── docs/ci-safety.md            # Session-applied CI safety job + local gitleaks/scanner commands
-├── scripts/                    # compile-layout · compile-pipeline · compile-visuals · check-public-safety · gen-layout · gen-fragments · gen-themes · convert:fish
+├── scripts/                    # compile-layout · compile-pipeline · compile-visuals · check-public-safety · gen-layout · gen-fragments · gen-themes · asset-sheet/ (dev page: look at one generated shape)
 ├── .claude/skills/             # react-app-guide · react_generator · agy-tdd-pipeline
 ├── .github/workflows/          # ci.yml · deploy.yml · portfolio-gen.yml · pullfrog*.yml
 ├── .github/pullfrog/           # Local Pullfrog agent config + plan/build/review instructions
@@ -301,7 +311,6 @@ npm run gen:layout [-- --audience=recruiter|hiring-manager|peer|default]
 npm run gen:fragments    # Refresh design/fragments.json from OCT (manual only)
 npm run gen:themes       # Pull theme JSON from OCT design-context theme_defs (manual only)
 npm run check:themes     # Diff on-disk src/themes vs live OCT (needs OCT_URL; not CI)
-npm run convert:fish     # FBX → public/models GLB (local LayerLab pack; not CI)
 npm run test:e2e         # Playwright (starts Vite unless E2E_ORIGIN is set)
 npm run worker:dev       # Test Cloudflare Worker locally (Wrangler default port)
 npm run worker:deploy    # Deploy Cloudflare Worker to edge
