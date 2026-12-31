@@ -1010,6 +1010,7 @@ export default function FishTankCanvas({
 
     function setTag(tag: FishTag, level: TagLevel, box: TagBox | null) {
       tag.rect = box && tagRect(box, level)
+      if (box && tag.rect) tag.el.style.transform = `translate3d(${box.x.toFixed(1)}px, ${tag.rect.top.toFixed(1)}px, 0)`
       if (level === tag.level) return
       tag.level = level
       tag.el.dataset.level = String(level)
@@ -1466,14 +1467,14 @@ export default function FishTankCanvas({
           const named = lit > 1 || distance < LABEL_CONFIG.nameReach[tag.level > 1 ? 1 : 0]
           const pointed = pointedAt === o.mesh
           const want: TagLevel = pointed ? 3 : named ? 2 : 1
-          const [width, height] = tag.sizes[want - 1]!
-          const place = { left: x - width / 2, top: under, right: x + width / 2, bottom: under + height }
-          const y = liftTag(place, (-_v2.y * 0.5 + 0.5) * h, view, controls, LABEL_CONFIG.room.grow)
-          tag.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+          const highest = (-_v2.y * 0.5 + 0.5) * h
+          const tops = tag.sizes.map(([width, height]) =>
+            liftTag({ left: x - width / 2, top: under, right: x + width / 2, bottom: under + height }, highest, view, controls, LABEL_CONFIG.room.grow),
+          )
           tag.el.dataset.lit = String(lit > 1)
           tags.push({
             x,
-            y,
+            tops,
             sizes: tag.sizes,
             want,
             held: tag.level,

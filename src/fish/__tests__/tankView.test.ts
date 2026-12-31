@@ -8,7 +8,7 @@ describe("pickLevels", () => {
   const view: Rect = { left: 0, top: 0, right: 1000, bottom: 500 }
   const room = { grow: 12, keep: 3 }
   const sizes = [[40, 26], [140, 26], [200, 46]] as const
-  const tag = (x: number, rank: number, more: Partial<TagBox> = {}): TagBox => ({ x, y: 100, sizes, want: 2, held: 0, rank, ...more })
+  const tag = (x: number, rank: number, more: Partial<TagBox> = {}): TagBox => ({ x, tops: [100, 100, 100], sizes, want: 2, held: 0, rank, ...more })
   const panel: Rect = { left: 560, top: 0, right: 1000, bottom: 500 }
   it.each<[string, TagBox[], Rect[], TagLevel[]]>([
     ["apart: every name shows", [tag(200, 1), tag(500, 2)], [], [2, 2]],
@@ -22,6 +22,7 @@ describe("pickLevels", () => {
     ["beside a panel it shrinks, under it it goes", [tag(520, 1), tag(700, 2)], [panel], [1, 0]],
     ["a tag needs room to open", [tag(484, 1)], [panel], [1]],
     ["but keeps what it has", [tag(484, 1, { held: 2 })], [panel], [2]],
+    ["a big tag that does not fit falls back to the small one, in its own place", [tag(60, -Infinity, { want: 3, held: 2, tops: [100, 100, 80], sizes: [[40, 26], [100, 26], [200, 46]] })], [], [2]],
     ["none", [], [], []],
   ])("%s", (_name, tags, taken, want) => {
     expect(pickLevels(tags, view, taken, room)).toEqual(want)
@@ -34,8 +35,8 @@ describe("liftTag", () => {
   const at = (x: number, top: number): Rect => ({ left: x - 70, top, right: x + 70, bottom: top + 26 })
   it.each<[string, Rect, number, number]>([
     ["free water: it stays under its fish", at(500, 200), 150, 200],
-    ["behind the bar: it sits on top of it", at(500, 330), 250, 302],
-    ["below the view, beside the bar: it comes back in", at(60, 420), 300, 362],
+    ["behind the bar: it sits on top of it", at(500, 330), 250, 301],
+    ["below the view, beside the bar: it comes back in", at(60, 420), 300, 361],
     ["the fish itself is behind the bar: it stays put", at(500, 360), 330, 360],
   ])("%s", (_name, box, highest, want) => {
     expect(liftTag(box, highest, view, [bar], 12)).toBe(want)

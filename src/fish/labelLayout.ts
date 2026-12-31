@@ -15,9 +15,10 @@ export interface Rect {
 }
 
 export interface TagBox {
-  /** Centre x and top y in pixels. */
+  /** Centre in pixels. */
   x: number
-  y: number
+  /** Where the box starts at level 1, 2 and 3: a taller one may sit higher (`liftTag`). */
+  tops: readonly number[]
   /** Width and height at level 1, 2 and 3. */
   sizes: readonly (readonly [number, number])[]
   /** The most it would like to say. */
@@ -36,8 +37,9 @@ export interface TagRoom {
 
 export function tagRect(tag: TagBox, level: TagLevel): Rect | null {
   const size = tag.sizes[level - 1]
-  if (!size) return null
-  return { left: tag.x - size[0] / 2, top: tag.y, right: tag.x + size[0] / 2, bottom: tag.y + size[1] }
+  const top = tag.tops[level - 1]
+  if (!size || top === undefined) return null
+  return { left: tag.x - size[0] / 2, top, right: tag.x + size[0] / 2, bottom: top + size[1] }
 }
 
 const near = (a: Rect, b: Rect, gap: number): boolean =>
@@ -51,7 +53,8 @@ export function liftTag(box: Rect, highest: number, view: Rect, taken: readonly 
   const height = box.bottom - box.top
   const floors = taken.filter((r) => box.left < r.right + gap && r.left < box.right + gap && r.top > highest + height && box.bottom + gap > r.top)
   const floor = Math.min(view.bottom, ...floors.map((r) => r.top))
-  const lifted = Math.min(box.top, floor - gap - height)
+  // One pixel more than asked, so rounding never makes the lifted place count as too close.
+  const lifted = Math.min(box.top, floor - gap - 1 - height)
   return lifted < highest ? box.top : lifted
 }
 
