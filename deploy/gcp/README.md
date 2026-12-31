@@ -50,7 +50,7 @@ The GitHub Pages address can stay as it is; only the backend behind it changes.
 1. Copy the links you have sent out (above) and open one on the new address.
 2. In the GitHub repository, set the Actions secret `OCT_BASE_URL` to the new address (no path).
 3. Change the line under the chat box: it says questions are stored, and this backend does not store them. It is
-   `ask.footnote` in `design/visuals.yaml` (then `npm run compile:visuals`), or in `ChatPanel.tsx` on older versions.
+   `ask.footnote` in `design/visuals.yaml`; then run `npm run compile:visuals`.
 4. Publish a release, or run the `release-deploy` workflow by hand. Try the chat on the public site.
 5. Keep the old way in for a few days. Once you are happy, close it: turn off the tunnel or port forward to the home backend, delete the Cloudflare
    Worker, and replace the old API key.
