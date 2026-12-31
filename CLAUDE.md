@@ -88,7 +88,7 @@ Ported from the Open Design `tank3d.html` prototype. See `design/fish/README.md`
 | Environments as data (reef, kelp, river, ruins, abyss) | `fish/env/environments.json` + `schema.ts`, `environments.ts` (`resolveTankEnvironment`), `terrain.ts`, `scatter.ts` |
 | Drawing an environment | `fish/scene/world.ts` (swap, growth), `scenery.ts` (`PropBatch`: culling + two detail levels), `schools.ts`, `schoolMotion.ts` (pure), `shell.ts` (surface, glass, backdrop), `particles.ts` |
 | Water light shared by every material | `fish/scene/water.ts` (`patchWater`, `WaterUniforms`), `ambientLight.ts` |
-| Project animals and the cat | `fish/scene/hero.ts`, `fish/scene/tankCat.ts` (flat facets, shader eyes, cat tower; a round kitten on purpose, the owner asked for it) |
+| Project animals and the cat | `fish/scene/hero.ts`, `fish/scene/tankCat.ts` (flat facets, shader eyes, cat tower; a round kitten with its front paws over the glass edge on purpose, the owner asked for both) |
 | Swim + camera math (pure, testable) | `blocks/fishTankLayout.ts` |
 | Boids steering + cursor intent (pure) | `fish/fishBoids.ts`, `fish/cursorIntent.ts` |
 | Per-fish behaviour states + integrated swim body (pure) | `fish/fishBehavior.ts`, `fish/fishLocomotion.ts` |
