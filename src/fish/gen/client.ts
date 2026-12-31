@@ -1,10 +1,10 @@
 /**
  * Asks for generated assets: `await assetFactory.get("prop", { id, tier })`.
  * A small worker pool does the work; results are kept, so going back to an
- * environment costs nothing. Without workers it builds inline, one job per
- * macrotask.
+ * environment costs nothing. Waiting jobs go by `JOB_RANK`, then by age.
+ * Without workers it builds inline, one job per macrotask.
  */
-import { runJob, type JobArgs, type JobKind, type JobResult } from "./jobs"
+import { JOB_RANK, runJob, type JobArgs, type JobKind, type JobResult } from "./jobs"
 import type { WorkerReply, WorkerRequest } from "./worker"
 
 const MAX_WORKERS = 4
@@ -103,7 +103,9 @@ export function createAssetFactory(makeWorker: () => Worker | null = spawn): Ass
       const known = results.get(id)
       if (known) return known as Promise<JobResult<typeof kind>>
       const made = new Promise<never>((resolve, reject) => {
-        queue.push({ request: { key: nextKey++, kind, args }, resolve, reject })
+        const job: Pending = { request: { key: nextKey++, kind, args }, resolve, reject }
+        const behind = queue.findIndex((q) => JOB_RANK[q.request.kind] > JOB_RANK[kind])
+        queue.splice(behind < 0 ? queue.length : behind, 0, job)
       })
       results.set(id, made)
       // A failed build may be asked for again.

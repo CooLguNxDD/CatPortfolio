@@ -200,6 +200,17 @@ describe("asset factory", () => {
     expect(a).toBe(b)
   })
 
+  it("builds an animal before the props that were already waiting", async () => {
+    const factory = createAssetFactory((() => new FakeWorker(false)) as unknown as () => Worker | null)
+    const done: string[] = []
+    const prop = (id: string) => factory.get("prop", { id, tier: LIGHT }).then(() => done.push(id))
+    // More props than workers, so some have to wait.
+    const props = ["pebble", "shell", "seagrass", "reef_rock", "staghorn", "giant_kelp"].map(prop)
+    const fish = factory.get("creature", { id: "clownfish", tier: LIGHT, skin: [64, 32] }).then(() => done.push("clownfish"))
+    await Promise.all([...props, fish])
+    expect(done.indexOf("clownfish")).toBeLessThan(done.indexOf("giant_kelp"))
+  })
+
   it("reports a failed build and lets it be asked for again", async () => {
     const factory = createAssetFactory(() => null)
     const first = factory.get("prop", { id: "no-such-prop", tier: LIGHT })

@@ -23,6 +23,9 @@ export type JobKind = keyof JobTypes
 export type JobArgs<K extends JobKind> = JobTypes[K]["args"]
 export type JobResult<K extends JobKind> = JobTypes[K]["result"]
 
+/** What a visitor waits for is built first: light, the cat and the projects' animals, then the seabed. */
+export const JOB_RANK: Record<JobKind, number> = { textures: 0, cat: 1, creature: 1, prop: 2 }
+
 const JOBS: { [K in JobKind]: { run: (a: JobArgs<K>) => JobResult<K>; buffers: (r: JobResult<K>) => ArrayBuffer[] } } = {
   prop: {
     run: ({ id, tier }) => buildProp(PROP_SPECS[id]!, tier),
