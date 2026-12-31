@@ -4,7 +4,6 @@ import { resolve } from "node:path"
 import { wrapMessage } from "@/api/instructions"
 import { extractBakeMeta, extractBlockPatch, extractCarryLayout, extractFocusSlug, extractRecommendations } from "@/api/harness"
 import { askDirective, buildAskContext } from "@/components/chat/ChatPanel"
-import { loadBaked } from "@/content/loadLayout"
 import { LayoutSchema } from "@/content/schema"
 import { serializeLayoutSchema } from "../gen-layout-schema"
 
@@ -21,7 +20,9 @@ describe("backend contract", () => {
   })
 
   it("ask-message.txt is what the chat panel really sends (vitest -u to accept)", async () => {
-    const ctx = { ...buildAskContext(loadBaked(), "tank"), addSlugs: ["whiskers-agent"], visitorSessionId: "s-1" }
+    // page.json is a fixed page, not layout.json: a content edit must not change the contract files.
+    const page = LayoutSchema.parse(golden("page.json"))
+    const ctx = { ...buildAskContext(page, "tank"), addSlugs: ["whiskers-agent"], visitorSessionId: "s-1" }
     await expect(wrapMessage(`What did you build with MCP?${askDirective(ctx)}`)).toMatchFileSnapshot(contract("ask-message.txt"))
   })
 

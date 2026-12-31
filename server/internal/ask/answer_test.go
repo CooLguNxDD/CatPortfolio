@@ -71,7 +71,7 @@ func deps(t *testing.T) Deps {
 	if err != nil {
 		t.Fatal(err)
 	}
-	layout, err := os.ReadFile("../../../src/content/layout.json")
+	layout, err := os.ReadFile("../../contract/page.json") // fixed, so a content edit cannot change the answer files
 	if err != nil {
 		t.Fatal(err)
 	}
