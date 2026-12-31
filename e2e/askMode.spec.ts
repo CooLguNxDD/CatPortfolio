@@ -1,6 +1,13 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { mockMcp } from './fixtures/mockMcp';
 import { skipTankTutorial } from './fixtures/tutorial';
+
+/** The story keeps Ask behind its corner button. */
+async function openAskInStory(page: Page) {
+  await page.goto('./?v=text');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+}
 
 test.describe('Ask Mode E2E', () => {
   // Chat patches below author their own roster; runtime drop-ins are tested separately.
@@ -44,8 +51,7 @@ test.describe('Ask Mode E2E', () => {
       }),
     });
 
-    await page.goto('./?v=text');
-    await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+    await openAskInStory(page);
 
     const textarea = page.getByLabel(/Ask about Andrew/i);
     await textarea.fill('tell me about weltel-ai');
@@ -115,8 +121,7 @@ test.describe('Ask Mode E2E', () => {
       },
     });
 
-    await page.goto('./?v=text');
-    await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+    await openAskInStory(page);
 
     const textarea = page.getByLabel(/Ask about Andrew/i);
     await textarea.fill('tell me about unknown topic');
@@ -171,8 +176,7 @@ test.describe('Ask Mode E2E', () => {
       },
     });
 
-    await page.goto('./?v=text');
-    await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+    await openAskInStory(page);
 
     const textarea = page.getByLabel(/Ask about Andrew/i);
 
@@ -224,8 +228,7 @@ test.describe('Ask Mode E2E', () => {
       }),
     });
 
-    await page.goto('./?v=text');
-    await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+    await openAskInStory(page);
 
     const textarea = page.getByLabel(/Ask about Andrew/i);
     await textarea.fill('update layout');
@@ -248,8 +251,7 @@ test.describe('Ask Mode E2E', () => {
       }),
     });
 
-    await page.goto('./?v=text');
-    await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+    await openAskInStory(page);
 
     const textarea = page.getByLabel(/Ask about Andrew/i);
     await textarea.fill('break db');
@@ -287,8 +289,7 @@ test.describe('Ask Mode E2E', () => {
       }),
     });
 
-    await page.goto('./?v=text');
-    await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+    await openAskInStory(page);
 
     const textarea = page.getByLabel(/Ask about Andrew/i);
     await textarea.fill('focus test');
@@ -324,8 +325,7 @@ test.describe('Ask Mode E2E', () => {
       }),
     });
 
-    await page.goto('./?v=text');
-    await expect(page.getByRole('heading', { name: 'Ask Portfolio' })).toBeVisible();
+    await openAskInStory(page);
 
     const textarea = page.getByLabel(/Ask about Andrew/i);
     await textarea.fill('I need a principal DevOps role layout');
@@ -482,7 +482,8 @@ test.describe('Ask Mode E2E', () => {
     await page.getByTitle('Close Ask Panel (Esc)').click();
     // focus_slug submerges the tank; the surface Dive CTA is gone.
     await expect(page.locator('.ft-count')).toContainText('5/', { timeout: 8000 });
-    await expect(page.getByRole('button', { name: 'Fisoul' })).toBeVisible();
+    // The caught fish's panel opens on the new project.
+    await expect(page.getByRole('heading', { name: 'Fisoul', exact: true })).toBeVisible();
     expect(discarded).toEqual([]);
   });
 });

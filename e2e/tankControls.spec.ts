@@ -78,7 +78,7 @@ test.describe("Tank controls (desktop)", () => {
   test.skip(({ browserName }) => browserName !== "chromium")
 
   test("compact timeline chips and a controls panel", async ({ page }) => {
-    // High tier loads GLB heroes; give slow (software-GL) runners headroom.
+    // The tank grows its animals first; give slow (software-GL) runners headroom.
     test.setTimeout(120_000)
     await page.goto("./")
     await expect(page.locator(TANK)).toBeVisible({ timeout: 20_000 })

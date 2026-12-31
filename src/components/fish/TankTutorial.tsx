@@ -12,6 +12,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { X } from "lucide-react"
 import { ScrollCards, type ScrollCard } from "@/components/ui/scroll-cards"
 import { useFocusTrap } from "@/hooks/useFocusTrap"
+import { VISUALS } from "@/visuals/resolve"
+import { TourPicture } from "@/visuals/tour"
 
 export interface TankTutorialProps {
   open: boolean
@@ -27,78 +29,21 @@ function isCoarsePointer(): boolean {
   }
 }
 
-/** The tour's cards, worded for touch or mouse. */
-function tankTutorialCards(touch: boolean): ScrollCard[] {
-  return [
-    {
-      id: "welcome",
-      eyebrow: "Quick tour · 1 of 4",
-      art: "🐟",
-      title: "Every fish is a project",
-      body: (
-        <>
-          Bigger fish are bigger projects, and deeper water is older work. The
-          cat on the rim is just keeping an eye on things.
-        </>
-      ),
-    },
-    {
-      id: "dive",
-      eyebrow: "Quick tour · 2 of 4",
-      art: "🌊",
-      title: "Dive in",
-      body: touch ? (
-        <>
-          Tap <b className="text-(--fg)">Dive into the tank</b>, or swipe up on
-          the water.
-        </>
-      ) : (
-        <>
-          Click <b className="text-(--fg)">Dive into the tank</b>, or scroll
-          down over the water.
-        </>
-      ),
-    },
-    {
-      id: "explore",
-      eyebrow: "Quick tour · 3 of 4",
-      art: "👆",
-      title: "Meet a project",
-      body: touch ? (
-        <>
-          Drag to look around, pinch to zoom, and tap a fish to open its story.
-          Double-tap the water to feed them.
-        </>
-      ) : (
-        <>
-          Drag to orbit, scroll to zoom, and click a fish to open its story.
-          Double-click the water to feed them.
-        </>
-      ),
-    },
-    {
-      id: "find",
-      eyebrow: "Quick tour · 4 of 4",
-      art: "🧭",
-      title: "Find your way",
-      body: (
-        <>
-          <b className="text-(--fg)">Browse projects</b> lists everything,{" "}
-          <b className="text-(--fg)">Ask</b> answers questions, and{" "}
-          <b className="text-(--fg)">Controls</b> holds lighting, sound, sonar
-          and the timeline. Prefer plain text? <b className="text-(--fg)">Text</b>{" "}
-          is always in the top corner.
-        </>
-      ),
-    },
-  ]
+/** One picture and one line per card, worded for touch or mouse (design/visuals.yaml `tour`). */
+function tourCards(touch: boolean): ScrollCard[] {
+  return VISUALS.tour.map(({ id, title, ...words }) => ({
+    id,
+    title,
+    art: <TourPicture id={id} />,
+    body: touch ? words.touch : words.mouse,
+  }))
 }
 
 /** First-run tour overlay: centred card on desktop, bottom sheet on phones. */
 export function TankTutorial({ open, onClose }: TankTutorialProps) {
   const dialogRef = useRef<HTMLElement | null>(null)
   const [index, setIndex] = useState(0)
-  const cards = useMemo(() => tankTutorialCards(isCoarsePointer()), [])
+  const cards = useMemo(() => tourCards(isCoarsePointer()), [])
   useFocusTrap(open, dialogRef)
 
   // Every opening starts at the first card, with focus on the primary

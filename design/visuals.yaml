@@ -1,0 +1,143 @@
+# Source of truth for the visual system: one motion language, the story page's
+# words, and one animated scene per project.
+# Edit this file, then run: npm run compile:visuals
+# It writes src/content/visuals.json and src/styles/motion.css (never hand-edit those).
+version: 1
+
+# One motion language for the whole site ("water": calm, soft landings).
+# Every duration is a multiple of `unitMs`; everything reads these tokens.
+motion:
+  unitMs: 200
+  micro: 1        # hover, toggles
+  enter: 3        # things appearing
+  hero: 5         # the one big move of a scene
+  flow: 14        # a packet travelling a line, once around
+  drift: 32       # ambient sway
+  staggerMs: 60
+  travelPx: 24
+  easeOut: [0.22, 1, 0.36, 1]
+  easeInOut: [0.65, 0, 0.35, 1]
+  # Share of a scene that must be on screen before it plays.
+  playAt: 0.35
+
+story:
+  headline: I build AI agents and the systems behind them.
+  sub: Every fish below is a real project. Pick one to see what it does.
+  tankCta: Dive into the 3D tank
+  deepTitle: Under the hood
+  foldTitle: Read the long version
+  moreTitle: Also in the water
+  words:
+    more: How it works
+    less: Show less
+    ask: Ask about this
+    search: Find a tool or title
+    empty: Nothing swims by that name.
+    reset: Show all projects
+  # Projects that get a full station; the rest go into a compact grid.
+  stationLimit: 10
+  # Layout blocks the story already tells with pictures. `always`: drawn from
+  # the block's own data on every page. `untailored`: skipped on the default page
+  # only, so a tailored ?j= bake keeps its own cards and numbers, and shown there
+  # too once chat patches one or links to it.
+  absorbs:
+    always: [hero, fishTank]
+    untailored: [kpiGrid, card]
+  # Long reads, folded until asked for (or patched, or linked to).
+  folds: [composite, prose, codeSnippet, archDiagram, starStory, comparison]
+
+# Keyed by fish slug. Facts are never typed here: `headline` and `count` name a
+# metric on the fish itself, so a number has one owner. A slug without a scene
+# gets the `specimen` picture, drawn only from its own data.
+scenes:
+  weltel-ai:
+    kind: hub
+    short: Clinician AI
+    headline: clinical tools
+    count: clinical tools
+    hub: MCP
+    sources: [Gemini, OpenAI, Offline]
+    alt: Three model providers feed one MCP hub, which fans out to every clinical tool.
+  weltel-devops:
+    kind: cut
+    short: Cloud cost
+    headline: AWS cost
+    count: AWS cost
+    before: AWS bill
+    after: Own runners
+    alt: A stack of cloud spend loses its top slices while self-hosted runners pick up the jobs.
+  weltel-mobile:
+    kind: chat
+    short: Mobile chat
+    headline: mobile commits
+    left: Patient
+    right: Clinician
+    hub: GraphQL
+    alt: Two phones exchange chat messages in real time through a GraphQL hub.
+  weltel-platform:
+    kind: switchboard
+    short: SMS platform
+    headline: SMS gateways
+    count: SMS gateways
+    from: request
+    to: Axios
+    alt: Every SMS gateway is rewired from the old request library to Axios.
+  d3-aks-gitops:
+    kind: migrate
+    short: AKS move
+    headline: AKS migration
+    from: k3s
+    to: AKS
+    layers: [Pulumi, ArgoCD, Monitoring]
+    alt: Customer sites move one by one from a k3s cluster to a new AKS cluster built on Pulumi, ArgoCD and monitoring.
+  d3-k8s-operator:
+    kind: autoscale
+    short: K8s operator
+    headline: operator commits
+    modes: [HPA, KEDA, "Off"]
+    alt: Pods grow and shrink under a load curve, with one switch for the scaling mode.
+  d3-monitoring:
+    kind: funnel
+    short: Alert relay
+    headline: monitoring commits
+    from: Alerts
+    to: One thread
+    alt: A noisy cloud of alerts funnels into a single chat thread.
+  d3-agent-fleet:
+    kind: gate
+    short: Agent fleet
+    headline: image-pin tests
+    agents: [Planner, Worker, Reviewer]
+    gate: Human yes
+    target: Prod
+    alt: Planner, worker and reviewer cats pass work along to a gate that only opens when a human says yes.
+
+# Words over the 3D tank. The headline is the story's.
+tank:
+  sub: Every fish down there is a real project.
+  dive: Dive into the tank
+  swipe: Swipe up to dive
+  search: Find a fish or ask a question
+
+ask:
+  # Under the question box. Must stay true of the backend the site talks to.
+  footnote: Questions are stored, shortened if long. Page changes vanish on reload.
+
+# First-run tour of the 3D tank: one picture and one line per card.
+tour:
+  - id: welcome
+    title: Every fish is a project
+    mouse: Bigger fish, bigger project. Deeper water, older work.
+    touch: Bigger fish, bigger project. Deeper water, older work.
+  - id: dive
+    title: Dive in
+    mouse: Scroll down over the water, or press Dive.
+    touch: Tap Dive, or swipe up on the water.
+  - id: explore
+    title: Meet a project
+    mouse: Click a fish. Drag to look around, scroll to zoom.
+    touch: Tap a fish. Drag to look around, pinch to zoom.
+  - id: find
+    title: Find your way
+    mouse: Browse shows every project, Ask answers questions, Controls sets the scene.
+    touch: Browse shows every project, Ask answers questions, Controls sets the scene.

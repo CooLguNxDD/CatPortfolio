@@ -129,4 +129,17 @@ describe("layoutSlice demo session", () => {
     expect(store.getState().themeOverride).toBeNull()
     expect(store.getState().bakeTheme).toBe("neon")
   })
+
+  it("keeps every block chat showed this session, not only the last answer's", () => {
+    const patched = (...ids: string[]) => {
+      const base = makeLayout()
+      return { ...base, meta: { ...base.meta, patchedBlockIds: ids } }
+    }
+    store.getState().setPatchedLayout(patched("a"), "live")
+    store.getState().setPatchedLayout(patched("b", "a"), "live")
+    store.getState().showBlocks(["c"])
+    expect(store.getState().shownBlockIds).toEqual(["a", "b", "c"])
+    store.getState().enterDemo("another_bake_1234567890")
+    expect(store.getState().shownBlockIds).toEqual([])
+  })
 })

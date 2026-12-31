@@ -13,7 +13,7 @@ export function Comparison(props: PropsOf<"comparison">) {
       ) : null}
       <table className="w-full min-w-[280px] text-left text-sm">
         <thead>
-          <tr className="border-b border-(--hairline) text-(--fg-subtle)">
+          <tr className="border-b border-(--hairline) text-(--fg-muted)">
             <th className="px-3 py-2 font-normal" />
             {columns.map((c, i) => (
               <th key={i} className="px-3 py-2 font-medium text-(--fg-muted)">

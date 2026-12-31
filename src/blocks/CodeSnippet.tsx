@@ -14,12 +14,12 @@ export function CodeSnippet({ lang, code, caption }: CodeSnippetProps) {
             <span className="w-2.5 h-2.5 rounded-full bg-red-500/60" />
             <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/60" />
             <span className="w-2.5 h-2.5 rounded-full bg-green-500/60" />
-            <span className="font-mono text-xs uppercase tracking-wider text-(--fg-subtle) ml-2">
+            <span className="font-mono text-xs uppercase tracking-wider text-(--fg-muted) ml-2">
               {lang}
             </span>
           </div>
           {caption && (
-            <span className="text-xs text-(--fg-subtle) font-mono truncate max-w-[50%] md:max-w-[70%] text-right" title={caption}>
+            <span className="text-xs text-(--fg-muted) font-mono truncate max-w-[50%] md:max-w-[70%] text-right" title={caption}>
               {caption}
             </span>
           )}

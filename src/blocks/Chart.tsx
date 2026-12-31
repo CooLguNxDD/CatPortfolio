@@ -26,7 +26,7 @@ export function Chart(props: PropsOf<"chart">) {
       {body}
       <ChartFishHits series={series} />
       {props.caption || props.unit ? (
-        <p className="mt-2 text-xs text-(--fg-subtle)">
+        <p className="mt-2 text-xs text-(--fg-muted)">
           {props.caption}
           {props.unit ? ` (${props.unit})` : ""}
         </p>

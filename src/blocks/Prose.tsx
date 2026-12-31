@@ -70,7 +70,7 @@ const components = {
     delete rest.node;
     return (
       <th
-        className="border-r border-(--hairline) last:border-r-0 p-3 font-mono text-xs uppercase tracking-wider text-(--fg-subtle)"
+        className="border-r border-(--hairline) last:border-r-0 p-3 font-mono text-xs uppercase tracking-wider text-(--fg-muted)"
         {...rest}
       />
     );

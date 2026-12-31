@@ -58,7 +58,7 @@ test.describe("Fish tank 3D", () => {
     await page.goto("./")
     await expect(tank(page)).toHaveAttribute("data-tank-ready", "true", GROWN)
     await page.goto("./?v=text")
-    await expect(page.getByRole("heading", { name: /Ask Portfolio|Cat/i }).first()).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible({ timeout: 15_000 })
     await page.goto("./")
     await expect(tank(page)).toHaveAttribute("data-tank-ready", "true", GROWN)
     expect(errors.filter((t) => /WebGL|context lost|THREE\.|shader/i.test(t))).toEqual([])

@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./styles/motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -81,8 +82,8 @@
   --social-bg: color-mix(in oklch, var(--card) 60%, transparent);
   --shadow: var(--shadow-card);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Geist Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: var(--sans);
   --mono: ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
@@ -270,7 +271,7 @@ html[data-light="true"] {
     background-image: var(--glow-ambient);
   }
   html {
-    @apply font-sans;
+    font-family: var(--sans);
   }
 }
 
@@ -311,8 +312,7 @@ html[data-light="true"] {
   .ft-ask-dock,
   .ft-dock,
   .ft-shortcuts-modal,
-  .ft-shortcuts-backdrop,
-  .ft-view-pills {
+  .ft-shortcuts-backdrop {
     display: none !important;
   }
   [data-fishtank-flat],
@@ -340,4 +340,10 @@ html[data-light="true"] {
 .chat-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: color-mix(in oklab, var(--fg-muted) 35%, transparent);
+}
+
+/* Main buttons carry page-coloured words on the accent. Light themes have a
+   mid-tone accent, so it is deepened with their ink to stay readable. */
+html[data-light="true"] :is(.story-cta, .view-switch button[aria-pressed="true"], .ft-cta, .pipeline-play) {
+  background: color-mix(in oklab, var(--amber) 76%, var(--fg));
 }

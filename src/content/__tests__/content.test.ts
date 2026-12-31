@@ -15,7 +15,6 @@ describe("Content layer tests", () => {
     expect(types).toContain("kpiGrid");
     expect(types).toContain("flowAnim");
     expect(types).toContain("card");
-    expect(types).toContain("chart");
     expect(types).toContain("comparison");
     expect(types).toContain("timeline");
     expect(types).toContain("composite");

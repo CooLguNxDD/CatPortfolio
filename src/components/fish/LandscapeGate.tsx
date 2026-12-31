@@ -43,13 +43,9 @@ export function LandscapeGate({ onContinue, onText }: LandscapeGateProps) {
           </span>
           <span className="ft-gate-arrow">↻</span>
         </div>
-        <span className="ft-eyebrow">
-          <i className="ft-pulse" /> 3D aquarium
-        </span>
         <h2 id="ft-gate-title">Best in landscape</h2>
         <p id="ft-gate-desc">
-          Turn your phone sideways to dive into the tank. Each fish is a
-          shipped project, and the tank needs room to swim.
+          Turn your phone sideways. The fish need room to swim.
         </p>
         <div className="ft-gate-actions">
           <button
@@ -61,7 +57,7 @@ export function LandscapeGate({ onContinue, onText }: LandscapeGateProps) {
             Continue in portrait
           </button>
           <button type="button" className="ft-btn" onClick={onText}>
-            Use text view instead
+            See the story instead
           </button>
         </div>
         <p className="ft-gate-note">Rotate any time, and the tank opens on its own.</p>
