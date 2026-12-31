@@ -90,6 +90,24 @@ func TestSave(t *testing.T) {
 	}
 }
 
+func TestLedger(t *testing.T) {
+	s, _ := open(t, 1)
+	l := s.Ledger()
+	if n, err := l.Load("model", "2026-01-01"); n != 0 || err != nil {
+		t.Errorf("new day: %d %v", n, err)
+	}
+	if err := l.Record("model", "2026-01-01", 7); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := l.Load("model", "2026-01-01"); n != 7 || err != nil {
+		t.Errorf("kept: %d %v", n, err)
+	}
+	s.visitor = ""
+	if s.Ledger() != nil {
+		t.Error("no folder, no ledger")
+	}
+}
+
 func TestStatus(t *testing.T) {
 	s, _ := open(t, 0)
 	if raw, err := s.Status(); raw != nil || err != nil {

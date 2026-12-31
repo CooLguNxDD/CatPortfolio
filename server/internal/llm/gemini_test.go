@@ -40,7 +40,7 @@ func client(t *testing.T, url string, daily int) *Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := New(cfg, inv, time.Now)
+	c, err := New(cfg, inv, nil, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestEveryProviderCanBeBuilt(t *testing.T) {
 	}
 	for id := range cfg.LLM.Providers {
 		cfg.LLM.Active = id
-		c, err := New(cfg, &inventory.Inventory{}, time.Now)
+		c, err := New(cfg, &inventory.Inventory{}, nil, time.Now)
 		if err != nil || strings.Contains(c.url, "{") {
 			t.Errorf("%s: %v", id, err)
 		}

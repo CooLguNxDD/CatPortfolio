@@ -26,8 +26,9 @@
     { "prefix": "", "value": "no-cache" }
   ],
   "limits": [
-    { "id": "ask", "prefix": "/mcp", "burst": 24, "per_minute": 12 },
-    { "id": "api", "prefix": "/api/", "burst": 60, "per_minute": 60 }
+    { "id": "ask", "prefix": "/mcp", "burst": 24, "per_minute": 12, "per_day": 80 },
+    { "id": "api", "prefix": "/api/", "burst": 60, "per_minute": 60, "per_day": 0 },
+    { "id": "site", "prefix": "/CatPortfolio/", "burst": 600, "per_minute": 600, "per_day": 0 }
   ],
   "limit_clients_max": 10000,
   "store": {
@@ -78,10 +79,13 @@
       "tooling": ["mcp", "agents"],
       "agent": ["agents", "mcp", "ai"],
       "llm": ["ai", "agents", "langgraph"],
-      "ml": ["ai"]
+      "ml": ["ai"],
+      "deepest": ["ai", "mcp"],
+      "biggest": ["ai", "mcp"],
+      "best": ["ai", "mcp"]
     },
     "intents": [
-      { "id": "bake", "pattern": "(?i)^\\s*(?:please |can you |could you )?(?:bake|tailor|build|make)\\b.*?\\bfor (?:an? |the )?(?P<role>[^\\n]{2,80}?)(?: role| position| job)?(?: at | @ )(?P<company>[^\\n]{2,80})" },
+      { "id": "bake", "pattern": "(?i)^\\s*(?:please |can you |could you )?(?:bake|tailor|(?:build|make)\\b[^\\n]{0,40}\\b(?:portfolio|page|view|resume))\\b.*?\\bfor (?:an? |the )?(?P<role>[^\\n]{2,80}?)(?: role| position| job)?(?: at | @ )(?P<company>[^\\n]{2,80})" },
       { "id": "spawn", "pattern": "(?i)^\\s*(?:show|spawn|add|reveal)\\b" }
     ],
     "copy": {
@@ -98,7 +102,7 @@
     }
   },
   "bake": {
-    "daily_max": 100,
+    "daily_max": 300,
     "name_max_chars": 60,
     "slug_max_chars": 40,
     "id_chars": 12,

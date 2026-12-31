@@ -60,7 +60,7 @@ func run(log *slog.Logger) error {
 		deps.Saver = stored
 	}
 	if cfg.LLM.Active != config.LLMOff {
-		model, err := llm.New(cfg, inv, time.Now)
+		model, err := llm.New(cfg, inv, stored.Ledger(), time.Now)
 		if err != nil {
 			return err
 		}

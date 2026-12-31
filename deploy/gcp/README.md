@@ -57,9 +57,10 @@ To go back, set the secret to its old value and deploy Pages again.
 
 ## Cost
 
-Cloud Run has a monthly free allowance that a portfolio should stay inside. Model answers are the part that
-can cost money: `LLM_DAILY_CALLS` (200) caps them, and answers past the cap come from the project data. Set a
-[budget alert](https://console.cloud.google.com/billing/budgets) for the project to be sure.
+Cloud Run has a monthly free allowance that a portfolio should stay inside. Two things can cost money: model
+answers, which `LLM_DAILY_CALLS` (200) caps for the day before answers come from the project data, and
+downloads, which are limited per visitor but not in total. There is no hard stop on a Google Cloud bill, so set a
+[budget alert](https://console.cloud.google.com/billing/budgets) for the project.
 
 ## If something fails
 

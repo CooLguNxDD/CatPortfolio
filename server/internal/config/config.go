@@ -66,6 +66,7 @@ type Limit struct {
 	Prefix    string  `json:"prefix"`
 	Burst     float64 `json:"burst"`
 	PerMinute float64 `json:"per_minute"`
+	PerDay    int     `json:"per_day"` // 0: no daily total
 }
 
 type Store struct {

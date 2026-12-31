@@ -58,6 +58,10 @@ export function mergeBlockPatch(base: Layout, patch: BlockPatch): Layout {
     const next = block.id ? byId.get(block.id) : undefined
     if (!next) return block
     applied.add(block.id)
+    // A tank patch may carry only its fish: the page keeps its own title, label and theme.
+    if (block.type === "fishTank" && next.type === "fishTank") {
+      return { ...next, props: { ...block.props, ...next.props } }
+    }
     return next
   })
 

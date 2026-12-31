@@ -1,13 +1,14 @@
 package limit
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
 
 func TestClients(t *testing.T) {
 	now := time.Unix(0, 0)
-	c := NewClients(2, 60, 2, func() time.Time { return now })
+	c := NewClients(2, 60, 0, 2, func() time.Time { return now })
 	for i, step := range []struct {
 		key     string
 		advance time.Duration
@@ -27,9 +28,51 @@ func TestClients(t *testing.T) {
 	}
 }
 
+func TestClientsPerDay(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	c := NewClients(9, 60, 2, 9, func() time.Time { return now })
+	for i, want := range []bool{true, true, false} {
+		if got, wait := c.Take("a"); got != want || (!got && wait != 12*time.Hour) {
+			t.Errorf("take %d: %v %v", i, got, wait)
+		}
+	}
+	now = now.Add(12 * time.Hour)
+	if ok, _ := c.Take("a"); !ok {
+		t.Error("a new day starts over")
+	}
+}
+
+type memory struct {
+	used map[string]int
+	err  error
+}
+
+func (m *memory) Load(name, day string) (int, error) { return m.used[name+day], m.err }
+func (m *memory) Record(name, day string, used int) error {
+	m.used[name+day] = used
+	return m.err
+}
+
+func TestDailyOutlivesTheProcess(t *testing.T) {
+	kept := &memory{used: map[string]int{}}
+	if !NewDaily("model", 1, kept, time.Now).Take() {
+		t.Fatal("first take")
+	}
+	if NewDaily("model", 1, kept, time.Now).Take() {
+		t.Error("a restart must not start the count over")
+	}
+	if !NewDaily("saves", 1, kept, time.Now).Take() {
+		t.Error("counts are separate")
+	}
+	kept.err = errors.New("bucket away")
+	if NewDaily("other", 1, kept, time.Now).Take() {
+		t.Error("an unreadable count must allow nothing")
+	}
+}
+
 func TestDaily(t *testing.T) {
 	now := time.Date(2026, 1, 1, 23, 59, 0, 0, time.UTC)
-	d := NewDaily(1, func() time.Time { return now })
+	d := NewDaily("x", 1, nil, func() time.Time { return now })
 	if !d.Take() || d.Take() {
 		t.Error("one take a day")
 	}

@@ -27,6 +27,40 @@ func (s stubDrafter) Draft(context.Context, string, PageContext) (Draft, error) 
 	return s.draft, s.err
 }
 
+// spyDrafter keeps what the model would have been sent.
+type spyDrafter struct{ page *PageContext }
+
+func (s spyDrafter) Draft(_ context.Context, _ string, page PageContext) (Draft, error) {
+	*s.page = page
+	return Draft{Answer: "ok"}, nil
+}
+
+func TestOnlyKnownWordsReachTheModel(t *testing.T) {
+	var sent PageContext
+	d := deps(t)
+	d.Drafter = spyDrafter{&sent}
+	Answer(context.Background(), d, wrap(t, "hi", map[string]any{
+		"view": strings.Repeat("x", 9000), "tank_slugs": []string{"weltel-ai", strings.Repeat("y", 9000)}, "add_slugs": []string{}}))
+	if sent.View != "tank" || !slices.Equal(sent.TankSlugs, []string{"weltel-ai"}) {
+		t.Errorf("%.80s %.80v", sent.View, sent.TankSlugs)
+	}
+}
+
+// Without a model every prompt the site itself offers must still find a project.
+func TestOfferedPromptsFindAProject(t *testing.T) {
+	d := deps(t)
+	prompts := []string{"Show me your infra / SRE work", "What is the deepest system you built?", "Show all MCP agent tooling"}
+	props := inventory.FirstOfType(d.Inventory.Layout(), "quickActions")["props"].(inventory.Object)
+	for _, a := range props["actions"].([]any) {
+		prompts = append(prompts, a.(inventory.Object)["prompt"].(string))
+	}
+	for _, p := range prompts {
+		if len(Rank(&d.Config.Ask, d.Inventory, p)) == 0 {
+			t.Errorf("%q finds nothing", p)
+		}
+	}
+}
+
 type stubSaver struct{ err error }
 
 func (s stubSaver) Save(context.Context, string, inventory.Object) error { return s.err }
@@ -157,6 +191,12 @@ func TestAnswerRouting(t *testing.T) {
 			return e.FocusSlug == "weltel-devops"
 		}},
 		"a question that only sounds like a bake": {"What did you build for clinicians at WelTel?", page, nil, stubSaver{}, func(e Envelope, tr Trace) bool {
+			return tr.Intent == "ask" && e.Layout == nil
+		}},
+		"a list is not a bake": {"Make a list of things you built for the hospital at WelTel", page, nil, stubSaver{}, func(e Envelope, tr Trace) bool {
+			return tr.Intent == "ask" && e.Layout == nil
+		}},
+		"the model's reading beats the pattern": {"Bake a cake for my son at Acme", page, stubDrafter{draft: good}, stubSaver{}, func(e Envelope, tr Trace) bool {
 			return tr.Intent == "ask" && e.Layout == nil
 		}},
 		"nothing matches": {"zebra xylophone", page, nil, stubSaver{}, func(e Envelope, _ Trace) bool {

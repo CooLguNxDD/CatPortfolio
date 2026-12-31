@@ -1,5 +1,5 @@
-// Package limit holds the two brakes: a token bucket per client and a count per day. Both live in memory,
-// so they are exact while the service runs one instance (its default) and start over with it.
+// Package limit holds the two brakes: a budget per client, in memory, and a count per day for everyone,
+// kept in a Ledger so it survives a restart. Both are exact while the service runs one instance.
 package limit
 
 import (
@@ -11,20 +11,23 @@ import (
 type bucket struct {
 	tokens float64
 	seen   time.Time
+	day    string
+	used   int
 }
 
-// Clients is a token bucket per key.
+// Clients is a token bucket per key, with an optional total per UTC day.
 type Clients struct {
 	mu        sync.Mutex
 	burst     float64
 	perSecond float64
+	perDay    int // 0: no daily total
 	max       int
 	now       func() time.Time
 	buckets   map[string]bucket
 }
 
-func NewClients(burst, perMinute float64, maxClients int, now func() time.Time) *Clients {
-	return &Clients{burst: burst, perSecond: perMinute / 60, max: maxClients, now: now, buckets: map[string]bucket{}}
+func NewClients(burst, perMinute float64, perDay, maxClients int, now func() time.Time) *Clients {
+	return &Clients{burst: burst, perSecond: perMinute / 60, perDay: perDay, max: maxClients, now: now, buckets: map[string]bucket{}}
 }
 
 // Take spends one token. When there is none it returns how long until the next.
@@ -44,10 +47,18 @@ func (c *Clients) Take(key string) (bool, time.Duration) {
 	}
 	b.tokens = c.refilled(b, now)
 	b.seen = now
+	if today := now.UTC().Format(time.DateOnly); today != b.day {
+		b.day, b.used = today, 0
+	}
+	if c.perDay > 0 && b.used >= c.perDay {
+		c.buckets[key] = b
+		return false, now.UTC().Truncate(24 * time.Hour).Add(24 * time.Hour).Sub(now)
+	}
 	allowed := b.tokens >= 1
 	wait := time.Duration(0)
 	if allowed {
 		b.tokens--
+		b.used++
 	} else {
 		wait = time.Duration(math.Ceil((1-b.tokens)/c.perSecond)) * time.Second
 	}
@@ -68,26 +79,45 @@ func (c *Clients) sweep(now time.Time) {
 	}
 }
 
+// Ledger keeps a day's count outside the process.
+type Ledger interface {
+	Load(name, day string) (int, error)
+	Record(name, day string, used int) error
+}
+
 // Daily allows max takes per UTC day.
 type Daily struct {
-	mu   sync.Mutex
-	max  int
-	now  func() time.Time
-	day  string
-	used int
+	mu     sync.Mutex
+	name   string
+	max    int
+	ledger Ledger // nil: memory only, for a run without storage
+	now    func() time.Time
+	day    string
+	used   int
 }
 
-func NewDaily(maxPerDay int, now func() time.Time) *Daily {
-	return &Daily{max: maxPerDay, now: now}
+func NewDaily(name string, maxPerDay int, ledger Ledger, now func() time.Time) *Daily {
+	return &Daily{name: name, max: maxPerDay, ledger: ledger, now: now}
 }
 
+// Take spends one. A count that cannot be read or written allows nothing: the limit guards a bill.
 func (d *Daily) Take() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if today := d.now().UTC().Format(time.DateOnly); today != d.day {
-		d.day, d.used = today, 0
+		used := 0
+		if d.ledger != nil {
+			var err error
+			if used, err = d.ledger.Load(d.name, today); err != nil {
+				return false
+			}
+		}
+		d.day, d.used = today, used
 	}
 	if d.used >= d.max {
+		return false
+	}
+	if d.ledger != nil && d.ledger.Record(d.name, d.day, d.used+1) != nil {
 		return false
 	}
 	d.used++

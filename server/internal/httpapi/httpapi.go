@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,7 +29,10 @@ type Server struct {
 	Now    func() time.Time
 }
 
-const apiRoot = "/api/portfolio/public"
+const (
+	apiRoot     = "/api/portfolio/public"
+	ipv6Network = 64
+)
 
 // Handler builds the routes. The REST paths are the ones src/content/loadLayout.ts and
 // src/api/agentStatus.ts call. Paths ending in z are reserved on Cloud Run, hence /api/health.
@@ -111,7 +115,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	}
 	var rules []rule
 	for _, l := range s.Config.Limits {
-		rules = append(rules, rule{l.Prefix, limit.NewClients(l.Burst, l.PerMinute, s.Config.LimitClientsMax, s.Now)})
+		rules = append(rules, rule{l.Prefix, limit.NewClients(l.Burst, l.PerMinute, l.PerDay, s.Config.LimitClientsMax, s.Now)})
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for name, value := range s.Config.Headers {
@@ -159,8 +163,23 @@ func (s *Server) client(r *http.Request) string {
 	}
 	seen := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
 	i := len(seen) - s.Config.HTTP.TrustedProxyHops
-	if i < 0 || i >= len(seen) || net.ParseIP(strings.TrimSpace(seen[i])) == nil {
+	if i >= 0 && i < len(seen) {
+		if _, err := netip.ParseAddr(strings.TrimSpace(seen[i])); err == nil {
+			host = strings.TrimSpace(seen[i])
+		}
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
 		return host
 	}
-	return strings.TrimSpace(seen[i])
+	addr = addr.Unmap().WithZone("")
+	if addr.Is4() {
+		return addr.String()
+	}
+	// One IPv6 connection owns a whole /64, so the /64 is the caller.
+	network, err := addr.Prefix(ipv6Network)
+	if err != nil {
+		return host
+	}
+	return network.String()
 }

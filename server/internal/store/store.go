@@ -4,6 +4,7 @@
 //	<content>/layouts/<id>.json        a published layout, bare or {"layout": ...}   (read only)
 //	<content>/status/agent-status.json {"activity": {...}}                           (read only)
 //	<visitor>/layouts/<id>.json        a layout made by a visitor's question
+//	<visitor>/usage/<name>-<day>       how much of a daily limit is used
 package store
 
 import (
@@ -16,6 +17,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -64,10 +67,41 @@ func New(cfg *config.Config, layoutSchema []byte, now func() time.Time) (*Store,
 	if err != nil {
 		return nil, fmt.Errorf("layout schema: %w", err)
 	}
-	return &Store{
+	s := &Store{
 		content: cfg.ContentDir, visitor: cfg.VisitorDir, cfg: cfg.Store, schema: resolved,
-		saves: limit.NewDaily(cfg.Bake.DailyMax, now), now: now, cache: map[string]entry{},
-	}, nil
+		now: now, cache: map[string]entry{},
+	}
+	s.saves = limit.NewDaily("saves", cfg.Bake.DailyMax, s.Ledger(), now)
+	return s, nil
+}
+
+// Ledger keeps daily counts in the visitor folder, or is nil without one.
+func (s *Store) Ledger() limit.Ledger {
+	if s.visitor == "" {
+		return nil
+	}
+	return ledger{s}
+}
+
+type ledger struct{ *Store }
+
+func (l ledger) Load(name, day string) (int, error) {
+	body, err := l.read(l.visitor, "usage", name+"-"+day)
+	if errors.Is(err, ErrNotFound) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(string(body)))
+}
+
+func (l ledger) Record(name, day string, used int) error {
+	dir := filepath.Join(l.visitor, "usage")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, name+"-"+day), []byte(strconv.Itoa(used)), 0o644)
 }
 
 // Check validates a layout against the browser's schema.

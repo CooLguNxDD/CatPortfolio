@@ -91,17 +91,18 @@ build() { change builds submit "$root" --config="$here/cloudbuild.yaml" --substi
 build || { echo "The new build identity may not be ready yet. Trying once more in a minute." >&2; sleep 60; build; }
 
 say "Starting the site"
-# The image runs as user 65532, so the mounted buckets must belong to it.
-owner="uid=65532;gid=65532"
+# The image runs as user 65532, so the mounted buckets must belong to it. implicit-dirs: an uploaded
+# layouts/x.json has no folder object, and without this the site would not see it.
+mount="implicit-dirs=true;uid=65532;gid=65532"
 change run deploy "$SERVICE" --image="$image" --region="$REGION" --service-account="$run_id" \
   --allow-unauthenticated --execution-environment=gen2 --port=8080 \
   --cpu="$CPU" --memory="$MEMORY" --concurrency="$CONCURRENCY" --timeout="$TIMEOUT" \
   --min-instances=0 --max-instances="$MAX_INSTANCES" --cpu-boost \
   --startup-probe="httpGet.path=/api/health,periodSeconds=2,failureThreshold=30,timeoutSeconds=1" \
   --clear-volumes \
-  --add-volume="mount-path=/data/content,type=cloud-storage,bucket=$content,readonly=true,mount-options=$owner" \
-  --add-volume="mount-path=/data/visitor,type=cloud-storage,bucket=$visitor,mount-options=$owner" \
-  --set-env-vars="GOOGLE_CLOUD_PROJECT=$project,CONTENT_DIR=/data/content,VISITOR_DIR=/data/visitor,LLM_PROVIDER=$LLM_PROVIDER,LLM_MODEL=$LLM_MODEL,LLM_DAILY_CALLS=$LLM_DAILY_CALLS"
+  --add-volume="mount-path=/data/content,type=cloud-storage,bucket=$content,readonly=true,mount-options=$mount" \
+  --add-volume="mount-path=/data/visitor,type=cloud-storage,bucket=$visitor,mount-options=$mount" \
+  --update-env-vars="GOOGLE_CLOUD_PROJECT=$project,CONTENT_DIR=/data/content,VISITOR_DIR=/data/visitor,LLM_PROVIDER=$LLM_PROVIDER,LLM_MODEL=$LLM_MODEL,LLM_DAILY_CALLS=$LLM_DAILY_CALLS"
 [[ -n "$dry" ]] && exit 0
 
 url="$(g run services describe "$SERVICE" --region="$REGION" --format='value(status.url)')"

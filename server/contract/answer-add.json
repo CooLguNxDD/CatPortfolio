@@ -9,8 +9,6 @@
     {
       "id": "fish-tank-1",
       "props": {
-        "caption": "Four employer job tracks as specimens — size/glow from impact depth, school groups WelTel work. Text view keeps the matrix cards below.",
-        "curationLabel": "Employer contribution reports",
         "fish": [
           {
             "blurb": "Greenfield AI gateway — 42 clinical tools, multi-provider Command Center, streaming specialist sub-agent.",
@@ -171,9 +169,7 @@
         ],
         "highlightSlugs": [
           "whiskers-agent"
-        ],
-        "renderer": "webgl",
-        "title": "Cat"
+        ]
       },
       "type": "fishTank"
     }

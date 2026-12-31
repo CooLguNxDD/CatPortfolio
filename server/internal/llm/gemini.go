@@ -74,7 +74,7 @@ var authorize = map[string]func(cfg *config.Config) (func(*http.Request) error, 
 }
 
 // New builds the client for the active provider.
-func New(cfg *config.Config, inv *inventory.Inventory, now func() time.Time) (*Client, error) {
+func New(cfg *config.Config, inv *inventory.Inventory, ledger limit.Ledger, now func() time.Time) (*Client, error) {
 	provider := cfg.LLM.Providers[cfg.LLM.Active]
 	makeAuth, ok := authorize[provider.Auth]
 	if !ok {
@@ -103,7 +103,7 @@ func New(cfg *config.Config, inv *inventory.Inventory, now func() time.Time) (*C
 		).Replace(provider.URL),
 		// A redirect would carry the credential to another host.
 		http: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		auth: auth, daily: limit.NewDaily(cfg.LLM.DailyCalls, now),
+		auth: auth, daily: limit.NewDaily("model", cfg.LLM.DailyCalls, ledger, now),
 	}, nil
 }
 

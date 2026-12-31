@@ -99,11 +99,14 @@ func Answer(ctx context.Context, d Deps, message string) (Envelope, Trace) {
 		}
 	}
 	t.write(ctx)
-	if t.draft.Job.Role == "" || t.draft.Job.Company == "" {
+	if !t.trace.ByModel { // a model that names no job has read the question better than the pattern
 		t.draft.Job = named
 	}
-	if t.draft.Job.Role != "" && t.draft.Job.Company != "" {
+	isJob := t.draft.Job.Role != "" && t.draft.Job.Company != ""
+	if isJob {
 		t.trace.Intent = "bake"
+	} else if t.trace.Intent == "bake" {
+		t.trace.Intent = "ask"
 	}
 	return handlers[t.trace.Intent](ctx, t), *t.trace
 }
@@ -119,7 +122,7 @@ func jobFrom(intent config.Intent, match []string) Job {
 // write fills the draft with the model, or from the data when there is none or it fails.
 func (t *turn) write(ctx context.Context) {
 	if t.Drafter != nil {
-		draft, err := t.Drafter.Draft(ctx, t.question, t.page)
+		draft, err := t.Drafter.Draft(ctx, t.question, t.forModel())
 		if err == nil && strings.TrimSpace(draft.Answer) != "" {
 			t.draft, t.trace.ByModel = draft, true
 			return
@@ -127,6 +130,15 @@ func (t *turn) write(ctx context.Context) {
 		t.trace.DraftError = err
 	}
 	t.draft = Match(&t.Config.Ask, t.Inventory, t.question)
+}
+
+// forModel is the page context with nothing in it but known words: it goes into a paid prompt.
+func (t *turn) forModel() PageContext {
+	view := "tank"
+	if t.page.View == "text" {
+		view = "text"
+	}
+	return PageContext{View: view, TankSlugs: t.known(t.page.TankSlugs, t.Config.Ask.TankMax)}
 }
 
 func (t *turn) inTank(slug string) bool { return slices.Contains(t.page.TankSlugs, slug) }
@@ -246,6 +258,9 @@ func (t *turn) patchTank(env *Envelope, add []string) {
 		}); i >= 0 {
 			block["id"] = clip(t.page.BlockIndex[i].ID, t.Config.Ask.ReasonMaxChars)
 		}
+		// Only what changes. The browser keeps the page's own title, label and theme (mergeBlockPatch).
+		own, _ := block["props"].(inventory.Object)
+		block["props"] = inventory.Object{"timeSpan": own["timeSpan"]}
 		fillTank(block, t.Inventory, slugs, add, t.page.TimeSpan)
 	}
 	id, _ := block["id"].(string)
@@ -293,6 +308,7 @@ func fillTank(block inventory.Object, inv *inventory.Inventory, slugs, highlight
 		}
 	}
 	props["fish"], props["highlightSlugs"] = fish, highlight
+	delete(props, "timeSpan")
 	if dated {
 		props["timeSpan"] = inventory.Object{"min": low, "max": high}
 	}

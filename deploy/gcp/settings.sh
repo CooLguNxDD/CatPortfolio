@@ -3,7 +3,7 @@
 # for example: REGION=us-central1 bash deploy/gcp/deploy.sh my-project
 : "${REGION:=us-west1}"                       # a low price region that has the Cloud Run free tier
 : "${SERVICE:=catportfolio}"
-: "${MAX_INSTANCES:=1}"                       # one instance keeps the in-memory limits exact and caps the bill
+: "${MAX_INSTANCES:=1}"                       # one instance keeps the limits exact and the compute cost small
 : "${CONCURRENCY:=80}"
 : "${CPU:=1}"
 : "${MEMORY:=512Mi}"

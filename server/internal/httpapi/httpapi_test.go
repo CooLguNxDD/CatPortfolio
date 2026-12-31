@@ -164,14 +164,14 @@ func TestRateLimitUsesTheProxysEntry(t *testing.T) {
 		return res
 	}
 	for i := range int(cfg.Limits[0].Burst) {
-		if status("2001:db8::"+strconv.Itoa(i)+", 2001:db8::a7").StatusCode == http.StatusTooManyRequests {
+		if status("fe80::"+strconv.Itoa(i)+", 2001:db8::"+strconv.Itoa(i)).StatusCode == http.StatusTooManyRequests {
 			t.Fatalf("limited after %d", i)
 		}
 	}
 	if res := status("2001:db8::ff, 2001:db8::a7"); res.StatusCode != http.StatusTooManyRequests || res.Header.Get("Retry-After") == "" {
 		t.Errorf("same client: %d", res.StatusCode)
 	}
-	if status("2001:db8::a8").StatusCode == http.StatusTooManyRequests {
+	if status("fd00::a8").StatusCode == http.StatusTooManyRequests {
 		t.Error("another client was limited")
 	}
 }

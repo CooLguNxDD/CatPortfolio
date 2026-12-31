@@ -16,7 +16,7 @@ home computer ──► bucket      publish:layout pushes out; nothing connects 
 
 ```bash
 npm run server:dev                                               # API only, needs Go
-docker compose --profile cloud up --build catportfolio-cloud     # the whole site, port 11001
+docker compose --profile cloud up --build catportfolio-cloud     # the whole site, port 11002
 npm run server:test
 ```
 
@@ -52,5 +52,5 @@ Without a model it answers from the project data alone. For model answers on you
 | `SITE_DIR` | folder that holds `src/content/layout.json` |
 | `EXTRA_ORIGINS` | more sites that may call the API, besides `cors.origins` |
 
-The rate limits and the daily counts live in memory. They are exact with one instance, which is the
-default, and start over when it restarts.
+Daily counts for everyone (model calls, saved views) are kept in the visitor folder, so they survive a
+restart. The limits per visitor live in memory. Both are exact with one instance, which is the default.
