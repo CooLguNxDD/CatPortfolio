@@ -24,7 +24,7 @@ export function SourceCitations({
 
   return (
     <div className={className ?? "mt-8 flex flex-wrap gap-2"}>
-      <span className="w-full text-[10px] font-mono uppercase tracking-wider text-(--fg-subtle)">
+      <span className="w-full text-[10px] font-mono uppercase tracking-wider text-(--fg-muted)">
         Grounded sources
       </span>
       {sources.map((s) => {

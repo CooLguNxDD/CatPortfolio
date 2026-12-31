@@ -1,0 +1,32 @@
+/* A project in few words; used by the story stations and the tank's panel. */
+.project-words { color: var(--fg-muted); font-size: 1.0625rem; line-height: 1.6; }
+.project-words h3 { color: var(--fg); font-weight: 600; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+.project-words h3 { font-size: var(--st-heading, 1.5rem); }
+.project-where { margin-top: 0.4rem; font-size: 0.875rem; }
+.project-number { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.75rem; margin: 1rem 0 0.6rem; color: var(--fg); }
+.project-value { font-size: clamp(3.1rem, 6.4vw, 5.5rem); font-weight: 650; line-height: 1; letter-spacing: -0.05em; color: var(--scene-accent); }
+.project-words > p { max-width: 42ch; }
+.project-toggle { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin-top: 0.75rem; color: var(--fg); font-weight: 550; cursor: pointer; }
+.project-toggle svg { width: 1.6rem; height: 1.6rem; padding: 0.3rem; border-radius: 50%; background: color-mix(in oklab, var(--scene-accent) 22%, transparent); color: var(--scene-accent); transition: transform var(--mo-enter) var(--mo-ease-out); }
+.project-toggle[aria-expanded="true"] svg { transform: rotate(45deg); }
+.project-more { display: grid; gap: 1rem; margin-top: 0.75rem; max-width: 52ch; }
+.project-more[hidden] { display: none; }
+.project-more dl { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+.project-more dt { font-size: 0.875rem; }
+.project-more dd { color: var(--fg); font-weight: 600; }
+.project-tags { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+.project-tags button { min-height: 2rem; font-size: 0.875rem; color: var(--fg-muted); cursor: pointer; }
+.project-tags button:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 0.25em; }
+.project-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.project-links :is(a, button) { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--fg); font-weight: 550; cursor: pointer; }
+.project-links svg { width: 1.1rem; height: 1.1rem; color: var(--scene-accent); }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .project-more:not([hidden]) { animation: pw-rise var(--mo-enter) var(--mo-ease-out); }
+}
+@keyframes pw-rise { from { opacity: 0; transform: translateY(var(--mo-travel)); } }
+
+@media print {
+  .project-toggle, .project-links button { display: none; }
+  .project-more[hidden] { display: grid; }
+}

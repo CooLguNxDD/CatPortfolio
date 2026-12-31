@@ -78,7 +78,7 @@ const NO_PIECES: ProfilePiece[] = []
  * Runtime profile pieces (`public/profile-pieces/`), fetched once per
  * session. Fail-soft: the loader resolves `[]` on any error.
  */
-function useProfilePieces(): ProfilePiece[] {
+function useProfilePieces(): { pieces: ProfilePiece[]; settled: boolean } {
   const query = useQuery({
     queryKey: ["profile-pieces"],
     queryFn: () => loadProfilePieces(),
@@ -86,7 +86,7 @@ function useProfilePieces(): ProfilePiece[] {
     retry: false,
     refetchOnWindowFocus: false,
   })
-  return query.data ?? NO_PIECES
+  return { pieces: query.data ?? NO_PIECES, settled: !query.isPending }
 }
 
 /**
@@ -99,6 +99,8 @@ export function usePageLayout(urlJ: string | undefined): {
   isLoading: boolean
   shortId: string | null
   isDemoSession: boolean
+  /** Late content is in: positions on the page hold still. */
+  settled: boolean
 } {
   const { shortId, isDemoSession } = useDemoShortId(urlJ)
   const demo = useDemoLayoutQuery(shortId)
@@ -106,7 +108,7 @@ export function usePageLayout(urlJ: string | undefined): {
   const workingSource = useLayoutStore((s) => s.workingSource)
   const workingShortId = useLayoutStore((s) => s.shortId)
 
-  const pieces = useProfilePieces()
+  const { pieces, settled } = useProfilePieces()
 
   const resolved = resolvePageLayout({
     shortId,
@@ -130,5 +132,6 @@ export function usePageLayout(urlJ: string | undefined): {
     isLoading: shortId ? demo.isLoading : false,
     shortId,
     isDemoSession,
+    settled: settled && !(shortId && demo.isLoading),
   }
 }

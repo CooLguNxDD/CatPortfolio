@@ -22,12 +22,8 @@ import { canFocus, next, type TankState } from "@/fish/tankMachine"
 /** Legacy two-bucket scene label — derived from TankState, see tankMachine.deriveScene. */
 export type FishTankScene = "surface" | "tank"
 
-/** 3D WebGL layer vs flat DOM index (within tank home mode). */
-export type FishTankChrome = "3d" | "flat"
-
 export interface FishTankSlice {
   state: TankState
-  chrome: FishTankChrome
   /** Search box text (not URL — ephemeral). */
   query: string
   /** Domain chip filter, or null = all. */
@@ -67,7 +63,6 @@ export interface FishTankSlice {
 
   dive: () => void
   surface: () => void
-  setChrome: (chrome: FishTankChrome) => void
   setQuery: (query: string) => void
   setDomain: (domain: string | null) => void
   toggleDomain: (domain: string) => void
@@ -91,7 +86,6 @@ export interface FishTankSlice {
 const DEFAULTS: Pick<
   FishTankSlice,
   | "state"
-  | "chrome"
   | "query"
   | "domain"
   | "focus"
@@ -103,7 +97,6 @@ const DEFAULTS: Pick<
   | "pendingFocus"
 > = {
   state: "surface",
-  chrome: "3d",
   query: "",
   domain: null,
   focus: null,
@@ -156,8 +149,6 @@ export const createFishTankSlice: StateCreator<FishTankSlice> = (set, get) => {
       fishBus.emit("audio:fx", { type: "surface" })
       runTransition(0, SURFACE_DURATION_MS)
     },
-
-    setChrome: (chrome) => set({ chrome }),
 
     setQuery: (query) => set({ query }),
 

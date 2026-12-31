@@ -11,14 +11,17 @@
 
 import { useEffect, useRef } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { LayoutGrid, MessageCircle, SlidersHorizontal } from "lucide-react"
+import { ArrowDown, ArrowUp, Cat, LayoutGrid, SlidersHorizontal, X } from "lucide-react"
 import { useFishTankStore } from "@/store"
 import { fishBus } from "@/fish/fishBus"
 import { createFrameChannel } from "@/fish/frameChannel"
 import { DOMAIN_LABEL } from "@/blocks/fishTankTokens"
 import { cn } from "@/lib/utils"
+import { VISUALS } from "@/visuals/resolve"
 
 export interface FishTankChromeProps {
+  /** Whose portfolio this is. */
+  name?: string
   litCount: number
   total: number
   domains: string[]
@@ -29,6 +32,7 @@ export interface FishTankChromeProps {
 
 /** Fixed HUD layers over the WebGL canvas. */
 export function FishTankChrome({
+  name,
   litCount,
   total,
   domains,
@@ -74,28 +78,13 @@ export function FishTankChrome({
     <div id="ui3d" className="ft-ui3d" ref={rootRef} aria-hidden={false}>
       <section ref={surfaceSectionRef} className="ft-scene ft-scene--surface" data-off="false">
         <div className="ft-hero">
-          <div className="ft-hero-card glass">
-            <span className="ft-eyebrow">
-              <i className="ft-pulse" /> Andrew · Agentic AI &amp; DevOps
-            </span>
-            <h2>Building AI agents and the systems behind them.</h2>
-            <p>
-              I build AI agents, MCP integrations, and cloud platforms—from
-              agent orchestration to Kubernetes, Terraform, and CI/CD. My focus:
-              useful automation, reliable deployments, and efficient infrastructure.
-            </p>
-            <p className="ft-hero-more">
-              <b className="text-(--fg)">Explore the work:</b> Each fish is a
-              shipped project. Dive in for the architecture, engineering
-              decisions, and impact.
-            </p>
+          <div className="ft-hero-card">
+            {name ? <p className="ft-hero-name">{name}</p> : null}
+            <h2>{VISUALS.story.headline}</h2>
+            <p>{VISUALS.tank.sub}</p>
             <div className="ft-row">
-              <button
-                type="button"
-                className="ft-btn ft-cta"
-                onClick={() => fishBus.emit("tank:dive")}
-              >
-                Dive into the tank ↓
+              <button type="button" className="ft-btn ft-cta" onClick={() => fishBus.emit("tank:dive")}>
+                {VISUALS.tank.dive} <ArrowDown aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -103,56 +92,26 @@ export function FishTankChrome({
                 onClick={() => fishBus.emit("ask:open")}
                 title="Ask about a project — patches the tank live"
               >
-                💬 Ask
+                <Cat aria-hidden="true" /> Ask
               </button>
             </div>
             {/* Short touch screens (phone landscape) swipe instead of tapping the row above. */}
             <p className="ft-swipe-hint" aria-hidden="true">
-              Swipe up to dive ↑
+              {VISUALS.tank.swipe} <ArrowUp aria-hidden="true" />
             </p>
           </div>
         </div>
-        <div className="ft-scenecue">scroll or Dive to submerge</div>
       </section>
 
       <section ref={tankSectionRef} className="ft-scene ft-scene--tank" data-off="false">
-        <div className="ft-waterline">
-          <div className="ft-bar">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="ft-lbl">Aquarium surface rim</div>
-                <div className="ft-sub">
-                  Depth{" "}
-                  <b className="font-mono text-(--fg) font-semibold">submerged</b> ·{" "}
-                  <span className="font-medium text-(--fg)">{total} species</span>
-                </div>
-              </div>
-              {curationLabel ? (
-                <button
-                  type="button"
-                  className="ft-chip-btn text-[11px] px-2 py-0.5"
-                  onClick={() => fishBus.emit("bake:dismiss")}
-                  title="Clear curation filter"
-                >
-                  clear
-                </button>
-              ) : null}
-            </div>
-            {curationLabel ? (
-              <div className="text-xs font-mono text-(--amber) flex items-center gap-1.5 border-t border-(--hairline) pt-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-(--amber) shrink-0 animate-pulse" />
-                <span className="truncate">{curationLabel}</span>
-              </div>
-            ) : null}
-            <div className="ft-wave ft-hint" />
-            <div
-              className="ft-sub ft-hint"
-              style={{ fontFamily: "var(--ft-mono)", fontSize: 11 }}
-            >
-              drag orbit · wheel zoom · click fish · dbl-click feed · esc surface
-            </div>
+        {curationLabel ? (
+          <div className="ft-waterline">
+            <span>{curationLabel}</span>
+            <button type="button" onClick={() => fishBus.emit("bake:dismiss")} aria-label="Clear curation filter">
+              <X aria-hidden="true" />
+            </button>
           </div>
-        </div>
+        ) : null}
 
         <div className="ft-tankui">
           <div className="ft-toolbar glass" role="toolbar" aria-label="Aquarium controls">
@@ -170,7 +129,7 @@ export function FishTankChrome({
                     fishBus.emit("ask:open", { prompt: query.trim() })
                   }
                 }}
-                placeholder="Ask the tank — mcp, kubernetes, planner"
+                placeholder={VISUALS.tank.search}
                 aria-label="Search projects or ask a question"
               />
               <div className="ft-chips" role="group" aria-label="Domain filter">
@@ -200,7 +159,7 @@ export function FishTankChrome({
                 type="button"
                 className="ft-dock-btn ft-dock-btn--main ft-dock-btn--primary"
                 onClick={() => fishBus.emit("view:chrome", "flat")}
-                title="Browse every project as a list"
+                title="See every project as a story"
               >
                 <LayoutGrid className="h-4 w-4" aria-hidden />
                 <span className="ft-dock-label">Browse projects</span>
@@ -211,7 +170,7 @@ export function FishTankChrome({
                 onClick={() => fishBus.emit("ask:toggle")}
                 title="Ask a question about the work"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden />
+                <Cat className="h-4 w-4" aria-hidden />
                 <span className="ft-dock-label">Ask</span>
               </button>
               <button

@@ -69,7 +69,7 @@ export function Card(props: PropsOf<"card">) {
       ) : null}
 
       {eyebrow ? (
-        <div className="text-[0.72rem] font-mono uppercase tracking-[0.16em] text-(--fg-subtle)">
+        <div className="text-[0.72rem] font-mono uppercase tracking-[0.16em] text-(--fg-muted)">
           {eyebrow}
         </div>
       ) : null}
@@ -90,7 +90,7 @@ export function Card(props: PropsOf<"card">) {
         <div className="mt-3 grid grid-cols-2 gap-2">
           {metrics.map((m, i) => (
             <div key={`${m.label}-${i}`} className="font-mono text-xs">
-              <span className="uppercase tracking-wider text-(--fg-subtle) mr-1.5">
+              <span className="uppercase tracking-wider text-(--fg-muted) mr-1.5">
                 {m.label}
               </span>
               <span className="font-semibold text-[var(--card-accent,var(--amber))]">

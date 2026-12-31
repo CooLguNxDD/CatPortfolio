@@ -197,3 +197,22 @@ test("rendered copy and resource links reveal no private network details", async
   const bareHosts = [...text.matchAll(bareHost)].map((match) => match[0].toLowerCase())
   expect(bareHosts.filter((host) => !allowedHosts.includes(host))).toEqual([])
 })
+
+test("play walks the token on its own and hands over as soon as the visitor scrolls", async ({ page }) => {
+  await page.goto("./pipeline")
+  const token = page.getByTestId("pipeline-token")
+  await page.getByTestId("pipeline-play").click()
+  await expect(token).toHaveAttribute("data-stop", "signals")
+  await expect(page.locator('li[data-stop-id="signals"]')).toBeInViewport()
+  await page.mouse.wheel(0, 30)
+  await expect(page.getByTestId("pipeline-play")).toHaveText("Play")
+})
+
+test("the site's own motion switch shows the finished page", async ({ page }) => {
+  await page.goto("./pipeline")
+  await expect(page.getByTestId("pipeline-token")).toBeVisible()
+  await page.getByRole("button", { name: /Appearance/ }).click()
+  await page.getByRole("switch", { name: "Animate pages" }).click()
+  await expect(page.getByTestId("pipeline-motion-static")).toBeAttached()
+  await expect(page.locator('.pl-part:not([data-state="done"])')).toHaveCount(0)
+})
