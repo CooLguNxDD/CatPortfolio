@@ -1,151 +1,137 @@
-/* /pipeline walkthrough. Theme variables only (no colour literals): every surface
-   is a color-mix of theme tokens so all themes, light and dark, stay coherent. */
-.pipeline-page {
-  --pl-tint-amber: color-mix(in oklab, var(--amber) 14%, var(--card));
-  --pl-tint-neon: color-mix(in oklab, var(--neon) 14%, var(--card));
-  --pl-line: var(--hairline);
-  max-width: 62rem;
-  margin: auto;
-  padding: 3rem 1.25rem 4rem;
-  line-height: 1.65;
+/* /pipeline: two acts, each a list beside a picture that follows it. Theme tokens
+   only (no colour literals); time comes from styles/motion.css. `--act` is the act's
+   accent. Nothing here is hidden until it animates: without motion all is finished. */
+.pipeline-page { --bar: 5.25rem; max-width: 72rem; margin: auto; padding: clamp(2.5rem, 7vw, 5.5rem) 1.25rem 5rem; color: var(--fg); line-height: 1.5; }
+.pipeline-page h1 { max-width: 14ch; font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 600; line-height: 1; letter-spacing: -0.045em; text-wrap: balance; }
+.pipeline-page h2 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; }
+.pipeline-page h3 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+.pipeline-lede { max-width: 38ch; margin-top: 1.25rem; font-size: clamp(1.125rem, 2vw, 1.375rem); color: var(--fg-muted); text-wrap: pretty; }
+.pipeline-page section { margin-top: 5rem; scroll-margin-top: 10rem; }
+.pipeline-page [data-act="tailor"] { --act: var(--amber); }
+.pipeline-page [data-act="serve"] { --act: var(--neon); }
+.pipeline-section-intro { margin-top: 0.75rem; font-size: 1.125rem; color: var(--fg-muted); }
+.pipeline-page a:focus-visible, .pipeline-page button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+
+/* ---------- One act: list left, picture right ---------- */
+.pipeline-act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 5vw, 5rem); margin-top: 2rem; }
+.pipeline-stage-picture { position: sticky; top: calc(3.6rem + var(--bar) + 1.5rem); align-self: start; padding: clamp(0.75rem, 2vw, 1.5rem); border-radius: 1.75rem; background: linear-gradient(color-mix(in oklab, var(--act) 13%, var(--card)), color-mix(in oklab, var(--act) 3%, var(--card))); }
+.pipeline-steps { list-style: none; margin: 0; padding: 0; }
+.pipeline-steps > li { position: relative; display: flex; gap: 1.1rem; padding: 0.7rem 0; }
+.pipeline-steps > li:not(:last-child)::before { content: ""; position: absolute; left: calc(1.5rem - 1px); top: 3.7rem; bottom: -0.7rem; width: 2px; background: color-mix(in oklab, var(--act) 60%, var(--bg)); }
+.pipeline-steps > li[data-reached="false"]::before, .pipeline-steps > li[aria-current="step"]::before { background: var(--hairline); }
+.pipeline-step-icon { position: relative; flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; color: var(--act); background: color-mix(in oklab, var(--act) 16%, var(--bg)); }
+.pipeline-step-icon svg { width: 1.35rem; height: 1.35rem; }
+.pipeline-steps > li[data-reached="false"] .pipeline-step-icon { color: var(--fg-muted); background: color-mix(in oklab, var(--fg) 7%, var(--bg)); }
+.pipeline-steps > li[aria-current="step"] .pipeline-step-icon { color: var(--bg); background: var(--act); box-shadow: 0 0 0 5px color-mix(in oklab, var(--act) 24%, var(--bg)); }
+.pipeline-steps h3 { display: flex; align-items: center; gap: 0.6rem; }
+.pipeline-steps p { color: var(--fg-muted); }
+.pipeline-llm { padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; color: color-mix(in oklab, var(--act) 68%, var(--fg)); background: color-mix(in oklab, var(--act) 15%, var(--bg)); }
+.pipeline-llm[data-llm="partly"] { background: none; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--act) 50%, var(--bg)); }
+
+/* ---------- The pictures ---------- */
+.pl-picture { display: block; width: 100%; height: auto; overflow: visible; }
+.pl-picture text { font-family: var(--sans); fill: var(--fg); }
+.pl-word { font-size: 14px; font-weight: 550; }
+.pl-picture .pl-word--on { fill: var(--bg); font-weight: 650; }
+.pl-score { font-size: 40px; font-weight: 650; letter-spacing: -0.04em; }
+.pl-sheet, .pl-water { fill: color-mix(in oklab, var(--act) 8%, var(--bg-elevated)); stroke: color-mix(in oklab, var(--act) 40%, var(--bg-elevated)); stroke-width: 1.5; }
+.pl-folder { fill: color-mix(in oklab, var(--act) 7%, var(--card)); stroke: var(--act); stroke-width: 2; }
+.pl-line { fill: color-mix(in oklab, var(--fg) 24%, var(--card)); }
+.pl-fill, .pl-live { fill: var(--act); }
+.pl-soft { fill: color-mix(in oklab, var(--act) 55%, var(--card)); }
+.pl-ring, .pl-wire, .pl-flap, .pl-tick, .pl-dial { fill: none; stroke: var(--act); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pl-tick { stroke: var(--bg); stroke-width: 3; }
+.pl-flap { stroke: color-mix(in oklab, var(--act) 60%, var(--card)); }
+.pl-dial { stroke-width: 11; stroke: color-mix(in oklab, var(--fg) 14%, var(--card)); }
+.pl-dial--on { stroke: var(--act); stroke-dasharray: var(--share) 1; }
+.pl-fish { --scene-accent: color-mix(in oklab, var(--fg) 34%, var(--card)); }
+.pl-fish[data-lit="true"] { --scene-accent: var(--act); }
+.pl-part[data-state="ahead"] { opacity: 0.1; }
+
+.pl-hop circle { fill: color-mix(in oklab, var(--fg) 8%, var(--card)); }
+.pl-hop svg { color: var(--fg-muted); }
+.pl-hop text { fill: var(--fg-muted); }
+.pl-hop[data-on="true"] circle { fill: color-mix(in oklab, var(--act) 22%, var(--card)); }
+.pl-hop[data-on="true"] svg { color: var(--act); }
+.pl-hop[data-on="true"] text, .pl-hop[data-now="true"] text { fill: var(--fg); }
+.pl-hop-line { stroke: color-mix(in oklab, var(--fg) 14%, var(--card)); stroke-width: 3; stroke-linecap: round; }
+.pl-hop-line[data-on="true"] { stroke: color-mix(in oklab, var(--act) 55%, var(--card)); }
+.pl-hop-line[data-returned="true"] { stroke: var(--act); }
+.pl-packet { fill: none; stroke: var(--act); stroke-width: 4; }
+
+/* ---------- One recorded run ---------- */
+.pipeline-run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1.5rem, 5vw, 5rem); align-items: center; margin-top: 4.5rem; }
+.pipeline-run p { margin-top: 0.75rem; max-width: 42ch; color: var(--fg-muted); }
+.pipeline-run strong { font-weight: 600; color: var(--fg); }
+.pipeline-run .pipeline-fit { font-size: clamp(3.5rem, 8vw, 5.5rem); font-weight: 600; line-height: 1; letter-spacing: -0.05em; color: var(--act); }
+.pipeline-run ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; padding: 0; }
+.pipeline-run li { --scene-accent: color-mix(in oklab, var(--fg) 26%, var(--bg)); text-align: center; color: var(--fg-muted); }
+.pipeline-run li[data-highlighted="true"] { --scene-accent: var(--act); color: var(--fg); font-weight: 600; }
+.pipeline-run li svg { display: block; width: min(9rem, 80%); margin: 0 auto 0.5rem; overflow: visible; }
+.pipeline-run figcaption { margin-top: 1.5rem; text-align: center; color: var(--fg-muted); }
+
+.pipeline-checks { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6rem 1.75rem; margin: 3rem 0 0; padding: 0; }
+.pipeline-checks li { display: flex; align-items: center; gap: 0.55rem; }
+.pipeline-checks li[data-human] { font-weight: 600; }
+.pipeline-page :is(.pipeline-checks, .pipeline-return, .pipeline-back) svg { flex: none; width: 1.2rem; height: 1.2rem; color: var(--act, currentColor); }
+
+.pipeline-serve-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.pipeline-status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--fg-muted); }
+.pipeline-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--amber); }
+.pipeline-dot.is-reachable { background: var(--neon); }
+.pipeline-return { display: flex; align-items: center; gap: 0.6rem; margin-top: 2rem; color: var(--fg-muted); }
+.pipeline-back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 3rem; margin-top: 4rem; padding: 0 1.4rem; border-radius: 999px; font-weight: 600; background: color-mix(in oklab, var(--fg) 9%, var(--bg)); }
+.pipeline-back:hover { background: color-mix(in oklab, var(--fg) 15%, var(--bg)); }
+
+/* ---------- Transport bar ---------- */
+.pipeline-motion { display: flex; align-items: center; gap: 0.5rem; height: var(--bar); }
+.pipeline-motion button { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 2.75rem; height: 2.75rem; border-radius: 999px; font-weight: 600; cursor: pointer; }
+.pipeline-motion button svg { width: 1.15rem; height: 1.15rem; }
+.pipeline-play { min-width: 6.4rem; padding: 0 1.1rem; color: var(--bg); background: var(--amber); }
+.pipeline-play svg { fill: currentColor; }
+.pipeline-step-button:hover { background: color-mix(in oklab, var(--fg) 10%, transparent); }
+.pipeline-step-button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+.pipeline-motion-main { flex: 1; min-width: 0; padding: 0 1.25rem 0 1.5rem; }
+.pipeline-motion-status { display: flex; gap: 0.6rem; min-height: 1.5rem; white-space: nowrap; color: var(--fg-muted); }
+.pipeline-motion-status strong { font-weight: 600; color: var(--fg); }
+.pipeline-motion-status > * { overflow: hidden; text-overflow: ellipsis; }
+.pipeline-motion-rail { position: relative; height: 1.4rem; }
+.pipeline-motion-track { position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; border-radius: 2px; background: var(--hairline); }
+.pipeline-motion-tick { position: absolute; top: 50%; width: 0.5rem; height: 0.5rem; border-radius: 50%; translate: -50% -50%; background: color-mix(in oklab, var(--fg) 28%, var(--bg)); }
+.pipeline-motion-tick[data-visited="true"] { background: var(--act); }
+.pipeline-token { position: absolute; top: 50%; width: 1.1rem; height: 1.1rem; border-radius: 50%; translate: -50% -50%; background: var(--act); box-shadow: 0 0 0 5px color-mix(in oklab, var(--act) 24%, var(--bg)); }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* The slot is reserved before the lazy chunk arrives, so loading it shifts nothing. */
+  [data-motion="on"] [data-pipeline-motion-slot] { position: sticky; top: 3.6rem; z-index: 20; min-height: var(--bar); margin-top: 2.5rem; background: color-mix(in oklab, var(--bg) 90%, transparent); backdrop-filter: blur(14px); }
+  [data-motion="on"] .pipeline-page {
+    & .pipeline-token { transition: left var(--mo-enter) var(--mo-ease-in-out), background-color var(--mo-micro); }
+    & .pipeline-step-icon, & .pipeline-motion-tick { transition: background-color var(--mo-micro), color var(--mo-micro), box-shadow var(--mo-micro); }
+    & .pl-part { transition: opacity var(--mo-enter) var(--mo-ease-out); }
+    & .pl-part[data-state="now"] { transform-box: fill-box; transform-origin: center; animation: pl-arrive var(--mo-enter) var(--mo-ease-out); }
+    & .pl-part[data-state="now"] .pl-dial--on { animation: pl-dial var(--mo-hero) var(--mo-ease-out); }
+    & .pl-packet { transition: transform var(--mo-enter) var(--mo-ease-in-out); }
+    & .pl-hop-line { transition: stroke var(--mo-enter); }
+    & .pl-hop circle { transition: fill var(--mo-enter); }
+  }
 }
-.pipeline-page h1, .pipeline-page h2, .pipeline-page h3 { color: var(--fg); line-height: 1.2; }
-.pipeline-page h1 { font-size: clamp(2.1rem, 5.5vw, 3.6rem); font-weight: 500; letter-spacing: -.035em; max-width: 18ch; margin: 1rem 0 1rem; }
-.pipeline-page h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 500; letter-spacing: -.03em; margin: .5rem 0 .75rem; }
-.pipeline-page h3 { font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
-.pipeline-page p { margin: .65rem 0; color: var(--fg-muted); }
-.pipeline-page strong { color: var(--fg); }
-.pipeline-page a { color: var(--fg); }
-.pipeline-page a:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; border-radius: .5rem; }
-.pipeline-eyebrow { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
-section[data-act="serve"] > .pipeline-eyebrow { color: var(--neon); }
+@keyframes pl-arrive { from { transform: translateY(var(--mo-travel)) scale(0.94); } }
+@keyframes pl-dial { from { stroke-dasharray: 0 1; } }
 
-/* ---------- Intro ---------- */
-.pipeline-intro-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
-.pipeline-lede { max-width: 58ch; font-size: 1.1rem; }
-.pipeline-status { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .75rem; font-size: .75rem; color: var(--fg-muted); border: 1px solid var(--pl-line); border-radius: 999px; background: var(--card); }
-.pipeline-dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--amber); }
-.pipeline-dot.is-reachable { background: var(--neon); box-shadow: 0 0 0 3px color-mix(in oklab, var(--neon) 25%, var(--card)); }
-.pipeline-act-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1.75rem; }
-.pipeline-page .pipeline-act-links a { display: flex; align-items: center; gap: .9rem; min-height: 44px; padding: .9rem 1rem; text-decoration: none; border: 1px solid var(--pl-line); border-radius: 1rem; background: var(--card); transition: border-color .2s, background-color .2s; }
-.pipeline-act-links a:hover { border-color: var(--amber); background: var(--pl-tint-amber); }
-.pipeline-act-links a[data-act="serve"]:hover { border-color: var(--neon); background: var(--pl-tint-neon); }
-.pipeline-act-links a > span:last-child { display: flex; flex-direction: column; line-height: 1.3; }
-.pipeline-act-links small { font-size: .75rem; color: var(--fg-muted); margin-top: .2rem; }
-.pipeline-act-num { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .7rem; font-weight: 700; color: var(--amber); background: var(--pl-tint-amber); }
-.pipeline-act-links a[data-act="serve"] .pipeline-act-num { color: var(--neon); background: var(--pl-tint-neon); }
-
-/* ---------- Sections ---------- */
-.pipeline-page section { margin-top: 3.5rem; padding-top: 2.5rem; border-top: 1px solid var(--pl-line); scroll-margin-top: 7rem; }
-.pipeline-section-intro { max-width: 62ch; }
-.pipeline-legend { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
-
-/* Stage / hop timelines: numbered nodes on a rail, one card per stop. */
-.pipeline-steps { list-style: none; margin: 1.5rem 0; padding: 0; position: relative; }
-.pipeline-steps::before { content: ""; position: absolute; left: 1.2rem; top: 1.5rem; bottom: 1.5rem; width: 2px; background: var(--pl-line); }
-.pipeline-steps > li { position: relative; display: flex; gap: 1rem; align-items: flex-start; padding: .45rem 0; break-inside: avoid; }
-.pipeline-step-num { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin-top: .35rem; border-radius: 50%; font: 600 .75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg-muted); background: var(--bg); border: 1px solid var(--pl-line); transition: color .3s, background-color .3s, border-color .3s; }
-.pipeline-step-body { flex: 1; min-width: 0; padding: .85rem 1.1rem; border: 1px solid var(--pl-line); border-radius: 1rem; background: var(--card); transition: border-color .3s, background-color .3s, box-shadow .3s; }
-.pipeline-step-body h3 { margin: 0; }
-.pipeline-step-body p { margin: .3rem 0 0; font-size: .95rem; }
-.pipeline-stage-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; }
-
-.pipeline-llm { display: inline-flex; align-items: center; gap: .4rem; font-size: .7rem; font-weight: 600; letter-spacing: .02em; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--pl-line); color: var(--fg-muted); white-space: nowrap; }
-.pipeline-llm::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; border: 1.5px solid currentColor; }
-.pipeline-llm[data-llm="yes"] { color: var(--amber); border-color: color-mix(in oklab, var(--amber) 45%, var(--card)); background: var(--pl-tint-amber); }
-.pipeline-llm[data-llm="yes"]::before { background: currentColor; }
-.pipeline-llm[data-llm="partly"] { color: var(--amber); border-color: color-mix(in oklab, var(--amber) 35%, var(--card)); }
-.pipeline-llm[data-llm="partly"]::before { background: linear-gradient(90deg, currentColor 50%, var(--card) 50%); }
-
-/* Active stop (set by the motion rail). */
-.pipeline-steps > li[aria-current="step"] .pipeline-step-body { border-color: var(--amber); background: var(--pl-tint-amber); box-shadow: 0 6px 24px color-mix(in oklab, var(--amber) 14%, var(--bg)); }
-.pipeline-steps > li[aria-current="step"] .pipeline-step-num { color: var(--bg); background: var(--amber); border-color: var(--amber); }
-.pipeline-hops > li[aria-current="step"] .pipeline-step-body { border-color: var(--neon); background: var(--pl-tint-neon); box-shadow: 0 6px 24px color-mix(in oklab, var(--neon) 14%, var(--bg)); }
-.pipeline-hops > li[aria-current="step"] .pipeline-step-num { background: var(--neon); border-color: var(--neon); }
-.pipeline-hops .pipeline-step-num { color: var(--neon); }
-
-/* ---------- Cards: gates, recorded run, tank ---------- */
-.pipeline-card { padding: 1.4rem 1.5rem; border: 1px solid var(--pl-line); border-radius: 1.35rem; background: var(--card); }
-.pipeline-card > h3 { margin: 0 0 .75rem; }
-.pipeline-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; margin: 2rem 0 1rem; }
-.pipeline-checks { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
-.pipeline-checks li { position: relative; padding-left: 1.9rem; color: var(--fg); font-size: .95rem; }
-.pipeline-checks li::before { content: "✓"; position: absolute; left: 0; top: .1rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; font-size: .7rem; font-weight: 700; color: var(--neon); background: var(--pl-tint-neon); }
-.pipeline-page .pipeline-callout { margin: 1.1rem 0 0; padding: .8rem 1rem; border-radius: .9rem; border-left: 3px solid var(--amber); background: var(--pl-tint-amber); }
-.pipeline-page .pipeline-fallback { border-left-color: var(--neon); background: var(--pl-tint-neon); }
-
-.pipeline-fit { display: flex; align-items: baseline; gap: .75rem; padding-bottom: .9rem; margin-bottom: .4rem; border-bottom: 1px solid var(--pl-line); }
-.pipeline-fit-score { font-size: 2.6rem; font-weight: 400; letter-spacing: -.04em; line-height: 1; color: var(--amber); }
-.pipeline-fit-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; color: var(--fg-muted); }
-.pipeline-record dl { margin: 0; }
-.pipeline-record dl > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--pl-line); font-size: .92rem; }
-.pipeline-record dl > div:last-child { border-bottom: 0; }
-.pipeline-record dt { color: var(--fg-muted); }
-.pipeline-record dd { margin: 0; color: var(--fg); }
-
-.pipeline-tank figcaption strong { display: block; margin-top: .35rem; font-size: 1.15rem; font-weight: 500; }
-.pipeline-tank ul { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; padding: 0; margin: 1.25rem 0; }
-.pipeline-tank li { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: 1rem .5rem; border: 1px dashed var(--pl-line); border-radius: 1rem; font-size: .75rem; color: var(--fg-muted); background: var(--bg); text-align: center; }
-.pipeline-tank li strong { font-size: .95rem; }
-.pipeline-tank li[data-highlighted="true"] { border: 1px solid var(--amber); background: var(--pl-tint-amber); color: var(--fg); box-shadow: 0 0 0 3px color-mix(in oklab, var(--amber) 15%, var(--card)); }
-.pipeline-slug { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .68rem; overflow-wrap: anywhere; }
-.pipeline-state { margin-top: .3rem; font-size: .65rem; text-transform: uppercase; letter-spacing: .1em; }
-.pipeline-tank li[data-highlighted="true"] .pipeline-state { color: var(--amber); }
-.pipeline-fish { font-size: 1.9rem; line-height: 1.4; color: var(--amber); }
-.pipeline-tank li[data-highlighted="false"] .pipeline-fish { opacity: .3; color: var(--fg-muted); }
-.pipeline-tank > p { margin-bottom: 0; }
-
-.pipeline-return { font-size: .95rem; }
-.pipeline-page .pipeline-back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2.5rem; padding: 0 1.25rem; border-radius: 999px; border: 1px solid var(--pl-line); background: var(--card); text-decoration: none; font-weight: 600; transition: border-color .2s; }
-.pipeline-back:hover { border-color: var(--amber); }
-
-@media (max-width: 720px) {
-  .pipeline-grid { grid-template-columns: minmax(0, 1fr); }
+/* ---------- Phones: the picture stays above its list ---------- */
+@media (max-width: 820px) {
+  .pipeline-act, .pipeline-run { grid-template-columns: minmax(0, 1fr); }
+  .pipeline-act { gap: 1rem; }
+  .pipeline-stage-picture { order: -1; z-index: 10; top: calc(3.6rem + var(--bar)); display: flex; justify-content: center; border-radius: 1.25rem; padding: 0.6rem; background: color-mix(in oklab, var(--act) 9%, var(--bg)); }
+  .pl-picture { width: auto; max-width: 100%; height: 11.5rem; }
+  .pipeline-page { --bar: 4.5rem; }
+  .pipeline-motion { gap: 0; }
+  .pipeline-motion-main { padding: 0 0.6rem 0 1rem; }
+  .pipeline-play { min-width: 2.75rem; padding: 0 0.9rem; }
+  .pipeline-return { align-items: flex-start; }
+  .pipeline-motion-tick { display: none; }
 }
-@media (max-width: 600px) {
-  .pipeline-page { padding-top: 2rem; }
-  .pipeline-act-links { grid-template-columns: minmax(0, 1fr); }
-  .pipeline-tank ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pipeline-record dl > div { grid-template-columns: 1fr; gap: 0; }
-  .pipeline-card { padding: 1.15rem; }
-  .pipeline-steps::before { left: 1.05rem; }
-  .pipeline-step-num { width: 2.1rem; height: 2.1rem; }
-  .pipeline-steps > li { gap: .75rem; }
+@media (max-height: 500px) {
+  .pipeline-page { --bar: 3.5rem; }
+  .pipeline-stage-picture { position: static; }
 }
-
-/* ---------- Motion rail ----------
-   The text above never animates. The motion slot below is an optional enhancement, never the text source.
-   Reduced motion: no reserved space, no sticky rail, and the component renders no token. */
-@media (prefers-reduced-motion: no-preference) {
-  /* Reserve the rail height before the lazy chunk arrives so loading it shifts nothing. */
-  [data-pipeline-motion-slot] { --pipeline-motion-h: 8.5rem; position: sticky; top: 3.6rem; z-index: 20; min-height: var(--pipeline-motion-h); margin: 1.5rem -1.25rem 0; padding: 0 1.25rem; background: color-mix(in oklab, var(--bg) 92%, var(--card)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--pl-line); }
-  .pipeline-page section { scroll-margin-top: 13rem; }
-}
-.pipeline-motion { height: var(--pipeline-motion-h, 8.5rem); display: flex; flex-direction: column; justify-content: center; gap: .35rem; font-size: .8rem; }
-.pipeline-motion-rail { position: relative; height: 2.6rem; margin: 0 .75rem; }
-.pipeline-motion-label { position: absolute; top: 0; left: 0; font-size: .65rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-muted); white-space: nowrap; }
-.pipeline-motion-label[data-act="tailor"] { color: var(--amber); }
-.pipeline-motion-label[data-act="serve"] { color: var(--neon); }
-.pipeline-motion-label[data-act="serve"], .pipeline-motion-label[data-leg="back"] { transform: translateX(.4rem); }
-.pipeline-motion-track { position: absolute; left: 0; right: 0; top: 1.85rem; height: 2px; border-radius: 2px; background: var(--pl-line); }
-.pipeline-motion-divider { position: absolute; top: 1.2rem; width: 1px; height: 1.3rem; background: var(--fg-muted); }
-.pipeline-motion-tick { position: absolute; top: 1.85rem; width: .5rem; height: .5rem; border-radius: 50%; transform: translate(-50%, -50%); background: var(--bg); border: 1px solid var(--fg-muted); }
-.pipeline-motion-tick[data-visited="true"][data-act="tailor"] { background: var(--amber); border-color: var(--amber); }
-.pipeline-motion-tick[data-visited="true"][data-act="serve"] { background: var(--neon); border-color: var(--neon); }
-.pipeline-token { position: absolute; top: 1.85rem; width: 1rem; height: 1rem; border-radius: 50%; transform: translate(-50%, -50%); background: var(--amber); border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--amber), 0 0 0 6px color-mix(in oklab, var(--amber) 22%, var(--bg)); }
-.pipeline-token[data-act="serve"] { background: var(--neon); box-shadow: 0 0 0 1px var(--neon), 0 0 0 6px color-mix(in oklab, var(--neon) 22%, var(--bg)); }
-.pipeline-token[data-leg="back"] { background: var(--fg); box-shadow: 0 0 0 1px var(--fg), 0 0 0 6px color-mix(in oklab, var(--fg) 15%, var(--bg)); }
-.pipeline-motion-controls { display: flex; align-items: center; gap: .75rem; }
-.pipeline-motion-controls button { flex: none; min-height: 36px; border: 1px solid var(--pl-line); border-radius: 999px; padding: .2rem .9rem; font-weight: 600; color: var(--fg); background: var(--card); cursor: pointer; transition: border-color .2s; }
-.pipeline-motion-controls button:not([aria-disabled="true"]):hover { border-color: var(--amber); }
-.pipeline-motion-controls button[aria-disabled="true"] { color: var(--fg-muted); opacity: .6; cursor: default; }
-.pipeline-motion-controls button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
-.pipeline-page .pipeline-motion-status { flex: 1; min-width: 0; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); }
-.pipeline-motion-status strong { color: var(--fg); }
-.pipeline-page .pipeline-motion-caption { margin: 0; text-align: center; font-size: .75rem; color: var(--neon); }
-.pipeline-motion-caption[data-visible="false"] { visibility: hidden; }
-@media (prefers-reduced-motion: no-preference) {
-  .pipeline-token { transition: left .45s cubic-bezier(.4, 0, .2, 1), background-color .3s, box-shadow .3s; }
-  .pipeline-motion-tick { transition: background-color .3s, border-color .3s; }
-}
-@media (max-width: 600px) { .pipeline-motion-controls button { padding: .2rem .6rem; } }

@@ -11,11 +11,11 @@ export function Metric({
   return (
     <div className="rounded-[var(--radius)] border border-(--hairline) bg-(--card) p-3">
       {label ? (
-        <div className="text-xs uppercase tracking-wide text-(--fg-subtle)">{label}</div>
+        <div className="text-xs uppercase tracking-wide text-(--fg-muted)">{label}</div>
       ) : null}
       <div className="mt-1 font-mono text-lg text-(--fg)">{value ?? "—"}</div>
       {delta ? (
-        <div className="mt-0.5 text-xs text-(--neon-dim)">{delta}</div>
+        <div className="mt-0.5 text-xs text-(--fg-muted)">{delta}</div>
       ) : null}
     </div>
   );

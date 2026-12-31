@@ -28,7 +28,7 @@ export function Hero({ name, tagline, pitch, links }: HeroProps) {
       transition={{ duration: 0.45, ease }}
     >
       <div className="flex-1 space-y-4 min-w-0">
-        <div className="text-[0.72rem] font-mono uppercase tracking-[0.16em] text-(--fg-subtle)">
+        <div className="text-[0.72rem] font-mono uppercase tracking-[0.16em] text-(--fg-muted)">
           Whiskers · Systems &amp; AI
         </div>
         <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-(--fg) leading-[1.1]">

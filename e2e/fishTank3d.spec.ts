@@ -60,7 +60,7 @@ test.describe("Fish tank 3D GLB integration", () => {
     )
 
     await page.goto("./?v=text")
-    await expect(page.getByRole("heading", { name: /Ask Portfolio|Cat/i }).first()).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible({
       timeout: 15_000,
     })
 

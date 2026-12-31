@@ -13,8 +13,12 @@ theme:
 typography:
   family: "Geist Variable (via @fontsource-variable/geist)"
 motion:
-  library: "motion (motion/react)"
-  rule: Always respect useReducedMotion.
+  source_of_truth: design/visuals.yaml   # compiled to src/styles/motion.css (--mo-*)
+  rules:
+    - Durations, eases, stagger and travel come from --mo-* tokens only.
+    - The still state is the finished picture; motion is added on top and never carries a fact alone.
+    - Reduced motion and the site's "Animate pages" switch show everything finished.
+    - Loops run only while on screen.
 ---
 
 # Design contract
@@ -28,6 +32,8 @@ fallback when the OCT MCP server is unreachable.
 - First-person, confident, playful-but-precise ("Andrew the cat" persona).
 - Lead with systems substance: Postgres-first, agent infra, MCP.
 - No filler adjectives; metrics beat superlatives.
+- Show it before you say it: a picture, one number, one line; the rest opens on request.
+- One headline and one main button per screen. No eyebrow labels, step numbers or badges that repeat the heading.
 
 ## Audience guidance
 
@@ -65,9 +71,9 @@ Default home bands (see `layout.yaml`):
 | L1 | Impact | kpiGrid |
 | L2 | Projects | domain `card` tiles (ai / devops / mobile / platform) |
 | L3 | Architecture · MCP sandbox | flowAnim + mcpSandbox |
-| L4 | Charts · cost sim | costSim + chart + comparison |
-| L5 | Proof | timeline + starStory |
-| L6 | Deep dive | composite, archDiagram, codeSnippet, prose — **`cols: 1`** (one full-width row per component; do not pack deep-dive into a multi-column band) |
+| L4 | How the bill came down | costSim |
+| L5 | The path so far | timeline |
+| L6 | Deep dive | comparison, starStory, composite, archDiagram, codeSnippet, prose — **`cols: 1`** (one full-width row per component; do not pack deep-dive into a multi-column band) |
 | L7 | Ask | quickActions / CTA |
 
 ```yaml
@@ -89,9 +95,9 @@ meta:
 - Optional per-level `cols` (1–4): peer column count for that band. Omit = auto from node count.
 - Edges only between adjacent levels in the story graph (documentation).
 - Missing `meta.dag` → LayoutRenderer falls back to simple stagger (+ span grid).
-- Scroll lighting is **viewport-aligned** (`useLayoutDag` focus line under sticky chrome), not only scroll-fraction thresholds.
-- Sticky chrome: minimap + persona + tech filter (filters `card.tech` tokens).
-- Ask route is a **split page** (chat dock + live canvas), never a home drawer.
+- On the home page the story tells hero, fish tank and (on the default page) KPI and project cards itself; `story.absorbs` in `design/visuals.yaml` lists them. Long reads (`story.folds`) wait under one disclosure.
+- A block that chat patches is always shown, folded type or not.
+- Ask opens from the corner button and patches the page behind it.
 - OCT agent compose stamps the same `meta.dag` when emitting full pages (`layout-design-builder` skill).
 
 ## New block types

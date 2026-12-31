@@ -38,6 +38,8 @@ export interface PreferencesSlice {
    * Persisted: a returning visitor should not be toured again.
    */
   tankTutorialSeen: boolean
+  /** Page animations on this device. The system's reduced-motion setting always wins. */
+  pageMotion: boolean
   setTheme: (theme: Theme) => void
   setAccent: (accent: Accent) => void
   setDensity: (density: Density) => void
@@ -47,6 +49,7 @@ export interface PreferencesSlice {
   setNotification: (key: keyof NotificationPreferences, enabled: boolean) => void
   toggleNotification: (key: keyof NotificationPreferences) => void
   setTankTutorialSeen: (seen: boolean) => void
+  setPageMotion: (on: boolean) => void
 }
 
 /** Selector: returns data-attribute props to spread on any `.ct-root` element. */
@@ -75,6 +78,7 @@ export const createPreferencesSlice: StateCreator<PreferencesSlice> = (set) => (
   circadian: "auto",
   notifications: DEFAULT_NOTIFICATIONS,
   tankTutorialSeen: false,
+  pageMotion: true,
   setTheme: (theme) => set({ theme }),
   setAccent: (accent) => set({ accent }),
   setDensity: (density) => set({ density }),
@@ -89,6 +93,7 @@ export const createPreferencesSlice: StateCreator<PreferencesSlice> = (set) => (
       notifications: { ...state.notifications, [key]: enabled },
     })),
   setTankTutorialSeen: (tankTutorialSeen) => set({ tankTutorialSeen }),
+  setPageMotion: (pageMotion) => set({ pageMotion }),
   toggleNotification: (key) =>
     set((state) => ({
       notifications: { ...state.notifications, [key]: !state.notifications[key] },

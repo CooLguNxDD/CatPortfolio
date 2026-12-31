@@ -66,7 +66,9 @@ export function sanitizePersistedPreferences(persistedState: unknown): Partial<P
 
   const tankTutorialSeen = raw.tankTutorialSeen === true
 
-  return { theme, accent, density, circadian, notifications, tankTutorialSeen }
+  const pageMotion = raw.pageMotion !== false
+
+  return { theme, accent, density, circadian, notifications, tankTutorialSeen, pageMotion }
 }
 
 /**
@@ -99,6 +101,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
         circadian: state.circadian,
         notifications: state.notifications,
         tankTutorialSeen: state.tankTutorialSeen,
+        pageMotion: state.pageMotion,
       }),
     },
   ),
@@ -147,7 +150,6 @@ export type { LayoutSlice, LayoutSessionView } from "./layoutSlice"
 export type {
   FishTankSlice,
   FishTankScene,
-  FishTankChrome,
   TankState,
 } from "./fishTankSlice"
 export { useChatStore, type ChatSlice } from "./chatSlice"

@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { useChatStore } from "@/store/chatSlice";
 import { useFishTankStore, useLayoutStore } from "@/store";
 import { applyBlockPatch, applyLayoutToCache } from "@/store/applyLayout";
+import { VISUALS } from "@/visuals/resolve";
 import { fishBus } from "@/fish/fishBus";
 import { sceneFromLayout } from "@/fish/sceneFromLayout";
 import type { Layout } from "@/content/schema";
@@ -571,14 +572,12 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
     }
   };
 
-  const docked = Boolean(onClose);
-
 
   /** Offline escape hatch: the work stays reachable without the agent. */
   const browseProjects = () => {
+    onClose?.();
     if (view === "tank") {
       fishBus.emit("view:chrome", "flat");
-      onClose?.();
       return;
     }
     document
@@ -606,13 +605,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
 
   return (
     <section
-      className={cn(
-        "chat-panel w-full flex flex-col min-h-0 relative overflow-hidden",
-        docked
-          ? "h-full"
-          : "rounded-2xl border border-(--hairline) bg-(--card) shadow-lg lg:max-h-[calc(100svh-5rem)]",
-      )}
-      data-variant={docked ? "dock" : "card"}
+      className="chat-panel w-full h-full flex flex-col min-h-0 relative overflow-hidden"
     >
       <header className="flex items-start gap-3 px-4 pt-4 pb-3 border-b border-(--hairline)">
         <span
@@ -625,7 +618,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
           <h2 className="text-base font-semibold text-(--fg) leading-tight tracking-tight">
             Ask Portfolio
           </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-(--fg-muted)">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-(--fg-muted)">
             <span className="inline-flex items-center gap-1.5" data-testid="chat-status" role="status">
               <span
                 aria-hidden="true"
@@ -640,9 +633,6 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
               />
               {isOnline ? "Ask ready" : isConnecting ? "Connecting…" : "Ask unavailable"}
             </span>
-            {docked ? (
-              <span className="text-(--fg-subtle)">· live-patches the tank</span>
-            ) : null}
             {cliMeta && (
               <span
                 className="rounded-md px-1.5 py-px font-mono text-[10px] border bg-(--neon)/10 text-(--neon) border-(--neon)/30 whitespace-nowrap"
@@ -702,10 +692,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
 
       <div
         ref={logContainerRef}
-        className={cn(
-          "chat-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-4 select-text",
-          !docked && "max-h-[min(60vh,520px)] lg:max-h-none",
-        )}
+        className="chat-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-4 select-text"
         role="log"
         aria-live="polite"
         aria-atomic="false"
@@ -717,7 +704,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
             ) : (
               <p className="text-sm leading-relaxed text-(--fg-muted)">
                 {isOnline
-                  ? "Ask about experience, projects or a job fit. The page re-renders live while the agent answers."
+                  ? "Ask about the work or a job fit. The page changes while the agent answers."
                   : "Connecting to the agent…"}
               </p>
             )}
@@ -725,7 +712,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
               <div className="flex flex-col gap-4">
                 {SUGGESTION_GROUPS.map((group) => (
                   <div key={group.label} className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-(--fg-subtle)">
+                    <div className="flex items-center gap-1.5 text-sm text-(--fg-muted)">
                       <group.icon className="h-3 w-3" aria-hidden="true" />
                       {group.label}
                     </div>
@@ -839,10 +826,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
           </button>
         </div>
         {isOnline ? (
-          <p className="mt-2 text-[11px] leading-snug text-(--fg-subtle)">
-            Questions are logged (length-capped) in <code className="font-mono">portfolio_ask_turns</code>;
-            page changes vanish on reload.
-          </p>
+          <p className="mt-2 text-[13px] leading-snug text-(--fg-muted)">{VISUALS.ask.footnote}</p>
         ) : null}
       </footer>
     </section>

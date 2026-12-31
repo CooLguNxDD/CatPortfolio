@@ -65,9 +65,9 @@ test.describe("Landscape gate (portrait phone)", () => {
     await expect(page.locator(TANK)).toBeVisible()
   })
 
-  test("use text view switches to ?v=text", async ({ page }) => {
+  test("see the story switches to ?v=text", async ({ page }) => {
     await page.goto("./")
-    await page.getByRole("button", { name: "Use text view instead" }).click()
+    await page.getByRole("button", { name: "See the story instead" }).click()
     await expect(page).toHaveURL(/[?&]v=text/)
     await expect(page.getByTestId("landscape-gate")).toHaveCount(0)
     await expect(page.locator("[data-fishtank-flat]")).toBeVisible()

@@ -51,6 +51,8 @@ function App() {
   // data-accent on shell (not <html>) so it beats ThemeProvider inline --amber.
   const accentAttr =
     accent !== "amber" ? ({ "data-accent": accent } as const) : {}
+  const pageMotion = usePreferencesStore((s) => s.pageMotion)
+  const setPageMotion = usePreferencesStore((s) => s.setPageMotion)
   const shortId = useLayoutStore((s) => s.shortId)
   const isDemoSession = useLayoutStore((s) => s.isDemoSession)
   const themeOverride = useLayoutStore((s) => s.themeOverride)
@@ -134,6 +136,7 @@ function App() {
   return (
     <div
       className="app-root min-h-screen flex flex-col bg-(--bg) text-(--fg)"
+      data-motion={pageMotion ? "on" : "off"}
       {...accentAttr}
     >
       <header className="sticky top-0 z-30 backdrop-blur-md border-b border-(--hairline) bg-(--bg)/80">
@@ -201,7 +204,7 @@ function App() {
                   className="appearance-panel z-[90] w-72 rounded-2xl border border-(--hairline) bg-(--bg-elevated) p-4 text-(--fg) shadow-xl"
                   {...accentAttr}
                 >
-                  <p className="mb-2 text-[11px] font-mono uppercase tracking-wider text-(--fg-muted)">
+                  <p className="mb-2 text-sm font-medium text-(--fg-muted)">
                     Mode
                   </p>
                   <div
@@ -227,7 +230,7 @@ function App() {
                     ))}
                   </div>
 
-                  <p className="mb-2 mt-4 text-[11px] font-mono uppercase tracking-wider text-(--fg-muted)">
+                  <p className="mb-2 mt-4 text-sm font-medium text-(--fg-muted)">
                     Accent
                   </p>
                   <div className="flex items-center gap-2" role="group" aria-label="Accent color">
@@ -253,7 +256,7 @@ function App() {
 
                   <label
                     htmlFor="theme-select"
-                    className="mb-2 mt-4 block text-[11px] font-mono uppercase tracking-wider text-(--fg-muted)"
+                    className="mb-2 mt-4 block text-sm font-medium text-(--fg-muted)"
                   >
                     Theme
                   </label>
@@ -278,6 +281,17 @@ function App() {
                       ▾
                     </span>
                   </span>
+
+                  <label className="mt-4 flex min-h-9 cursor-pointer items-center justify-between text-sm">
+                    Animate pages
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={pageMotion}
+                      onChange={(e) => setPageMotion(e.target.checked)}
+                      className="h-5 w-5 accent-(--amber)"
+                    />
+                  </label>
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
@@ -288,13 +302,6 @@ function App() {
       <main className="flex-1">
         <Outlet />
       </main>
-
-      {liveSearch?.v === "text" && (
-        <footer className="py-6 text-center text-xs font-mono text-(--fg-muted) border-t border-(--hairline) max-w-6xl mx-auto w-full px-4">
-          schema-driven blocks · matrix levels · GenUI layout.json ·{" "}
-          {new Date().getFullYear()}
-        </footer>
-      )}
     </div>
   )
 }

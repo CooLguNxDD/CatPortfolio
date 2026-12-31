@@ -43,7 +43,7 @@
         },
         {
           "level": 4,
-          "label": "Personal OSS · Whiskers Agent",
+          "label": "Whiskers Agent, my open-source agent platform",
           "at": 0.48,
           "nodes": [
             "fa1",
@@ -52,21 +52,18 @@
         },
         {
           "level": 5,
-          "label": "Charts · AWS cost (WelTel)",
+          "label": "What moves a cloud bill",
           "at": 0.6,
           "nodes": [
-            "cost-sim",
-            "chart-master",
-            "comp-master"
+            "cost-sim"
           ]
         },
         {
           "level": 6,
-          "label": "Proof",
+          "label": "The path so far",
           "at": 0.72,
           "nodes": [
-            "timeline-master",
-            "st1"
+            "timeline-master"
           ]
         },
         {
@@ -74,6 +71,8 @@
           "label": "Deep dive",
           "at": 0.84,
           "nodes": [
+            "comp-master",
+            "st1",
             "composite-master",
             "a1",
             "c1",
@@ -172,7 +171,7 @@
       "type": "flowAnim",
       "id": "fa1",
       "props": {
-        "title": "Whiskers Agent (personal OSS) — tool routing & multi-provider agents",
+        "title": "How a request travels",
         "nodes": [
           {
             "id": "client",
@@ -503,36 +502,6 @@
       "props": {}
     },
     {
-      "type": "chart",
-      "id": "chart-master",
-      "props": {
-        "kind": "bar",
-        "title": "WelTel AWS monthly cost (job DevOps) — sample $10k → $7k (−30%)",
-        "series": [
-          {
-            "name": "Pre-Optimization",
-            "points": [
-              {
-                "x": "Legacy cloud setup",
-                "y": 10000
-              }
-            ]
-          },
-          {
-            "name": "Post-Optimization",
-            "points": [
-              {
-                "x": "Self-hosted EKS stack",
-                "y": 7000
-              }
-            ]
-          }
-        ],
-        "caption": "Sample baseline $10k/mo (not the live bill) — self-hosted runners + Terraform VPC at WelTel (employer work)",
-        "unit": "USD / month (sample)"
-      }
-    },
-    {
       "type": "comparison",
       "id": "comp-master",
       "props": {
@@ -581,7 +550,6 @@
       "type": "timeline",
       "id": "timeline-master",
       "props": {
-        "title": "Recent arc — WelTel job + personal OSS",
         "items": [
           {
             "date": "2026-07",

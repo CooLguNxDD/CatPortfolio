@@ -30,22 +30,22 @@ meta:
         at: 0.38
         nodes: [fish-tank-1]
       - level: 4
-        label: Personal OSS · Whiskers Agent
+        label: Whiskers Agent, my open-source agent platform
         at: 0.48
         nodes: [fa1, mcp-sandbox]
       - level: 5
-        label: Charts · AWS cost (WelTel)
+        label: What moves a cloud bill
         at: 0.6
-        nodes: [cost-sim, chart-master, comp-master]
+        nodes: [cost-sim]
       - level: 6
-        label: Proof
+        label: The path so far
         at: 0.72
-        nodes: [timeline-master, st1]
+        nodes: [timeline-master]
       - level: 7
         label: Deep dive
         at: 0.84
         cols: 1
-        nodes: [composite-master, a1, c1, pr1]
+        nodes: [comp-master, st1, composite-master, a1, c1, pr1]
       - level: 8
         label: Ask
         at: 0.95
@@ -92,7 +92,7 @@ blocks:
   - type: flowAnim
     id: fa1
     props:
-      title: Whiskers Agent (personal OSS) — tool routing & multi-provider agents
+      title: How a request travels
       animate: true
       nodes:
         - id: client
@@ -321,19 +321,6 @@ blocks:
     id: cost-sim
     props: {}
 
-  - type: chart
-    id: chart-master
-    props:
-      kind: bar
-      title: WelTel AWS monthly cost (job DevOps) — sample $10k → $7k (−30%)
-      caption: Sample baseline $10k/mo (not the live bill) — self-hosted runners + Terraform VPC at WelTel (employer work)
-      unit: USD / month (sample)
-      series:
-        - name: Pre-Optimization
-          points: [{ x: "Legacy cloud setup", y: 10000 }]
-        - name: Post-Optimization
-          points: [{ x: "Self-hosted EKS stack", y: 7000 }]
-
   - type: comparison
     id: comp-master
     props:
@@ -362,7 +349,6 @@ blocks:
   - type: timeline
     id: timeline-master
     props:
-      title: Recent arc — WelTel job + personal OSS
       items:
         - date: "2026-07"
           title: WelTel Clinician AI + MCP (job)

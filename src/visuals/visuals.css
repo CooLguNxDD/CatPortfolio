@@ -1,0 +1,98 @@
+/* Project scenes. Default state is the finished drawing; [data-play] adds motion.
+   Durations and eases are the tokens of styles/motion.css, colours are theme tokens. */
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--fg);
+  font-family: inherit;
+  --scene-surface: color-mix(in oklab, var(--scene-accent) 9%, var(--card));
+}
+.sc-solid { fill: var(--scene-accent); }
+.sc-soft { fill: color-mix(in oklab, var(--scene-accent) 38%, var(--card)); }
+.sc-box { fill: var(--scene-surface); stroke: color-mix(in oklab, var(--scene-accent) 45%, var(--card)); stroke-width: 2; }
+.sc-box--on { stroke: var(--scene-accent); }
+.sc-ghost { fill: none; stroke: color-mix(in oklab, var(--fg-muted) 60%, transparent); stroke-width: 2; stroke-dasharray: 5 6; }
+.sc-track { fill: color-mix(in oklab, var(--fg) 12%, transparent); }
+.sc-dot { fill: color-mix(in oklab, var(--scene-accent) 42%, var(--card)); }
+.sc-dot--call, .sc-led { fill: var(--scene-accent); }
+.sc-hole { fill: var(--bg-sunken); }
+.sc-hole-line { fill: none; stroke: var(--bg-sunken); stroke-width: 2.4; stroke-linecap: round; }
+.sc-line { fill: none; stroke: color-mix(in oklab, var(--scene-accent) 40%, var(--card)); stroke-width: 2; stroke-linecap: round; }
+.sc-curve { fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sc-strike { fill: none; stroke: var(--fg); stroke-width: 2; }
+.sc-packet { fill: none; stroke: var(--scene-accent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0.1 200; stroke-dashoffset: 1; opacity: 0; }
+.sc-packet--wide { stroke-width: 20; }
+.sc-scan { fill: var(--fg); opacity: 0; }
+.sc-word { fill: var(--fg); font-size: 15.5px; font-weight: 600; letter-spacing: 0; }
+.sc-word--on { fill: var(--bg-sunken); }
+.sc-word--big { font-size: 20px; font-weight: 700; }
+.sc-word--halo { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.sc-note { fill: var(--fg-muted); font-size: 16px; font-weight: 500; letter-spacing: 0; }
+.sc-tiny { fill: var(--fg-muted); font-size: 12.5px; letter-spacing: 0; }
+
+/* The drawing shrinks with a phone screen; its small words must not. */
+@media (max-width: 40rem) { .sc-tiny { font-size: 17px; } .sc-word { font-size: 17.5px; } .sc-note { font-size: 19px; } }
+
+.fish-body, .fish-tail { fill: var(--scene-accent); }
+.fish-detail { fill: color-mix(in oklab, var(--scene-accent) 55%, var(--bg-sunken)); }
+.fish-eye { fill: var(--bg-sunken); }
+.fish-tail { transform-box: fill-box; transform-origin: left center; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .scene [class*="sc-"] { transform-box: fill-box; transform-origin: center; }
+
+  /* Before the entrance. */
+  .scene[data-play="armed"] :is(.sc-pop, .sc-rise, .sc-lift) { opacity: 0; }
+  .scene[data-play="armed"] .sc-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+  /* Entrance, once. */
+  .scene:is([data-play="live"], [data-play="resting"]) {
+    & .sc-pop { animation: sc-pop var(--mo-enter) var(--mo-ease-out) calc(var(--i, 0) * var(--mo-stagger)) backwards; }
+    & .sc-rise { animation: sc-rise var(--mo-enter) var(--mo-ease-out) calc(var(--i, 0) * var(--mo-stagger)) backwards; }
+    & .sc-lift { animation: sc-lift var(--mo-hero) var(--mo-ease-out) calc(var(--mo-enter) + var(--i, 0) * var(--mo-stagger)) backwards; }
+    & .sc-draw { stroke-dasharray: 1; animation: sc-draw var(--mo-hero) var(--mo-ease-out) calc(var(--i, 0) * var(--mo-stagger)) backwards; }
+
+    /* Loops, only while on screen. */
+    & .sc-packet { animation: sc-flow var(--mo-flow) linear calc(var(--mo-hero) + var(--i, 0) * var(--mo-stagger) * 2) infinite; }
+    & .sc-typing { animation: sc-typing calc(var(--mo-flow) / 2) var(--mo-ease-in-out) calc(var(--i, 0) * var(--mo-stagger)) infinite; }
+    & .sc-led { animation: sc-typing var(--mo-flow) var(--mo-ease-in-out) calc(var(--i, 0) * var(--mo-stagger)) infinite; }
+    & .sc-job { transform-origin: left center; animation: sc-job var(--mo-flow) var(--mo-ease-in-out) calc(var(--i, 0) * var(--mo-stagger)) infinite; }
+    & .sc-blink { animation: sc-blink var(--mo-drift) linear infinite; }
+    & .sc-barrier { transform-origin: center top; animation: sc-barrier calc(var(--mo-flow) * 2) var(--mo-ease-in-out) infinite; }
+    & .sc-mode { animation: sc-mode calc(var(--mo-drift) * 1.5) var(--mo-ease-in-out) infinite; }
+    & .sc-scan { animation: sc-scan var(--mo-drift) linear var(--mo-hero) infinite; }
+    & .sc-sway { animation: sc-sway var(--mo-drift) var(--mo-ease-in-out) infinite alternate; }
+  }
+  .scene[data-play="resting"] * { animation-play-state: paused !important; }
+}
+
+@keyframes sc-pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes sc-rise { from { opacity: 0; transform: translateY(var(--mo-travel)); } }
+@keyframes sc-lift { from { opacity: 1; fill: var(--scene-accent); transform: translateY(0); } 40% { fill: var(--scene-accent); transform: translate(var(--mo-travel), -6px) rotate(3deg); } }
+@keyframes sc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sc-flow { 0% { stroke-dashoffset: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes sc-typing { 0%, 60%, 100% { opacity: 0.35; } 30% { opacity: 1; } }
+@keyframes sc-job { 0% { transform: scaleX(0.08); } 80%, 100% { transform: scaleX(1); } }
+@keyframes sc-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
+@keyframes sc-barrier { 0%, 40% { transform: scaleY(1); } 55%, 90% { transform: scaleY(0.12); } 100% { transform: scaleY(1); } }
+@keyframes sc-mode { 0%, 28% { transform: translateX(0); } 36%, 62% { transform: translateX(84px); } 70%, 92% { transform: translateX(168px); } 100% { transform: translateX(0); } }
+@keyframes sc-scan { 0% { transform: translateX(0); opacity: 0; } 8%, 92% { opacity: 0.55; } 100% { transform: translateX(420px); opacity: 0; } }
+@keyframes sc-sway { from { transform: translateX(-10px) rotate(-1.5deg); } to { transform: translateX(10px) rotate(1.5deg); } }
+
+/* Tour pictures. */
+.tour { --scene-accent: var(--amber); border-radius: 1rem; background: color-mix(in oklab, var(--cyan) 10%, var(--card)); }
+.tour-water { fill: color-mix(in oklab, var(--cyan) 26%, var(--card)); }
+.tour-ring { fill: none; stroke: var(--fg); stroke-width: 2.5; }
+.tour-pointer { fill: var(--fg); }
+.tour-icon { stroke-width: 2.4; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .tour[data-play="live"] {
+    & .tour-dive { animation: tour-dive var(--mo-flow) var(--mo-ease-in-out) infinite; }
+    & .tour-ring { transform-box: fill-box; transform-origin: center; animation: tour-ring var(--mo-flow) var(--mo-ease-out) infinite; }
+    & .tour-pointer { animation: tour-pointer var(--mo-flow) var(--mo-ease-in-out) infinite; }
+  }
+}
+@keyframes tour-dive { 0% { transform: translateY(0); } 55%, 80% { transform: translateY(82px); } 100% { transform: translateY(0); } }
+@keyframes tour-ring { 0%, 35% { transform: scale(0.2); opacity: 0; } 45% { opacity: 1; } 85%, 100% { transform: scale(1.3); opacity: 0; } }
+@keyframes tour-pointer { 0% { transform: translate(46px, 30px); } 35%, 75% { transform: translate(0, 0); } 100% { transform: translate(46px, 30px); } }

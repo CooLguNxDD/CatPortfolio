@@ -1,32 +1,35 @@
 /**
  * Home — live/baked layout, or `?j=<short_id>` demo.
- * Default view is the fish tank when capable; `?v=text` is the matrix + chat
- * column. Tank chrome opens the same ChatPanel as a dock.
+ * Default view is the fish tank when capable; `?v=text` is the story view
+ * (components/story). Both open the same ChatPanel as a dock.
  */
 
-import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+import { useCallback, useEffect, useMemo } from "react"
+import { useNavigate, useSearch } from "@tanstack/react-router"
 import { LayoutRenderer } from "@/render/LayoutRenderer"
+import { unfoldAround } from "@/render/dagLevels"
 import { usePageLayout } from "@/hooks/usePageLayout"
 import { sceneFromLayout } from "@/fish/sceneFromLayout"
 import { FishTankStage } from "@/components/FishTankStage"
 import { FishTankErrorBoundary } from "@/components/FishTankErrorBoundary"
-import { FishFlatGrid } from "@/components/fish/FishFlatGrid"
+import { StoryView } from "@/components/story/StoryView"
+import { ViewSwitch } from "@/components/ViewSwitch"
 import { LandscapeGate } from "@/components/fish/LandscapeGate"
 import { usePhonePortrait } from "@/hooks/usePhonePortrait"
-import { ChatPanel } from "@/components/chat/ChatPanel"
-import { AgentStatusPill } from "@/components/AgentStatusPill"
 import { fishBus } from "@/fish/fishBus"
-import { useFishTankStore } from "@/store"
+import { useFishTankStore, useLayoutStore } from "@/store"
 import {
   prefersReducedMotion,
   probeWebGL2,
   resolveViewMode,
   shouldGateOrientation,
 } from "@/routes/viewMode"
-import { cn } from "@/lib/utils"
+import { VISUALS } from "@/visuals/resolve"
 import type { LayoutLoadResult } from "@/content/loadLayout"
 import type { DemoSearch } from "@/router"
+
+/** Block types the story tells itself, and where on the page it does. */
+const TOLD_AT: Record<string, string> = { hero: "#story-top", fishTank: "#projects-title" }
 
 export { resolveViewMode } from "@/routes/viewMode"
 
@@ -51,19 +54,12 @@ function sourceLabel(data: LayoutLoadResult): string {
   }
 }
 
-/** `/` route component: resolves the active layout (live/baked/`?j=` demo) and renders it as the fish tank or the text matrix per `?v=`. See file header. */
+/** `/` route component: resolves the active layout (live/baked/`?j=` demo) and renders it as the fish tank or the story per `?v=`. See file header. */
 export function HomePage() {
   const navigate = useNavigate({ from: "/" })
   const search = useSearch({ from: "/" })
   const { j, v, f, scrollTo } = search
-  const { data, layout, isLoading, shortId, isDemoSession } = usePageLayout(j)
-  const [askOpen, setAskOpen] = useState(false)
-
-  const isLive = data.source !== "snapshot"
-  const isDemo =
-    data.source === "bake" ||
-    data.layout?.meta?.mode === "showcase" ||
-    (!!data.shortId && isDemoSession)
+  const { data, layout, isLoading, settled } = usePageLayout(j)
 
   const scene = useMemo(() => sceneFromLayout(layout), [layout])
   const caps = useMemo(
@@ -82,9 +78,9 @@ export function HomePage() {
   const fallbackNotice: { text: string; offerTank: boolean } | null =
     mode === "text" && v !== "text"
       ? !caps.webgl2
-        ? { text: "3D isn't available in this browser, so you're seeing the text portfolio.", offerTank: false }
+        ? { text: "3D isn't available in this browser, so you're seeing the story view.", offerTank: false }
         : caps.reducedMotion
-          ? { text: "Showing the text portfolio to respect your reduced-motion setting.", offerTank: true }
+          ? { text: "Showing the story view to respect your reduced-motion setting.", offerTank: true }
           : null
       : null
 
@@ -119,6 +115,7 @@ export function HomePage() {
         to: "/",
         search: (prev) => ({ ...(prev || {}), f: slug }),
         replace: true,
+        resetScroll: false,
       })
     }
     function release() {
@@ -130,6 +127,7 @@ export function HomePage() {
           return next
         },
         replace: true,
+        resetScroll: false,
       })
     }
     fishBus.on("fish:pick", pick)
@@ -140,35 +138,17 @@ export function HomePage() {
     }
   }, [navigate])
 
-  useEffect(() => {
-    const onAskOpen = () => setAskOpen(true)
-    const onAskClose = () => setAskOpen(false)
-    fishBus.on("ask:open", onAskOpen)
-    fishBus.on("ask:close", onAskClose)
-    return () => {
-      fishBus.off("ask:open", onAskOpen)
-      fishBus.off("ask:close", onAskClose)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!askOpen) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setAskOpen(false)
-      }
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [askOpen])
-
   // Chat view-actions encode the block id in `?scrollTo=`; wait until the
-  // matrix has actually mounted `[data-block-id]` before scrolling, then
-  // drop the param so this doesn't re-fire.
+  // page has settled and mounted `[data-block-id]` before scrolling, then
+  // drop the param so this doesn't re-fire. A block the story skips or folds
+  // is asked for here, so it shows from now on.
   useEffect(() => {
-    if (!scrollTo || mode !== "text") return
-    const inLayout = Boolean(layout?.blocks?.some((b) => b.id === scrollTo))
-    if (!inLayout) return
+    if (!scrollTo || mode !== "text" || !settled) return
+    const block = layout?.blocks?.find((b) => b.id === scrollTo)
+    if (!block) return
+    const told = Object.hasOwn(TOLD_AT, block.type)
+    const target = told ? TOLD_AT[block.type] : `[data-block-id="${CSS.escape(scrollTo)}"]`
+    if (!told) useLayoutStore.getState().showBlocks([scrollTo])
 
     let cancelled = false
     let raf = 0
@@ -190,8 +170,9 @@ export function HomePage() {
 
     const tryScroll = () => {
       if (cancelled) return
-      const el = document.querySelector(`[data-block-id="${CSS.escape(scrollTo)}"]`)
+      const el = document.querySelector(target)
       if (el) {
+        unfoldAround(el)
         el.scrollIntoView({ behavior: "smooth", block: "center" })
         clearScrollTo()
         return
@@ -209,45 +190,28 @@ export function HomePage() {
       cancelled = true
       cancelAnimationFrame(raf)
     }
-  }, [scrollTo, mode, navigate, layout])
+  }, [scrollTo, mode, navigate, layout, settled])
 
-  const setView = (next: "tank" | "text") =>
-    void navigate({
-      to: "/",
-      search: (prev) => ({ ...(prev || {}), v: next }),
-      replace: true,
-    })
-
-  const hasDag = Boolean(layout?.meta?.dag?.levels?.length)
-  const usesSpanGrid =
-    !hasDag &&
-    Boolean(
-      layout?.blocks?.some(
-        (b) => b.layout && (b.layout.span != null || b.layout.order != null),
-      ),
-    )
-
-  const matrix = (
-    <div
-      className={cn(
-        "w-full min-w-0",
-        hasDag && "layout-shell layout-shell--matrix pt-4 md:pt-6",
-        usesSpanGrid &&
-          "layout-shell layout-shell--grid mx-auto max-w-[1180px] px-4 py-6 md:py-8",
-        !hasDag &&
-          !usesSpanGrid &&
-          "layout-shell layout-shell--stack mx-auto max-w-[1180px] px-4 py-6 md:py-8 space-y-6",
-      )}
-      data-layout-mode={hasDag ? "matrix" : usesSpanGrid ? "grid" : "stack"}
-    >
-      {isLoading ? (
-        <p className="text-sm font-mono text-(--fg-muted) animate-pulse">
-          loading demo layout…
-        </p>
-      ) : null}
-      <LayoutRenderer layout={layout} themeMode="ask" />
-    </div>
+  const setView = useCallback(
+    (next: "tank" | "text") =>
+      void navigate({
+        to: "/",
+        search: (prev) => ({ ...(prev || {}), v: next }),
+        replace: true,
+      }),
+    [navigate],
   )
+
+  // "Browse projects" inside the tank opens the same projects as a story.
+  useEffect(() => {
+    const onChrome = (chrome: "3d" | "flat") => setView(chrome === "flat" ? "text" : "tank")
+    fishBus.on("view:chrome", onChrome)
+    return () => fishBus.off("view:chrome", onChrome)
+  }, [setView])
+
+  const loading = isLoading ? (
+    <p className="animate-pulse p-6 text-sm text-(--fg-muted)">Loading this version…</p>
+  ) : null
 
   if (mode === "tank" && gateTank) {
     return (
@@ -260,152 +224,45 @@ export function HomePage() {
 
   if (mode === "tank") {
     return (
-      <FishTankErrorBoundary fallback={matrix}>
-        {isLoading ? (
-          <p className="p-6 text-sm font-mono text-(--fg-muted) animate-pulse">
-            loading demo layout…
-          </p>
-        ) : null}
+      <FishTankErrorBoundary
+        fallback={<div className="mx-auto max-w-[1180px] px-4 py-6"><LayoutRenderer layout={layout} themeMode="ask" /></div>}
+      >
+        {loading}
         <FishTankStage layout={layout} demoSearch={demoSearch} />
       </FishTankErrorBoundary>
     )
   }
 
+  const source = [sourceLabel(data), data.audience ? `for ${data.audience}` : null].filter(Boolean).join(", ")
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 md:py-8 space-y-6">
-      {fallbackNotice ? (
-        <p
-          role="status"
-          data-testid="tank-fallback-notice"
-          className="rounded-[var(--radius-lg)] border border-(--hairline) bg-(--card)/60 px-4 py-3 text-sm text-(--fg-muted)"
-        >
-          {fallbackNotice.text}
-          {fallbackNotice.offerTank ? (
-            <>
-              {" "}
-              <button
-                type="button"
-                className="font-medium text-(--amber) underline underline-offset-4"
-                onClick={() => setView("tank")}
-              >
-                Open the 3D tank anyway
-              </button>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-      {/* Top bar: status pills + pipeline link, then 3D / Flat / Text view pills */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div
-            className="rounded-full border border-(--hairline) px-3 py-1 text-xs font-mono inline-flex items-center gap-2 w-fit"
-            title={
-              data.source === "snapshot"
-                ? "Using cached layout snapshot (live layout unreachable)"
-                : undefined
-            }
-          >
-            <span
-              className={cn(
-                "h-2 w-2 rounded-full",
-                data.source === "fragments"
-                  ? "bg-(--neon)"
-                  : isDemo || data.source === "bake"
-                    ? "bg-(--amber)"
-                    : isLive
-                      ? "bg-(--neon)"
-                      : "bg-(--amber)",
-              )}
-            />
-            <span>{sourceLabel(data)}</span>
-          </div>
-          {data.audience ? (
-            <div className="rounded-full border border-(--hairline) px-3 py-1 text-xs font-mono text-(--fg-muted)">
-              audience · {data.audience}
-            </div>
-          ) : null}
-          {shortId ? (
-            <div className="rounded-full border border-(--amber)/30 px-3 py-1 text-xs font-mono text-(--amber)">
-              j={shortId}
-            </div>
-          ) : null}
-          <AgentStatusPill />
-          <Link
-            to="/pipeline"
-            search={demoSearch}
-            data-testid="pipeline-text-link"
-            className="text-pipeline-pill rounded-full border border-(--amber)/40 bg-(--amber)/10 px-3 py-1 text-xs font-medium text-(--amber) no-underline hover:bg-(--amber)/20 transition-colors"
-          >
-            How this portfolio tailors itself →
-          </Link>
-          <span className="text-[11px] font-mono text-(--fg-subtle) hidden xl:inline">
-            live layout engine · chat patches the blocks it needs
-          </span>
-        </div>
-
-        {fallbackNotice ? null : (
-        <div
-          className="ft-view-pills shrink-0"
-          role="group"
-          aria-label="Tank view"
-        >
-          <button
-            type="button"
-            className="ft-chip-btn"
-            onClick={() => {
-              useFishTankStore.getState().setChrome("3d")
-              setView("tank")
-            }}
-          >
-            3D
-          </button>
-          <button
-            type="button"
-            className="ft-chip-btn"
-            onClick={() => {
-              useFishTankStore.getState().setChrome("flat")
-              setView("tank")
-            }}
-          >
-            Flat
-          </button>
-          <button
-            type="button"
-            className="ft-chip-btn is-on"
-            aria-pressed="true"
-          >
-            Text
-          </button>
-        </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] lg:items-start">
-        {scene.fish.length > 0 ? (
-          <div className="order-1 min-w-0 lg:col-start-2">
-            <FishFlatGrid
-              className="ft-flat--text"
-              fish={scene.fish}
-              highlightSlugs={
-                layout.meta?.highlightSlugs ?? scene.highlightSlugs
-              }
-              curationLabel={
-                layout.meta?.tailored || j ? scene.curationLabel : undefined
-              }
-              onSelect={(slug) => fishBus.emit("fish:pick", { slug })}
-            />
-          </div>
-        ) : null}
-        <aside
-          data-ask-panel
-          className="order-2 min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-16"
-        >
-          <ChatPanel layout={layout} view="text" />
-        </aside>
-        <div className="order-3 min-w-0 space-y-6 lg:col-start-2" data-print-root>
-          {matrix}
-        </div>
-      </div>
-    </div>
+    <>
+      {loading}
+      <StoryView
+        layout={layout}
+        scene={scene}
+        focus={f ?? null}
+        settled={settled}
+        tailored={Boolean(layout.meta?.tailored || j)}
+        demoSearch={demoSearch}
+        source={source}
+        action={
+          fallbackNotice ? (
+            <p role="status" data-testid="tank-fallback-notice" className="story-notice">
+              {fallbackNotice.text}
+              {fallbackNotice.offerTank ? (
+                <>
+                  {" "}
+                  <button type="button" onClick={() => setView("tank")}>Open the 3D tank anyway</button>
+                </>
+              ) : null}
+            </p>
+          ) : (
+            <button type="button" className="story-cta" onClick={() => setView("tank")}>{VISUALS.story.tankCta}</button>
+          )
+        }
+      />
+      {fallbackNotice ? null : <ViewSwitch current="text" onChange={setView} />}
+    </>
   )
 }
