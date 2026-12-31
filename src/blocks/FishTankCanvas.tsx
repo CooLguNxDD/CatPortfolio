@@ -59,7 +59,6 @@ import {
   tokenToHex,
   SPECIES_FALLBACK_HEX,
   SPECIES_TOKEN,
-  speciesTicker,
   resolveTankQuality,
   type CircadianMode,
   type TankThemePalette,
@@ -83,7 +82,8 @@ import { createCatAnimationState, stepCatAnimation } from "@/object3D/Cat/mesh/c
 import { DEFAULT_TANK_ENVIRONMENT } from "@/fish/env/environments"
 import { assetFactory } from "@/fish/gen/client"
 import { heroSpecies } from "@/fish/heroSpecies"
-import { pickLabels, type LabelBox } from "@/fish/labelLayout"
+import { FishTags } from "@/components/fish/FishTags"
+import { liftTag, pickLevels, tagRect, type Rect, type TagBox, type TagLevel } from "@/fish/labelLayout"
 import { createRenderScale, isSoftwareGl } from "@/fish/renderScale"
 import { Hero } from "@/fish/scene/hero"
 import { TankCat } from "@/fish/scene/tankCat"
@@ -148,6 +148,28 @@ function domainColor(species: string): THREE.Color {
   const key = SPECIES_TOKEN[sp] || "accent-platform"
   const hex = tokenToHex(key, Number.parseInt(fallback.slice(1), 16))
   return new THREE.Color(hex)
+}
+
+/** A project tag, measured once its words are on the page. */
+interface FishTag {
+  el: HTMLElement
+  sizes: TagBox["sizes"]
+  level: TagLevel
+  /** Where it was drawn last, for pointing and clicking. */
+  rect: Rect | null
+}
+
+function measureTag(el: HTMLElement): TagBox["sizes"] {
+  const [animal, line] = LABEL_CONFIG.animalSize
+  const words = el.querySelector<HTMLElement>(".ft-tag-words")
+  const name = el.querySelector<HTMLElement>(".ft-tag-name")
+  const open = (w = 0) => animal + w + LABEL_CONFIG.paddingRightPx
+  const sizes = [[animal, line], [open(name?.offsetWidth), line], [open(words?.offsetWidth), Math.max(line, words?.offsetHeight ?? 0)]] as const
+  sizes.forEach(([w, h], i) => {
+    el.style.setProperty(`--w${i + 1}`, `${w}px`)
+    el.style.setProperty(`--h${i + 1}`, `${h}px`)
+  })
+  return sizes
 }
 
 /** 0 while the tank is seen from the room, 1 once the camera has dived below its surface. */
@@ -436,25 +458,19 @@ export default function FishTankCanvas({
       sw.mesh.visible = true
     }
 
-    // Build fish meshes & DOM badge labels
+    // Build fish meshes and find their tags (drawn by FishTags below)
     const fishObjs: Array<{
       mesh: THREE.Group
       data: FishSpecimenInput
       hero: Hero
-      label: HTMLDivElement
-      /** Measured once shown; the text never changes. */
-      labelWidth: number
+      tag: FishTag | null
     }> = []
-
-    const labelLayer = document.createElement("div")
-    labelLayer.className = "ft-labels-layer pointer-events-none absolute inset-0 overflow-hidden"
-    host.appendChild(labelLayer)
+    const tagEls = new Map([...host.querySelectorAll<HTMLElement>(".ft-tag")].map((el) => [el.dataset.slug, el]))
 
     canvasEl.dataset.tankHeroes = "0"
     canvasEl.dataset.tankReady = fish.length ? "false" : "true"
     let heroesDone = 0
     for (const specimen of fish) {
-      const col = domainColor(specimen.species)
       const hero = new Hero(heroSpecies(specimen.species))
       hero.group.userData = { slug: specimen.slug, data: specimen }
       tank.add(hero.group)
@@ -471,43 +487,18 @@ export default function FishTankCanvas({
           canvasEl.dataset.tankReady = heroesDone >= fish.length ? "true" : "false"
         })
 
-      const label = document.createElement("div")
-      label.className = "ft-3d-tag absolute pointer-events-none select-none font-mono text-[10px]"
-      label.style.display = "none"
-      label.style.transform = "translate(-50%, 0)"
-      label.style.transition = "opacity 0.15s ease-out"
-
-      const pill = document.createElement("div")
-      pill.className = "rounded px-1.5 py-0.5 border flex items-center gap-1 backdrop-blur-xs font-semibold whitespace-nowrap"
-      pill.style.background = LABEL_CONFIG.pillBackground
-      pill.style.borderColor = `${col.getHexString()}${LABEL_CONFIG.pillBorderAlpha}`
-      pill.style.color = `#${col.getHexString()}`
-      pill.style.boxShadow = LABEL_CONFIG.pillShadow
-
-      const tick = document.createElement("span")
-      tick.textContent = speciesTicker(specimen.species)
-      tick.className = "text-[8px] opacity-75 font-bold uppercase"
-      pill.appendChild(tick)
-
-      const name = document.createElement("span")
-      name.textContent = specimen.title
-      name.className = "text-[10px] text-white"
-      pill.appendChild(name)
-
-      label.appendChild(pill)
-      labelLayer.appendChild(label)
-
-      ;(label as HTMLDivElement & { _pill: HTMLDivElement; _hex: string })._pill = pill
-      ;(label as HTMLDivElement & { _pill: HTMLDivElement; _hex: string })._hex = `#${col.getHexString()}`
-
+      const el = tagEls.get(specimen.slug)
       fishObjs.push({
         mesh: hero.group,
         data: specimen,
         hero,
-        label,
-        labelWidth: 0,
+        tag: el ? { el, sizes: measureTag(el), level: 0, rect: null } : null,
       })
     }
+    // The first measure may have used a stand-in font.
+    void document.fonts?.ready.then(() => {
+      if (!disposed) for (const { tag } of fishObjs) if (tag) tag.sizes = measureTag(tag.el)
+    })
 
     // Deferred / live palette resample. Circadian changes call this in-place
     // so the scene is not torn down when day/night mode flips.
@@ -519,22 +510,6 @@ export default function FishTankCanvas({
       world.show(environmentRef.current, palette.phase)
       for (const sw of shockwavePool) {
         ;(sw.mesh.material as THREE.MeshBasicMaterial).color.set(palette.cyan)
-      }
-
-      // Theme (not circadian) resample of species-accented decor — a theme
-      // switch no longer remounts the scene, so this is the only place the
-      // name-pill color gets refreshed. `domainColor` re-reads the CSS var
-      // each call. The fish keep their natural colours: what they stand
-      // for lives in the species, not in a tint.
-      for (const o of fishObjs) {
-        const col = domainColor(o.data.species)
-        const hex = `#${col.getHexString()}`
-        const withHex = o.label as HTMLDivElement & { _pill?: HTMLDivElement; _hex?: string }
-        withHex._hex = hex
-        if (withHex._pill) {
-          withHex._pill.style.borderColor = `${col.getHexString()}${LABEL_CONFIG.pillBorderAlpha}`
-          withHex._pill.style.color = hex
-        }
       }
     }
     applyPaletteRef.current = applyPalette
@@ -669,6 +644,8 @@ export default function FishTankCanvas({
     const catGazeNormal = new THREE.Vector3()
     const catGazePlane = new THREE.Plane()
     let hasCursor3D = false
+    /** A mouse is over the water, not over a control. */
+    let pointing = false
     let hasPointer = false
 
     function updateCursorRaycast() {
@@ -731,6 +708,18 @@ export default function FishTankCanvas({
       ly: 0,
       moved: 0,
       prevProg: progRef.current,
+    }
+
+    /** The project under the pointer: its tag first, then the fish itself. */
+    function projectAtPointer(): THREE.Group | null {
+      const x = (pointer.x * 0.5 + 0.5) * cachedRect.width
+      const y = (-pointer.y * 0.5 + 0.5) * cachedRect.height
+      const tagged = fishObjs.find(({ tag }) => tag?.rect && x >= tag.rect.left && x <= tag.rect.right && y >= tag.rect.top && y <= tag.rect.bottom)
+      if (tagged) return tagged.mesh
+      raycaster.setFromCamera(pointer, camera)
+      let obj: THREE.Object3D | null = raycaster.intersectObjects(fishObjs.map((o) => o.mesh), true)[0]?.object ?? null
+      while (obj && !obj.userData?.slug) obj = obj.parent
+      return obj as THREE.Group | null
     }
 
     function catchFish(group: THREE.Group) {
@@ -850,6 +839,8 @@ export default function FishTankCanvas({
         fishBus.emit("audio:fx", { type: "bubble" })
       }
       cursorIntent = nextIntent
+      // A finger has nothing to point with between taps.
+      pointing = e.pointerType !== "touch" && e.target === canvasEl
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
       hasPointer = true
@@ -917,8 +908,8 @@ export default function FishTankCanvas({
       if (orbit.moved > CAMERA_CONFIG.clickDragTolerancePx) return
       raycaster.setFromCamera(pointer, camera)
 
-      // Interactive Click on Giant Cat Mascot
-      if (catParts) {
+      // Click on the cat, unless a tag floats in front of it
+      if (catParts && !pointedAt) {
         const catHits = raycaster.intersectObjects([catParts.hitBox], false)
         if (catHits.length > 0) {
           catTriggerSwat = true
@@ -927,37 +918,21 @@ export default function FishTankCanvas({
         }
       }
 
+      const project = projectAtPointer()
+      if (project) {
+        catchFish(project)
+        return
+      }
       if (!isSubmerged(progRef.current)) {
-        const hits = raycaster.intersectObjects(
-          fishObjs.map((o) => o.mesh),
-          true,
-        )
-        if (hits.length > 0) {
-          let obj: THREE.Object3D | null = hits[0].object
-          while (obj && !obj.userData?.slug) obj = obj.parent
-          if (obj && obj.userData?.slug) catchFish(obj as THREE.Group)
-        } else {
-          catTriggerSwat = true
-        }
+        catTriggerSwat = true
         return
       }
-
-      const hits = raycaster.intersectObjects(
-        fishObjs.map((o) => o.mesh),
-        true,
-      )
-      if (!hits.length) {
-        if (selected) {
-          release()
-        } else if (hasCursor3D) {
-          spawnShockwave(cursor3D.x, cursor3D.z)
-          fishBus.emit("audio:fx", { type: "bubble" })
-        }
-        return
+      if (selected) {
+        release()
+      } else if (hasCursor3D) {
+        spawnShockwave(cursor3D.x, cursor3D.z)
+        fishBus.emit("audio:fx", { type: "bubble" })
       }
-      let obj: THREE.Object3D | null = hits[0].object
-      while (obj && !obj.userData?.slug) obj = obj.parent
-      if (obj && obj.userData?.slug) catchFish(obj as THREE.Group)
     }
 
     function onDblClick() {
@@ -981,6 +956,7 @@ export default function FishTankCanvas({
     }
 
     function onPointerLeave() {
+      pointing = false
       hasCursor3D = false
       hasPointer = false
     }
@@ -1006,8 +982,38 @@ export default function FishTankCanvas({
     const renderScale = createRenderScale(software)
     canvasEl.dataset.tankScale = "1"
     let schoolTime = 0
-    const tags: LabelBox[] = []
-    const tagged: Array<[HTMLElement, number]> = []
+    const tags: TagBox[] = []
+    const tagged: FishTag[] = []
+    let pointedAt: THREE.Group | null = null
+    let hoverDue = 0
+    let controls: Rect[] = []
+    let controlsDue = 0
+
+    /** What the pointer is on, a few times a second: a ray through eight animals is not free. */
+    function updatePointedAt(now: number) {
+      if (now < hoverDue) return
+      hoverDue = now + LABEL_CONFIG.hoverEverySec
+      const next = pointing && !orbit.dragging && !selected && isSubmerged(progRef.current) ? projectAtPointer() : null
+      if (next !== pointedAt && !orbit.dragging) canvasEl.style.cursor = next ? "pointer" : "grab"
+      pointedAt = next
+    }
+
+    function updateControls(now: number) {
+      if (now < controlsDue) return
+      controlsDue = now + LABEL_CONFIG.controlsEverySec
+      const at = host.getBoundingClientRect()
+      controls = [...(host.closest(".ft-stage")?.querySelectorAll(LABEL_CONFIG.controls) ?? [])].map((el) => {
+        const b = el.getBoundingClientRect()
+        return { left: b.left - at.left, top: b.top - at.top, right: b.right - at.left, bottom: b.bottom - at.top }
+      })
+    }
+
+    function setTag(tag: FishTag, level: TagLevel, box: TagBox | null) {
+      tag.rect = box && tagRect(box, level)
+      if (level === tag.level) return
+      tag.level = level
+      tag.el.dataset.level = String(level)
+    }
     const shades: Array<[number, number, number, number]> = []
     const threats: Threat[] = []
 
@@ -1056,6 +1062,7 @@ export default function FishTankCanvas({
 
       const w = host.clientWidth || CAMERA_CONFIG.immersiveFallbackWidth
       const h = immersive ? host.clientHeight || CAMERA_CONFIG.immersiveFallbackHeight : CAMERA_CONFIG.nonImmersiveHeightPx
+      const view: Rect = { left: 0, top: 0, right: w, bottom: h }
 
       if (selected) {
         const sel = selected.userData.data as FishSpecimenInput
@@ -1437,6 +1444,7 @@ export default function FishTankCanvas({
         _v.copy(o.mesh.position)
         _v.y -= LABEL_CONFIG.yOffsetMul * pose.scale
         _v.project(camera)
+        _v2.copy(o.mesh.position).project(camera)
         const behind = _v.z > 1
         const inTank = prog > LABEL_CONFIG.diveGateProg
         // Any lock hides every name pill, the focused fish included: the
@@ -1447,33 +1455,34 @@ export default function FishTankCanvas({
           !hiddenByLock &&
           !behind &&
           Math.abs(_v.x) < LABEL_CONFIG.ndcCullX &&
-          Math.abs(_v.y) < LABEL_CONFIG.ndcCullY &&
+          _v.y < LABEL_CONFIG.ndcCullY &&
+          _v2.y > -1 &&
           lit > LABEL_CONFIG.litVisibilityThreshold
-        o.label.style.display = vis ? "flex" : "none"
-        if (vis) {
-          o.label.style.left = `${(_v.x * 0.5 + 0.5) * w}px`
-          o.label.style.top = `${(-_v.y * 0.5 + 0.5) * h}px`
+        const { tag } = o
+        if (tag && vis) {
+          const x = (_v.x * 0.5 + 0.5) * w
+          const under = (-_v.y * 0.5 + 0.5) * h + LABEL_CONFIG.dropPx
+          const distance = camera.position.distanceTo(o.mesh.position)
+          const named = lit > 1 || distance < LABEL_CONFIG.nameReach[tag.level > 1 ? 1 : 0]
+          const pointed = pointedAt === o.mesh
+          const want: TagLevel = pointed ? 3 : named ? 2 : 1
+          const [width, height] = tag.sizes[want - 1]!
+          const place = { left: x - width / 2, top: under, right: x + width / 2, bottom: under + height }
+          const y = liftTag(place, (-_v2.y * 0.5 + 0.5) * h, view, controls, LABEL_CONFIG.room.grow)
+          tag.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+          tag.el.dataset.lit = String(lit > 1)
           tags.push({
-            x: (_v.x * 0.5 + 0.5) * w,
-            y: (-_v.y * 0.5 + 0.5) * h,
-            width: (o.labelWidth ||= o.label.offsetWidth),
-            height: LABEL_CONFIG.height,
+            x,
+            y,
+            sizes: tag.sizes,
+            want,
+            held: tag.level,
             // The nearest fish keeps its name; a matching one always beats a dim one.
-            rank: camera.position.distanceTo(o.mesh.position) - lit * LABEL_CONFIG.litRankBonus,
+            rank: pointed ? -Infinity : distance - lit * LABEL_CONFIG.litRankBonus - (tag.level > 1 ? LABEL_CONFIG.heldRankBonus : 0),
           })
-          tagged.push([o.label, Math.min(1, lit)])
-          const typedLabel = o.label as HTMLDivElement & {
-            _pill: HTMLDivElement
-            _hex: string
-          }
-          if (typedLabel._pill) {
-            const isHot = focused || lit > LABEL_CONFIG.hotLitThreshold
-            const hex = typedLabel._hex
-            typedLabel._pill.style.boxShadow = isHot ? LABEL_CONFIG.hotShadow(hex) : LABEL_CONFIG.coldShadow
-            typedLabel._pill.style.borderColor = isHot
-              ? `${hex}${LABEL_CONFIG.hotBorderAlpha}`
-              : `${hex}${LABEL_CONFIG.coldBorderAlpha}`
-          }
+          tagged.push(tag)
+        } else if (tag) {
+          setTag(tag, 0, null)
         }
 
         // Emit bioluminescent wake particles behind fish tail
@@ -1601,10 +1610,9 @@ export default function FishTankCanvas({
       // Wobble ramps in as the camera sinks below the waterline and deepens
       // with dive progress.
       const submerged = clamp((WATER_Y - camera.position.y) / CAMERA_CONFIG.immersionDepthDivisor, 0, 1)
-      for (const [i, keep] of pickLabels(tags).entries()) {
-        const [label, opacity] = tagged[i]!
-        label.style.opacity = keep ? String(opacity) : "0"
-      }
+      if (tags.length) updateControls(t)
+      updatePointedAt(t)
+      pickLevels(tags, view, controls, LABEL_CONFIG.room).forEach((level, i) => setTag(tagged[i]!, level, tags[i]!))
       tags.length = 0
       tagged.length = 0
 
@@ -1662,7 +1670,6 @@ export default function FishTankCanvas({
       shockMat.dispose()
       renderer.dispose()
       if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement)
-      if (labelLayer.parentNode === host) host.removeChild(labelLayer)
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry?.dispose?.()
@@ -1715,6 +1722,8 @@ export default function FishTankCanvas({
           ? "relative h-full w-full min-h-[min(70vh,720px)]"
           : "relative w-full h-[320px]"
       }
-    />
+    >
+      <FishTags fish={fish} />
+    </div>
   )
 }

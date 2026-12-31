@@ -137,22 +137,27 @@ export const INTERACTION_CONFIG = {
   boostDecayRate: 0.8,
 } as const
 
+/** Project tags (fish/labelLayout.ts decides, components/fish/FishTags.tsx draws). */
 export const LABEL_CONFIG = {
   diveGateProg: 0.55,
   yOffsetMul: 1.9,
-  height: 24,
-  litRankBonus: 40,
+  /** Room for the line between fish and tag. */
+  dropPx: 13,
   ndcCullX: 1.1,
   ndcCullY: 1.1,
   litVisibilityThreshold: 0.35,
-  hotLitThreshold: 1,
-  pillBackground: "color-mix(in oklab, var(--card) 82%, transparent)",
-  pillShadow: "0 0 10px rgba(0,0,0,0.5)",
-  pillBorderAlpha: "88",
-  hotShadow: (hex: string) => `0 0 16px ${hex}aa,0 0 6px ${hex}77,0 2px 12px rgba(0,0,0,.6)`,
-  coldShadow: "0 2px 10px rgba(0,0,0,.4)",
-  hotBorderAlpha: "ee",
-  coldBorderAlpha: "99",
+  litRankBonus: 40,
+  /** A tag that already shows its name wins a tie, so names do not swap back and forth. */
+  heldRankBonus: 4,
+  /** Farther fish show their animal only; the second number is where a name is given up again. */
+  nameReach: [72, 80],
+  animalSize: [38, 27],
+  paddingRightPx: 10,
+  room: { grow: 12, keep: 3 },
+  hoverEverySec: 0.1,
+  /** Controls the tags keep clear of, and how often their places are read. */
+  controls: ".ft-toolbar, .ft-console, .ft-sonar, .ft-bathymetry, .view-switch, .ft-surface-pill, .ft-ask-dock",
+  controlsEverySec: 0.4,
 } as const
 
 export const CAT_CONFIG = {

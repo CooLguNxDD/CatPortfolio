@@ -50,6 +50,30 @@ test.describe("Fish tank 3D", () => {
     await expect(canvas).toHaveAttribute("data-tank-env", "kelp", GROWN)
   })
 
+  test("a project's tag opens up when pointed at, and a click opens the project", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 700 })
+    await page.goto("./")
+    await expect(tank(page)).toHaveAttribute("data-tank-heroes", "4", GROWN)
+    await page.getByRole("button", { name: /dive/i }).first().click()
+    // The fish keep swimming, so follow a tag with the pointer and read it in one go.
+    const follow = () =>
+      page.evaluate(() => {
+        const tag = document.querySelector('.ft-tag[data-level="3"]') ?? document.querySelector('.ft-tag[data-level="2"]')
+        const r = tag?.querySelector(".ft-tag-box")?.getBoundingClientRect()
+        return tag && r ? { x: r.x + r.width / 2, y: r.y + 13, open: tag.getAttribute("data-level") === "3", words: tag.querySelector(".ft-tag-words")?.textContent } : null
+      })
+    await expect(async () => {
+      const at = await follow()
+      if (at) await page.mouse.move(at.x, at.y)
+      expect(at).toMatchObject({ open: true, words: expect.stringMatching(/[a-z].*\d/i) })
+    }).toPass(GROWN)
+    await expect(async () => {
+      const at = await follow()
+      if (at) await page.mouse.click(at.x, at.y)
+      await expect(page).toHaveURL(/[?&]f=weltel-/, { timeout: 1_000 })
+    }).toPass(GROWN)
+  })
+
   test("text view then tank remounts without WebGL errors", async ({ page }) => {
     const errors: string[] = []
     page.on("console", (msg) => {
