@@ -28,7 +28,7 @@ export function Timeline(props: PropsOf<"timeline">) {
               <svg viewBox="0 0 100 64" aria-hidden="true">
                 <FishShape species={species} />
               </svg>
-              <time>{item.date}</time>
+              <p className="timeline-when"><time>{item.date}</time>{item.tag ? <span>{item.tag}</span> : null}</p>
               <strong>{item.title}</strong>
               {item.body ? <p>{item.body}</p> : null}
             </li>

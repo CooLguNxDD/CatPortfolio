@@ -572,8 +572,6 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
     }
   };
 
-  const docked = Boolean(onClose);
-
 
   /** Offline escape hatch: the work stays reachable without the agent. */
   const browseProjects = () => {
@@ -607,13 +605,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
 
   return (
     <section
-      className={cn(
-        "chat-panel w-full flex flex-col min-h-0 relative overflow-hidden",
-        docked
-          ? "h-full"
-          : "rounded-2xl border border-(--hairline) bg-(--card) shadow-lg lg:max-h-[calc(100svh-5rem)]",
-      )}
-      data-variant={docked ? "dock" : "card"}
+      className="chat-panel w-full h-full flex flex-col min-h-0 relative overflow-hidden"
     >
       <header className="flex items-start gap-3 px-4 pt-4 pb-3 border-b border-(--hairline)">
         <span
@@ -700,10 +692,7 @@ export function ChatPanel({ layout = null, view = "text", onClose }: ChatPanelPr
 
       <div
         ref={logContainerRef}
-        className={cn(
-          "chat-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-4 select-text",
-          !docked && "max-h-[min(60vh,520px)] lg:max-h-none",
-        )}
+        className="chat-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-4 select-text"
         role="log"
         aria-live="polite"
         aria-atomic="false"

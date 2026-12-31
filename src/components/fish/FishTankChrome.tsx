@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils"
 import { VISUALS } from "@/visuals/resolve"
 
 export interface FishTankChromeProps {
+  /** Whose portfolio this is. */
+  name?: string
   litCount: number
   total: number
   domains: string[]
@@ -30,6 +32,7 @@ export interface FishTankChromeProps {
 
 /** Fixed HUD layers over the WebGL canvas. */
 export function FishTankChrome({
+  name,
   litCount,
   total,
   domains,
@@ -76,6 +79,7 @@ export function FishTankChrome({
       <section ref={surfaceSectionRef} className="ft-scene ft-scene--surface" data-off="false">
         <div className="ft-hero">
           <div className="ft-hero-card">
+            {name ? <p className="ft-hero-name">{name}</p> : null}
             <h2>{VISUALS.story.headline}</h2>
             <p>{VISUALS.tank.sub}</p>
             <div className="ft-row">

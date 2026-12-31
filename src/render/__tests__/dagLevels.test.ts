@@ -15,6 +15,8 @@ describe("what a page hides and folds", () => {
     ["hide and fold", [], how, "t", "p"],
     ["chat patched the folded block", ["p"], how, "pt", ""],
     ["chat patched the hidden block", ["h"], how, "ht", "p"],
+    ["an earlier answer stays after a later one", ["t"], { ...how, keep: ["p", "h"] }, "hpt", ""],
+    ["the page tells it itself, patched or not", ["h"], { ...how, told: ["hero"] }, "t", "p"],
   ])("%s", (_, patched, presentation, open, folded) => {
     const split = splitFolded(page(patched), presentation)
     expect([ids(split.open), ids(split.folded)]).toEqual([open, folded])

@@ -11,6 +11,8 @@ import { RimCat } from "./RimCat"
 import { schoolSpots } from "./school"
 
 export interface StoryOpeningProps {
+  /** Whose portfolio this is. */
+  name?: string
   headline: string
   sub: string
   links: { label: string; href: string }[]
@@ -23,14 +25,15 @@ export interface StoryOpeningProps {
 
 const WAVE = "M0 14 C60 2 120 2 180 14 S300 26 360 14 S480 2 540 14 S660 26 720 14 V60 H0 Z"
 
-export function StoryOpening({ headline, sub, links, fish, isLit, onPick, action }: StoryOpeningProps) {
+export function StoryOpening({ name, headline, sub, links, fish, isLit, onPick, action }: StoryOpeningProps) {
   const [ref, play] = usePlay<HTMLElement>()
   const bySlug = new Map(fish.map((f) => [f.slug, f]))
   return (
     <header ref={ref} className="story-opening" data-play={play}>
       <div className="story-air">
+        {name ? <p className="story-name">{name}</p> : null}
         <h1>{headline}</h1>
-        <p className="story-sub">{sub}</p>
+        {sub ? <p className="story-sub">{sub}</p> : null}
         <div className="story-actions">
           {action}
           {links.map((l) => (
@@ -39,7 +42,7 @@ export function StoryOpening({ headline, sub, links, fish, isLit, onPick, action
         </div>
         <RimCat />
       </div>
-      <div className="story-water">
+      {fish.length ? <div className="story-water">
         <svg className="story-wave story-wave--back" viewBox="0 0 720 60" preserveAspectRatio="none" aria-hidden="true"><path d={WAVE} /></svg>
         <svg className="story-wave" viewBox="0 0 720 60" preserveAspectRatio="none" aria-hidden="true"><path d={WAVE} /></svg>
         <ul className="story-school" aria-label="Projects">
@@ -74,7 +77,7 @@ export function StoryOpening({ headline, sub, links, fish, isLit, onPick, action
             )
           })}
         </ul>
-      </div>
+      </div> : null}
     </header>
   )
 }

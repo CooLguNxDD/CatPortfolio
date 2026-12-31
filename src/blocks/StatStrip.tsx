@@ -16,7 +16,7 @@ export function StatStrip({ stats }: StatStripProps) {
           <span className="text-3xl font-mono font-bold tracking-tight text-(--amber) tabular-nums">
             {stat.value}
           </span>
-          <span className="font-mono uppercase tracking-[0.16em] text-xs text-(--fg-subtle)">
+          <span className="font-mono uppercase tracking-[0.16em] text-xs text-(--fg-muted)">
             {stat.label}
           </span>
         </div>

@@ -30,6 +30,14 @@
     "deepTitle": "Under the hood",
     "foldTitle": "Read the long version",
     "moreTitle": "Also in the water",
+    "words": {
+      "more": "How it works",
+      "less": "Show less",
+      "ask": "Ask about this",
+      "search": "Find a tool or title",
+      "empty": "Nothing swims by that name.",
+      "reset": "Show all projects"
+    },
     "stationLimit": 10,
     "absorbs": {
       "always": [

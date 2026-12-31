@@ -54,7 +54,7 @@ tailor:
     company: a large fintech company
     fit: 3.7 / 5
     resume: One page, 99.2% full, every claim checked.
-    cover: "Names the gaps honestly: no production GraphQL router or API metering yet."
+    cover: "Names the gaps honestly: no production federated GraphQL router or API metering yet."
     previewLabel: A real run, names removed
     curationLabel: Tailored for an API platform role
     previewDescription: The fish that matter for this role stay bright.

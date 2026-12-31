@@ -5,8 +5,10 @@ import type { FishSpecimenInput } from "@/blocks/fishTankLayout"
 import { DOMAIN_LABEL } from "@/blocks/fishTankTokens"
 import { yearRangeLabel } from "@/fish/matchFish"
 import { CountUp } from "@/visuals/CountUp"
-import { resolveScene } from "@/visuals/resolve"
+import { resolveScene, VISUALS } from "@/visuals/resolve"
 import "./project-words.css"
+
+const { words } = VISUALS.story
 
 export interface ProjectWordsProps {
   fish: FishSpecimenInput
@@ -41,7 +43,7 @@ export function ProjectWords({ fish, open, onToggle, onAsk, onTag, titleId }: Pr
       {fish.blurb ? <p>{fish.blurb}</p> : null}
       <button type="button" className="project-toggle" aria-expanded={open} aria-controls={moreId} onClick={onToggle}>
         <Plus aria-hidden="true" />
-        {open ? "Show less" : "How it works"}
+        {open ? words.less : words.more}<span className="sr-only">, {fish.title}</span>
       </button>
       <div id={moreId} className="project-more" hidden={!open}>
         {fish.description ? <p>{fish.description}</p> : null}
@@ -61,7 +63,7 @@ export function ProjectWords({ fish, open, onToggle, onAsk, onTag, titleId }: Pr
         ) : null}
         <div className="project-links">
           <button type="button" onClick={() => onAsk(`Tell me about ${fish.title}`)}>
-            <MessageCircle aria-hidden="true" /> Ask about this
+            <MessageCircle aria-hidden="true" /> {words.ask}<span className="sr-only">, {fish.title}</span>
           </button>
           {href ? (
             <a href={href} target="_blank" rel="noopener noreferrer">

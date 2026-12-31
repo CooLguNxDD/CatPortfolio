@@ -34,7 +34,7 @@ meta:
         at: 0.48
         nodes: [fa1, mcp-sandbox]
       - level: 5
-        label: How the WelTel cloud bill came down
+        label: What moves a cloud bill
         at: 0.6
         nodes: [cost-sim]
       - level: 6

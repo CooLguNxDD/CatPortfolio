@@ -17,7 +17,7 @@ import { ViewSwitch } from "@/components/ViewSwitch"
 import { LandscapeGate } from "@/components/fish/LandscapeGate"
 import { usePhonePortrait } from "@/hooks/usePhonePortrait"
 import { fishBus } from "@/fish/fishBus"
-import { useFishTankStore } from "@/store"
+import { useFishTankStore, useLayoutStore } from "@/store"
 import {
   prefersReducedMotion,
   probeWebGL2,
@@ -27,6 +27,9 @@ import {
 import { VISUALS } from "@/visuals/resolve"
 import type { LayoutLoadResult } from "@/content/loadLayout"
 import type { DemoSearch } from "@/router"
+
+/** Block types the story tells itself, and where on the page it does. */
+const TOLD_AT: Record<string, string> = { hero: "#story-top", fishTank: "#projects-title" }
 
 export { resolveViewMode } from "@/routes/viewMode"
 
@@ -56,7 +59,7 @@ export function HomePage() {
   const navigate = useNavigate({ from: "/" })
   const search = useSearch({ from: "/" })
   const { j, v, f, scrollTo } = search
-  const { data, layout, isLoading } = usePageLayout(j)
+  const { data, layout, isLoading, settled } = usePageLayout(j)
 
   const scene = useMemo(() => sceneFromLayout(layout), [layout])
   const caps = useMemo(
@@ -136,12 +139,16 @@ export function HomePage() {
   }, [navigate])
 
   // Chat view-actions encode the block id in `?scrollTo=`; wait until the
-  // matrix has actually mounted `[data-block-id]` before scrolling, then
-  // drop the param so this doesn't re-fire.
+  // page has settled and mounted `[data-block-id]` before scrolling, then
+  // drop the param so this doesn't re-fire. A block the story skips or folds
+  // is asked for here, so it shows from now on.
   useEffect(() => {
-    if (!scrollTo || mode !== "text") return
-    const inLayout = Boolean(layout?.blocks?.some((b) => b.id === scrollTo))
-    if (!inLayout) return
+    if (!scrollTo || mode !== "text" || !settled) return
+    const block = layout?.blocks?.find((b) => b.id === scrollTo)
+    if (!block) return
+    const told = Object.hasOwn(TOLD_AT, block.type)
+    const target = told ? TOLD_AT[block.type] : `[data-block-id="${CSS.escape(scrollTo)}"]`
+    if (!told) useLayoutStore.getState().showBlocks([scrollTo])
 
     let cancelled = false
     let raf = 0
@@ -163,7 +170,7 @@ export function HomePage() {
 
     const tryScroll = () => {
       if (cancelled) return
-      const el = document.querySelector(`[data-block-id="${CSS.escape(scrollTo)}"]`)
+      const el = document.querySelector(target)
       if (el) {
         unfoldAround(el)
         el.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -183,7 +190,7 @@ export function HomePage() {
       cancelled = true
       cancelAnimationFrame(raf)
     }
-  }, [scrollTo, mode, navigate, layout])
+  }, [scrollTo, mode, navigate, layout, settled])
 
   const setView = useCallback(
     (next: "tank" | "text") =>
@@ -235,6 +242,7 @@ export function HomePage() {
         layout={layout}
         scene={scene}
         focus={f ?? null}
+        settled={settled}
         tailored={Boolean(layout.meta?.tailored || j)}
         demoSearch={demoSearch}
         source={source}

@@ -25,7 +25,7 @@
 .pipeline-steps > li[aria-current="step"] .pipeline-step-icon { color: var(--bg); background: var(--act); box-shadow: 0 0 0 5px color-mix(in oklab, var(--act) 24%, var(--bg)); }
 .pipeline-steps h3 { display: flex; align-items: center; gap: 0.6rem; }
 .pipeline-steps p { color: var(--fg-muted); }
-.pipeline-llm { padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; color: var(--act); background: color-mix(in oklab, var(--act) 15%, var(--bg)); }
+.pipeline-llm { padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; color: color-mix(in oklab, var(--act) 68%, var(--fg)); background: color-mix(in oklab, var(--act) 15%, var(--bg)); }
 .pipeline-llm[data-llm="partly"] { background: none; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--act) 50%, var(--bg)); }
 
 /* ---------- The pictures ---------- */
@@ -94,7 +94,7 @@
 .pipeline-motion-main { flex: 1; min-width: 0; padding: 0 1.25rem 0 1.5rem; }
 .pipeline-motion-status { display: flex; gap: 0.6rem; min-height: 1.5rem; white-space: nowrap; color: var(--fg-muted); }
 .pipeline-motion-status strong { font-weight: 600; color: var(--fg); }
-.pipeline-motion-status span { overflow: hidden; text-overflow: ellipsis; }
+.pipeline-motion-status > * { overflow: hidden; text-overflow: ellipsis; }
 .pipeline-motion-rail { position: relative; height: 1.4rem; }
 .pipeline-motion-track { position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; border-radius: 2px; background: var(--hairline); }
 .pipeline-motion-tick { position: absolute; top: 50%; width: 0.5rem; height: 0.5rem; border-radius: 50%; translate: -50% -50%; background: color-mix(in oklab, var(--fg) 28%, var(--bg)); }
@@ -123,8 +123,10 @@
   .pipeline-act, .pipeline-run { grid-template-columns: minmax(0, 1fr); }
   .pipeline-act { gap: 1rem; }
   .pipeline-stage-picture { order: -1; z-index: 10; top: calc(3.6rem + var(--bar)); display: flex; justify-content: center; border-radius: 1.25rem; padding: 0.6rem; background: color-mix(in oklab, var(--act) 9%, var(--bg)); }
-  .pl-picture { width: auto; max-width: 100%; height: 13.5rem; }
-  .pipeline-motion-main { padding: 0 0.6rem 0 0.9rem; }
+  .pl-picture { width: auto; max-width: 100%; height: 11.5rem; }
+  .pipeline-page { --bar: 4.5rem; }
+  .pipeline-motion { gap: 0; }
+  .pipeline-motion-main { padding: 0 0.6rem 0 1rem; }
   .pipeline-play { min-width: 2.75rem; padding: 0 0.9rem; }
   .pipeline-return { align-items: flex-start; }
   .pipeline-motion-tick { display: none; }

@@ -37,7 +37,7 @@ export function StarStory({ situation, task, action, result, tags }: StarStoryPr
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-md border border-(--accent-border) bg-(--accent-bg) px-2 py-0.5 text-xs text-(--amber)"
+                className="rounded-md border border-(--accent-border) bg-(--accent-bg) px-2 py-0.5 text-xs text-(--fg)"
               >
                 {tag}
               </span>

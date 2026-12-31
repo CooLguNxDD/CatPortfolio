@@ -22,31 +22,38 @@ export function normalizeDagLevels(layout: Layout | null | undefined): DagLevelV
 
 /** How a host page wants the layout drawn next to its own content. */
 export interface Presentation {
-  /** Block types the page already tells in its own way. */
+  /** Block types the page always tells itself, from the block's own data. */
+  told?: readonly string[]
+  /** Block types skipped until someone asks for one. */
   hide?: readonly string[]
   /** Block types that start folded under a disclosure. */
   fold?: readonly string[]
   /** Label of that disclosure. */
   foldTitle?: string
+  /** Blocks someone asked for: never skipped or folded. */
+  keep?: readonly string[]
   /** Skip the curation banner; the host page has said it. */
   quiet?: boolean
 }
 
 type Block = Layout["blocks"][number]
 
-/** Blocks the page still has to draw. A block chat just patched is never hidden. */
+const kept = (layout: Layout, { keep = [] }: Presentation) => new Set([...keep, ...(layout.meta.patchedBlockIds ?? [])])
+
+/** Blocks the page still has to draw. */
 export function visibleBlocks(layout: Layout, presentation: Presentation = {}): Block[] {
+  const told = new Set(presentation.told ?? [])
   const hide = new Set(presentation.hide ?? [])
-  const patched = new Set(layout.meta.patchedBlockIds ?? [])
-  return layout.blocks.filter((b) => !hide.has(b.type) || patched.has(b.id))
+  const keep = kept(layout, presentation)
+  return layout.blocks.filter((b) => !told.has(b.type) && (!hide.has(b.type) || keep.has(b.id)))
 }
 
-/** Split what is drawn openly from what waits under the disclosure. Chat's own patch always shows. */
+/** Split what is drawn openly from what waits under the disclosure. */
 export function splitFolded(layout: Layout, presentation: Presentation = {}): { open: Block[]; folded: Block[] } {
   const fold = new Set(presentation.fold ?? [])
-  const patched = new Set(layout.meta.patchedBlockIds ?? [])
+  const keep = kept(layout, presentation)
   const blocks = visibleBlocks(layout, presentation)
-  const waits = (b: Block) => fold.has(b.type) && !patched.has(b.id)
+  const waits = (b: Block) => fold.has(b.type) && !keep.has(b.id)
   return { open: blocks.filter((b) => !waits(b)), folded: blocks.filter(waits) }
 }
 

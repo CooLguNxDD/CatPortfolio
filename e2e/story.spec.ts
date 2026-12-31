@@ -15,7 +15,11 @@ test("a fish in the opening leads to its project, opened, and the link is sharea
   await expect(station.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true")
   await expect(page).toHaveURL(/f=weltel-mobile/)
   await page.reload()
-  await expect(station.getByRole("button", { name: "Show less" })).toBeVisible()
+  await expect(station.getByRole("button", { name: "Show less" })).toBeInViewport()
+  // The same fish again, from the top, goes there again.
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.getByRole("list", { name: "Projects" }).locator('a[href="#project-weltel-mobile"]').click()
+  await expect(station).toBeInViewport({ ratio: 0.5 })
 })
 
 test("search and field narrow the projects, and an empty result offers the way back", async ({ page }) => {
@@ -47,4 +51,23 @@ test("reduced motion shows every picture finished and runs no animation", async 
   const endless = await page.evaluate(() => document.getAnimations()
     .filter((a) => a.effect?.getComputedTiming().iterations === Infinity).length)
   expect(endless).toBe(0)
+})
+
+test("a chat link opens the block it names, folded or skipped", async ({ page }) => {
+  for (const id of ["card-ai", "pr1", "fa1"]) {
+    await page.goto(`./?v=text&scrollTo=${id}`)
+    await expect(page.locator(`[data-block-id="${id}"]`), id).toBeInViewport()
+    await expect(page).not.toHaveURL(/scrollTo/)
+  }
+})
+
+test("Ask takes the keyboard and gives it back", async ({ page }) => {
+  await page.goto("./?v=text")
+  const ask = page.getByRole("button", { name: "Ask", exact: true })
+  await ask.click()
+  const panel = page.getByRole("complementary", { name: "Ask Agent" })
+  await expect.poll(() => panel.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(panel).toHaveCount(0)
+  await expect(ask).toBeFocused()
 })

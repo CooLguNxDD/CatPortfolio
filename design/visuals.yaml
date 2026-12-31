@@ -27,11 +27,19 @@ story:
   deepTitle: Under the hood
   foldTitle: Read the long version
   moreTitle: Also in the water
+  words:
+    more: How it works
+    less: Show less
+    ask: Ask about this
+    search: Find a tool or title
+    empty: Nothing swims by that name.
+    reset: Show all projects
   # Projects that get a full station; the rest go into a compact grid.
   stationLimit: 10
-  # Layout blocks the story already tells with pictures. `always` covers every
-  # layout; `untailored` only the default page, so a tailored ?j= bake keeps its
-  # own cards and numbers. A block patched by chat is always shown.
+  # Layout blocks the story already tells with pictures. `always`: drawn from
+  # the block's own data on every page. `untailored`: skipped on the default page
+  # only, so a tailored ?j= bake keeps its own cards and numbers, and shown there
+  # too once chat patches one or links to it.
   absorbs:
     always: [hero, fishTank]
     untailored: [kpiGrid, card]

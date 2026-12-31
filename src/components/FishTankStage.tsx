@@ -323,6 +323,7 @@ export function FishTankStage({
         />
       </div>
       <FishTankChrome
+        name={layout.blocks.find((b) => b.type === "hero")?.props.name}
         litCount={tank.litCount}
         total={tank.fish.length}
         domains={tank.domains}

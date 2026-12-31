@@ -15,7 +15,8 @@ import type { PipelineLeg } from "./timeline"
 const BOX = "0 0 480 340"
 
 /** A part of the pack: faint until its stage, bright while it is made, then done. */
-function Part({ at, step, children }: { at: number; step: number; children: ReactNode }) {
+function Part({ of, stages, step, children }: { of: string; stages: readonly { id: string }[]; step: number; children: ReactNode }) {
+  const at = stages.findIndex((s) => s.id === of)
   return <g className="pl-part" data-state={["done", "now", "ahead"][Math.sign(at - step) + 1]}>{children}</g>
 }
 
@@ -32,35 +33,35 @@ const DIAL = "M58 262 A56 56 0 0 1 170 262"
 
 export function PackPicture({ content, step }: { content: PipelineContent; step: number }) {
   const { fit, specimens } = content.tailor.recordedRun
-  const part = { step }
+  const part = { step, stages: content.tailor.stages }
   return (
     <svg viewBox={BOX} className="pl-picture" aria-hidden="true">
-      <Part at={9} {...part}>
+      <Part of="track" {...part}>
         <rect className="pl-folder" x="8" y="14" width="464" height="312" rx="26" />
         <circle className="pl-fill" cx="452" cy="32" r="17" />
         <path className="pl-tick" d="M444 32 l6 6 l10 -12" />
       </Part>
 
-      <Part at={0} {...part}>
+      <Part of="ingest" {...part}>
         <rect className="pl-sheet" x="34" y="42" width="160" height="150" rx="12" />
         {lines(52, 100, [118, 124, 96, 118, 70])}
       </Part>
-      <Part at={1} {...part}>
+      <Part of="signals" {...part}>
         <rect className="pl-fill" x="52" y="58" width="92" height="12" rx="6" />
         <rect className="pl-fill pl-soft" x="52" y="78" width="62" height="10" rx="5" />
       </Part>
-      <Part at={2} {...part}>
+      <Part of="liveness" {...part}>
         <circle className="pl-ring" cx="174" cy="62" r="9" />
         <circle className="pl-live" cx="174" cy="62" r="6" />
       </Part>
-      <Part at={3} {...part}>
+      <Part of="fit" {...part}>
         <path className="pl-dial" d={DIAL} />
         <path className="pl-dial pl-dial--on" d={DIAL} pathLength={1} style={{ "--share": share(fit) } as CSSProperties} />
         <text className="pl-score" x="114" y="262" textAnchor="middle">{fit.split("/")[0].trim()}</text>
         <text className="pl-word" x="114" y="288" textAnchor="middle">of {fit.split("/")[1]?.trim()}</text>
       </Part>
 
-      <Part at={4} {...part}>
+      <Part of="bake" {...part}>
         <path className="pl-wire" d="M196 116 C214 116 214 104 232 104" />
         <rect className="pl-water" x="234" y="42" width="214" height="124" rx="16" />
         {specimens.map((s, i) => (
@@ -74,23 +75,23 @@ export function PackPicture({ content, step }: { content: PipelineContent; step:
           </g>
         ))}
       </Part>
-      <Part at={5} {...part}>
+      <Part of="links" {...part}>
         <rect className="pl-fill" x="300" y="154" width="82" height="26" rx="13" />
         <text className="pl-word pl-word--on" x="341" y="172" textAnchor="middle">?j= link</text>
       </Part>
 
-      <Part at={6} {...part}>
+      <Part of="resume" {...part}>
         <path className="pl-wire" d="M196 176 C240 176 216 246 252 246" />
         <rect className="pl-sheet" x="254" y="196" width="88" height="112" rx="10" />
         <circle className="pl-fill pl-soft" cx="274" cy="216" r="8" />
         {lines(290, 212, [36], 12)}
         {lines(266, 234, [62, 54, 62, 40], 12)}
       </Part>
-      <Part at={7} {...part}>
+      <Part of="resume-pdf" {...part}>
         <rect className="pl-fill" x="286" y="284" width="66" height="24" rx="12" />
         <text className="pl-word pl-word--on" x="319" y="301" textAnchor="middle">1 page</text>
       </Part>
-      <Part at={8} {...part}>
+      <Part of="cover" {...part}>
         <rect className="pl-sheet" x="362" y="212" width="90" height="66" rx="10" />
         <path className="pl-flap" d="M366 220 L407 250 L448 220" />
       </Part>

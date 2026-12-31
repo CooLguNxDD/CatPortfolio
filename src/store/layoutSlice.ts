@@ -31,6 +31,11 @@ export interface LayoutSlice {
    * Cleared when returning to Home so the bake theme re-applies.
    */
   themeOverride: string | null
+  /**
+   * Blocks the visitor asked for this session (patched by chat, or opened by a
+   * "view" chip). They stay visible even where the page folds or skips their kind.
+   */
+  shownBlockIds: string[]
 
   /** Enter / re-enter demo from a URL `j` param (or bake meta). */
   enterDemo: (shortId: string) => void
@@ -47,6 +52,8 @@ export interface LayoutSlice {
    * A homepage overlay must not invent `?j=`; an active bake must survive.
    */
   setPatchedLayout: (layout: Layout, source: LayoutSource) => void
+  /** Keep these blocks visible until the session changes. */
+  showBlocks: (ids: readonly string[]) => void
   /** Exit demo — clear session + working layout. */
   clearDemo: () => void
 }
@@ -60,6 +67,7 @@ const EMPTY: Pick<
   | "audience"
   | "bakeTheme"
   | "themeOverride"
+  | "shownBlockIds"
 > = {
   shortId: null,
   isDemoSession: false,
@@ -68,6 +76,7 @@ const EMPTY: Pick<
   audience: null,
   bakeTheme: null,
   themeOverride: null,
+  shownBlockIds: [],
 }
 
 function audienceOf(result: LayoutLoadResult): string | null {
@@ -96,6 +105,7 @@ export const createLayoutSlice: StateCreator<LayoutSlice> = (set, get) => ({
       audience: prev.shortId === id ? prev.audience : null,
       bakeTheme: prev.shortId === id ? prev.bakeTheme : null,
       themeOverride: prev.shortId === id ? prev.themeOverride : null,
+      shownBlockIds: prev.shortId === id ? prev.shownBlockIds : [],
     })
   },
 
@@ -145,6 +155,13 @@ export const createLayoutSlice: StateCreator<LayoutSlice> = (set, get) => ({
       workingLayout: layout,
       workingSource: source,
     })
+    get().showBlocks(layout.meta.patchedBlockIds ?? [])
+  },
+
+  showBlocks: (ids) => {
+    const shown = get().shownBlockIds
+    const added = ids.filter((id) => !shown.includes(id))
+    if (added.length) set({ shownBlockIds: [...shown, ...added] })
   },
 
   clearDemo: () => set({ ...EMPTY }),

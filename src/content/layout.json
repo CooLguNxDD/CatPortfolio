@@ -52,7 +52,7 @@
         },
         {
           "level": 5,
-          "label": "How the WelTel cloud bill came down",
+          "label": "What moves a cloud bill",
           "at": 0.6,
           "nodes": [
             "cost-sim"

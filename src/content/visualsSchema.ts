@@ -42,6 +42,7 @@ export const VisualsSchema = z.object({
   }).strict(),
   story: z.object({
     headline: text, sub: text, tankCta: text, deepTitle: text, foldTitle: text, moreTitle: text,
+    words: z.object({ more: text, less: text, ask: text, search: text, empty: text, reset: text }).strict(),
     stationLimit: z.number().int().min(1).max(40),
     absorbs: z.object({ always: blockTypes, untailored: blockTypes }).strict(),
     folds: blockTypes,
