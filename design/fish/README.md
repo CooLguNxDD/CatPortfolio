@@ -15,6 +15,7 @@ Ported from Open Design **CatPortfolio Fish Tank** (`tank3d.html` + `schema.md` 
 | Drawing | `fish/scene/world` (environment), `scene/hero` (project animals), `scene/tankCat` (cat), `postprocessing/tankComposer` |
 | Colours of the controls | `fish/env/hud` (environment + phase → `--hud-*`, contrast guaranteed) through `hooks/useTankHud` |
 | Console | `fish/console` (text aquarium, command words) · `components/fish/{SceneControls,ConsoleScene,ConsolePrompt}` · `styles/tank-console.css` |
+| Project tags | `fish/labelLayout` (who may say how much) · `components/fish/FishTags` · `styles/fish-tags.css` |
 | Slow machines | `fish/renderScale` (steps the picture down, never up) |
 | Transient UI (scene, chrome, query, bake) | Zustand `store/fishTankSlice` (non-persisted) |
 | Shareable focus / text view | URL `?f=` / `?v=` via TanStack Router |

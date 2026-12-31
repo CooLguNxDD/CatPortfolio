@@ -271,7 +271,7 @@
 
 @media (max-width: 640px) {
   .ft-stage[data-ask-open="true"] .ft-sonar,
-  .ft-stage[data-ask-open="true"] .ft-labels-layer {
+  .ft-stage[data-ask-open="true"] .ft-tags {
     visibility: hidden;
   }
 }

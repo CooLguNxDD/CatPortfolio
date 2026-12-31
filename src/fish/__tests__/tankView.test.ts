@@ -1,19 +1,45 @@
 import { describe, expect, it } from "vitest"
 
-import { pickLabels, type LabelBox } from "../labelLayout"
+import { liftTag, pickLevels, type Rect, type TagBox, type TagLevel } from "../labelLayout"
 import { RENDER_SCALE, createRenderScale, isSoftwareGl, type RenderStep } from "../renderScale"
 import { sortCopies } from "../scene/scenery"
 
-describe("pickLabels", () => {
-  const box = (x: number, y: number, rank: number): LabelBox => ({ x, y, width: 100, height: 20, rank })
-  it.each<[string, LabelBox[], boolean[]]>([
-    ["apart: all show", [box(0, 0, 1), box(200, 0, 2)], [true, true]],
-    ["overlap: the lower rank keeps the place", [box(0, 0, 2), box(30, 5, 1)], [false, true]],
-    ["a hidden tag does not block others", [box(0, 0, 1), box(60, 0, 2), box(130, 0, 3)], [true, false, true]],
-    ["equal rank: the first stays", [box(0, 0, 1), box(0, 0, 1)], [true, false]],
-    ["none", [], []],
-  ])("%s", (_name, boxes, want) => {
-    expect(pickLabels(boxes)).toEqual(want)
+describe("pickLevels", () => {
+  const view: Rect = { left: 0, top: 0, right: 1000, bottom: 500 }
+  const room = { grow: 12, keep: 3 }
+  const sizes = [[40, 26], [140, 26], [200, 46]] as const
+  const tag = (x: number, rank: number, more: Partial<TagBox> = {}): TagBox => ({ x, tops: [100, 100, 100], sizes, want: 2, held: 0, rank, ...more })
+  const panel: Rect = { left: 560, top: 0, right: 1000, bottom: 500 }
+  it.each<[string, TagBox[], Rect[], TagLevel[]]>([
+    ["apart: every name shows", [tag(200, 1), tag(500, 2)], [], [2, 2]],
+    ["no room for a name: the farther one keeps its animal", [tag(200, 2), tag(310, 1)], [], [1, 2]],
+    ["no room at all: it gives way", [tag(200, 2), tag(210, 1)], [], [0, 2]],
+    ["a hidden tag does not block others", [tag(200, 1), tag(210, 2), tag(400, 3)], [], [2, 0, 2]],
+    ["equal rank: the first stays", [tag(200, 1), tag(200, 1)], [], [2, 0]],
+    ["pointed at: it says everything", [tag(200, -Infinity, { want: 3 })], [], [3]],
+    ["near the edge it shrinks", [tag(50, 1)], [], [1]],
+    ["over the edge it goes", [tag(5, 1)], [], [0]],
+    ["beside a panel it shrinks, under it it goes", [tag(520, 1), tag(700, 2)], [panel], [1, 0]],
+    ["a tag needs room to open", [tag(484, 1)], [panel], [1]],
+    ["but keeps what it has", [tag(484, 1, { held: 2 })], [panel], [2]],
+    ["a big tag that does not fit falls back to the small one, in its own place", [tag(60, -Infinity, { want: 3, held: 2, tops: [100, 100, 80], sizes: [[40, 26], [100, 26], [200, 46]] })], [], [2]],
+    ["none", [], [], []],
+  ])("%s", (_name, tags, taken, want) => {
+    expect(pickLevels(tags, view, taken, room)).toEqual(want)
+  })
+})
+
+describe("liftTag", () => {
+  const view: Rect = { left: 0, top: 0, right: 1000, bottom: 400 }
+  const bar: Rect = { left: 200, top: 340, right: 800, bottom: 390 }
+  const at = (x: number, top: number): Rect => ({ left: x - 70, top, right: x + 70, bottom: top + 26 })
+  it.each<[string, Rect, number, number]>([
+    ["free water: it stays under its fish", at(500, 200), 150, 200],
+    ["behind the bar: it sits on top of it", at(500, 330), 250, 301],
+    ["below the view, beside the bar: it comes back in", at(60, 420), 300, 361],
+    ["the fish itself is behind the bar: it stays put", at(500, 360), 330, 360],
+  ])("%s", (_name, box, highest, want) => {
+    expect(liftTag(box, highest, view, [bar], 12)).toBe(want)
   })
 })
 
