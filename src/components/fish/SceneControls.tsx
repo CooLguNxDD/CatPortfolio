@@ -13,6 +13,7 @@ import { useShallow } from "zustand/react/shallow"
 import { X } from "lucide-react"
 import { usePreferencesStore, useFishTankStore } from "@/store"
 import { fishBus } from "@/fish/fishBus"
+import { EnvironmentPicker } from "@/components/fish/EnvironmentPicker"
 import { useFocusTrap } from "@/hooks/useFocusTrap"
 import { DepthScrubber } from "@/components/fish/DepthScrubber"
 
@@ -21,6 +22,8 @@ export interface SceneControlsProps {
   onClose: () => void
   /** Job-bake highlight row — only when the layout is tailored. */
   showBake?: boolean
+  /** Environment id the layout asks for; shown as picked until the visitor picks one. */
+  authoredEnvironment?: string
 }
 
 const LIGHTING_LABEL = {
@@ -39,7 +42,7 @@ function isCoarsePointer(): boolean {
 }
 
 /** Scene settings sheet: bottom sheet on phones, anchored card on desktop. */
-export function SceneControls({ open, onClose, showBake = false }: SceneControlsProps) {
+export function SceneControls({ open, onClose, showBake = false, authoredEnvironment }: SceneControlsProps) {
   const panelRef = useRef<HTMLElement | null>(null)
   const firstRef = useRef<HTMLButtonElement | null>(null)
   useFocusTrap(open, panelRef)
@@ -96,6 +99,8 @@ export function SceneControls({ open, onClose, showBake = false }: SceneControls
           {LIGHTING_LABEL[circadian] ?? circadian}
         </button>
       </div>
+
+      <EnvironmentPicker authored={authoredEnvironment} />
 
       <div className="ft-controls-row">
         <div>

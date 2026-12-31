@@ -24,6 +24,7 @@ import {
   type PreferencesSlice,
 } from "./preferencesSlice"
 import type { CircadianMode } from "@/blocks/fishTankTokens"
+import { isTankEnvironment } from "@/fish/env/environments"
 import { DEFAULT_THEME_ID } from "@/themes/registry"
 import { createLayoutSlice, type LayoutSlice } from "./layoutSlice"
 import { createFishTankSlice, type FishTankSlice } from "./fishTankSlice"
@@ -64,9 +65,10 @@ export function sanitizePersistedPreferences(persistedState: unknown): Partial<P
     digest: typeof rawNotifications.digest === "boolean" ? rawNotifications.digest : DEFAULT_NOTIFICATIONS.digest,
   }
 
+  const tankEnv = isTankEnvironment(raw.tankEnv as string) ? (raw.tankEnv as string) : null
   const tankTutorialSeen = raw.tankTutorialSeen === true
 
-  return { theme, accent, density, circadian, notifications, tankTutorialSeen }
+  return { theme, accent, density, circadian, tankEnv, notifications, tankTutorialSeen }
 }
 
 /**
@@ -97,6 +99,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
         accent: state.accent,
         density: state.density,
         circadian: state.circadian,
+        tankEnv: state.tankEnv,
         notifications: state.notifications,
         tankTutorialSeen: state.tankTutorialSeen,
       }),

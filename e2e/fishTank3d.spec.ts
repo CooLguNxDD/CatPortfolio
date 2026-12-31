@@ -1,85 +1,74 @@
-import { test, expect, devices } from "@playwright/test"
+import { test, expect, devices, type Page } from "@playwright/test"
 import { skipTankTutorial } from "./fixtures/tutorial"
 
-const FLAGSHIP_GLBS = ["MantaRay", "GreateWhiteShark", "Clownfish", "GreenTurtle"] as const
+const tank = (page: Page) => page.locator('canvas[aria-label="Interactive portfolio fish tank"]')
+/** Software GL grows a reef slowly. */
+const GROWN = { timeout: 60_000 }
 
-// This suite verifies the four baked flagship rigs, not optional runtime roster additions.
-// Keep drop-in content independent so adding a profile piece cannot change these assertions.
+// Four baked specimens only: a drop-in profile piece must not change these counts.
 test.beforeEach(async ({ page }) => {
   await skipTankTutorial(page)
   await page.route("**/profile-pieces/index.json", (route) => route.fulfill({ json: { pieces: [] } }))
 })
 
-test.describe("Fish tank 3D GLB integration", () => {
+/** Downloads of 3D files or pictures of them. The tank is made of code, so there are none. */
+function watchModelRequests(page: Page): string[] {
+  const seen: string[] = []
+  page.on("request", (req) => {
+    if (/\.(glb|gltf|fbx|bin|ktx2)(\?|$)|\/models\//.test(req.url())) seen.push(req.url())
+  })
+  return seen
+}
+
+test.describe("Fish tank 3D", () => {
   test.skip(({ browserName }) => browserName !== "chromium")
+  // Without a graphics card one full-quality frame takes about a second.
+  test.describe.configure({ timeout: 120_000 })
 
-  test("desktop high tier loads four flagship GLBs", async ({ page }) => {
-    const fishGlbs: string[] = []
-    page.on("request", (req) => {
-      const url = req.url()
-      if (url.includes("/models/fish/") && url.endsWith(".glb")) {
-        fishGlbs.push(url)
-      }
-    })
-
+  test("desktop builds the whole tank from code", async ({ page }) => {
+    const models = watchModelRequests(page)
     await page.goto("./")
-    const canvas = page.locator('canvas[aria-label="Interactive portfolio fish tank"]')
-    await expect(canvas).toBeVisible({ timeout: 20_000 })
-    await expect(canvas).toHaveAttribute("data-tank-tier", "high", { timeout: 15_000 })
-    await expect(canvas).toHaveAttribute("data-tank-gltf-ready", "true", { timeout: 30_000 })
-    await expect(canvas).toHaveAttribute("data-tank-gltf-heroes", "4")
-    await expect(canvas).toHaveAttribute("data-tank-scenery", "gltf")
-
-    const names = fishGlbs.map((u) => u.split("/").pop() ?? "")
-    for (const id of FLAGSHIP_GLBS) {
-      expect(names.some((n) => n.startsWith(`${id}.glb`))).toBe(true)
-    }
-
+    const canvas = tank(page)
+    await expect(canvas).toHaveAttribute("data-tank-tier", "high", { timeout: 20_000 })
+    await expect(canvas).toHaveAttribute("data-tank-ready", "true", GROWN)
+    await expect(canvas).toHaveAttribute("data-tank-heroes", "4")
+    await expect(canvas).toHaveAttribute("data-tank-scenery", "ready", GROWN)
+    await expect(canvas).toHaveAttribute("data-tank-cat", "ready", GROWN)
+    expect(models).toEqual([])
     await canvas.screenshot({ path: "test-results/tank-desktop-high.png" })
   })
 
-  test("focus dim keeps GLB heroes mounted", async ({ page }) => {
+  test("the visitor can swap the environment, and it stays after a reload", async ({ page }) => {
     await page.goto("./?f=weltel-ai")
-    const canvas = page.locator('canvas[aria-label="Interactive portfolio fish tank"]')
-    await expect(canvas).toHaveAttribute("data-tank-gltf-ready", "true", { timeout: 30_000 })
-    await expect(canvas).toHaveAttribute("data-tank-gltf-heroes", "4")
-    await canvas.screenshot({ path: "test-results/tank-focus-weltel-ai.png" })
+    const canvas = tank(page)
+    await expect(canvas).toHaveAttribute("data-tank-env", "reef", { timeout: 20_000 })
+    await page.getByRole("button", { name: /controls/i }).first().click()
+    await page.getByTestId("environment-picker").getByRole("radio", { name: /kelp/i }).click()
+    await expect(canvas).toHaveAttribute("data-tank-env", "kelp", GROWN)
+    await expect(canvas).toHaveAttribute("data-tank-heroes", "4")
+    await page.reload()
+    await expect(canvas).toHaveAttribute("data-tank-env", "kelp", GROWN)
   })
 
-  test("text view then tank remounts without GLTF console errors", async ({ page }) => {
+  test("text view then tank remounts without WebGL errors", async ({ page }) => {
     const errors: string[] = []
     page.on("console", (msg) => {
       if (msg.type() === "error") errors.push(msg.text())
     })
-
     await page.goto("./")
-    await expect(page.locator('canvas[aria-label="Interactive portfolio fish tank"]')).toHaveAttribute(
-      "data-tank-gltf-ready",
-      "true",
-      { timeout: 30_000 },
-    )
-
+    await expect(tank(page)).toHaveAttribute("data-tank-ready", "true", GROWN)
     await page.goto("./?v=text")
-    await expect(page.getByRole("heading", { name: /Ask Portfolio|Cat/i }).first()).toBeVisible({
-      timeout: 15_000,
-    })
-
+    await expect(page.getByRole("heading", { name: /Ask Portfolio|Cat/i }).first()).toBeVisible({ timeout: 15_000 })
     await page.goto("./")
-    await expect(page.locator('canvas[aria-label="Interactive portfolio fish tank"]')).toHaveAttribute(
-      "data-tank-gltf-ready",
-      "true",
-      { timeout: 30_000 },
-    )
-
-    const gltfNoise = errors.filter((t) =>
-      /ModelLoader|GLTFLoader|WebGLRenderingContext|context lost|THREE\.WebGLRenderer/i.test(t),
-    )
-    expect(gltfNoise).toEqual([])
+    await expect(tank(page)).toHaveAttribute("data-tank-ready", "true", GROWN)
+    expect(errors.filter((t) => /WebGL|context lost|THREE\.|shader/i.test(t))).toEqual([])
   })
 })
 
 test.describe("Fish tank low tier (mobile)", () => {
   test.skip(({ browserName }) => browserName !== "chromium")
+  // Without a graphics card one full-quality frame takes about a second.
+  test.describe.configure({ timeout: 120_000 })
   test.use({
     viewport: devices["iPhone 12"].viewport,
     hasTouch: true,
@@ -87,25 +76,16 @@ test.describe("Fish tank low tier (mobile)", () => {
     deviceScaleFactor: devices["iPhone 12"].deviceScaleFactor,
   })
 
-  test("does not fetch creature or prop GLBs", async ({ page }) => {
-    const glbUrls: string[] = []
-    page.on("request", (req) => {
-      const url = req.url()
-      if (url.endsWith(".glb")) glbUrls.push(url)
-    })
-
+  test("phones get the light build, also without downloads", async ({ page }) => {
+    const models = watchModelRequests(page)
     await page.goto("./")
     // Portrait phone: answer the landscape gate first (see landscapeGate.spec.ts).
     await page.getByRole("button", { name: "Continue in portrait" }).click()
-    const canvas = page.locator('canvas[aria-label="Interactive portfolio fish tank"]')
-    await expect(canvas).toBeVisible({ timeout: 20_000 })
-    await expect(canvas).toHaveAttribute("data-tank-tier", "low")
-    await expect(canvas).toHaveAttribute("data-tank-gltf-heroes", "0")
-    await expect(canvas).toHaveAttribute("data-tank-scenery", "procedural")
-    await expect(canvas).toHaveAttribute("data-tank-gltf-ready", "true")
-
-    expect(glbUrls.filter((u) => u.includes("/models/fish/"))).toEqual([])
-    expect(glbUrls.filter((u) => u.includes("/models/props/"))).toEqual([])
+    const canvas = tank(page)
+    await expect(canvas).toHaveAttribute("data-tank-tier", "low", { timeout: 20_000 })
+    await expect(canvas).toHaveAttribute("data-tank-ready", "true", GROWN)
+    await expect(canvas).toHaveAttribute("data-tank-heroes", "4")
+    expect(models).toEqual([])
     await canvas.screenshot({ path: "test-results/tank-mobile-low.png" })
   })
 })

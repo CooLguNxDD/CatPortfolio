@@ -211,7 +211,7 @@ export function FishDossier({
                 <span className="text-(--fg-muted) text-[10px]">({modelInfo.family})</span>
               </div>
               <span className="text-(--fg-muted) text-[10px] shrink-0 ml-2">
-                {modelInfo.triangles.toLocaleString()} tris · {modelInfo.bones} bones
+                <i>{modelInfo.latin}</i>
               </span>
             </div>
           ) : null}

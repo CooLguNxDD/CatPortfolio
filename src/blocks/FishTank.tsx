@@ -12,6 +12,7 @@ import { lazy, Suspense, useMemo } from "react"
 import { useReducedMotion } from "motion/react"
 import type { PropsOf } from "@/render/registry"
 import type { FishSpecimenInput } from "./fishTankLayout"
+import { resolveTankEnvironment } from "@/fish/env/environments"
 import { probeWebGL2 } from "@/routes/viewMode"
 import { FishTankErrorBoundary } from "@/components/FishTankErrorBoundary"
 import { useLayoutStore, usePreferencesStore } from "@/store"
@@ -28,6 +29,8 @@ export interface FishTankViewProps {
   immersive?: boolean
   /** Bake highlight set — layout-derived; see fishBus.ts for interaction state. */
   highlightSlugs?: string[]
+  /** Environment id the layout asks for (`tankTheme`); the visitor's pick wins. */
+  authoredEnvironment?: string
   className?: string
 }
 
@@ -44,6 +47,7 @@ export function FishTankView({
   caption,
   immersive = false,
   highlightSlugs = NO_HIGHLIGHTS,
+  authoredEnvironment,
   className,
 }: FishTankViewProps) {
   const reduced = useReducedMotion()
@@ -51,6 +55,7 @@ export function FishTankView({
   const prefTheme = usePreferencesStore((s) => s.theme)
   const accent = usePreferencesStore((s) => s.accent)
   const circadian = usePreferencesStore((s) => s.circadian)
+  const tankEnv = usePreferencesStore((s) => s.tankEnv)
   const themeOverride = useLayoutStore((s) => s.themeOverride)
   const bakeTheme = useLayoutStore((s) => s.bakeTheme)
   const isDemoSession = useLayoutStore((s) => s.isDemoSession)
@@ -96,6 +101,7 @@ export function FishTankView({
         highlightSlugs={highlightSlugs}
         themeKey={themeKey}
         circadian={circadian}
+        environment={resolveTankEnvironment(tankEnv, authoredEnvironment)}
       />
     </Suspense>
   )
@@ -148,6 +154,7 @@ export function FishTank(props: PropsOf<"fishTank">) {
       title={props.title}
       caption={props.caption}
       highlightSlugs={props.highlightSlugs ?? NO_HIGHLIGHTS}
+      authoredEnvironment={props.tankTheme}
       immersive={false}
     />
   )

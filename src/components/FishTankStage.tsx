@@ -365,6 +365,7 @@ export function FishTankStage({
               fish={tank.fish}
               immersive
               highlightSlugs={tank.scene.highlightSlugs}
+              authoredEnvironment={tank.scene.tankTheme}
               className="relative h-full w-full min-h-[min(70vh,720px)]"
             />
           </div>
@@ -397,6 +398,7 @@ export function FishTankStage({
         open={controlsOpen && tank.chrome === "3d"}
         onClose={() => setControlsOpen(false)}
         showBake={Boolean(layout.meta?.tailored || demoSearch.j)}
+        authoredEnvironment={tank.scene.tankTheme}
       />
 
       <TankTutorial open={tutorialVisible} onClose={closeTutorial} />

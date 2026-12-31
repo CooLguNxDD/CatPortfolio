@@ -18,7 +18,7 @@ test("scrolling down over open canvas at the surface dives", async ({ page, brow
   await page.goto("./?v=tank")
   const canvas = page.locator(TANK)
   await expect(canvas).toBeVisible({ timeout: 20_000 })
-  await expect(canvas).toHaveAttribute("data-tank-cat-model", /ready|fallback/, { timeout: 30_000 })
+  await expect(canvas).toHaveAttribute("data-tank-cat", "ready", { timeout: 30_000 })
   await expect(page.locator(".ft-stage")).toHaveAttribute("data-fishtank-stage", "surface")
 
   // Bottom-right corner: open water, clear of the hero card (left) and the cat (centre).
