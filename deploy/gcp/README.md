@@ -52,10 +52,11 @@ The GitHub Pages address can stay as it is; only the backend behind it changes.
 3. Change the line under the chat box: it says questions are stored, and this backend does not store them. It is
    `ask.footnote` in `design/visuals.yaml` (then `npm run compile:visuals`), or in `ChatPanel.tsx` on older versions.
 4. Publish a release, or run the `release-deploy` workflow by hand. Try the chat on the public site.
-5. Then close the way in: turn off the tunnel or port forward to the home backend, delete the Cloudflare
+5. Keep the old way in for a few days. Once you are happy, close it: turn off the tunnel or port forward to the home backend, delete the Cloudflare
    Worker, and replace the old API key.
 
-To go back, restore the secret and the line under the chat box, and deploy Pages again.
+To go back before step 5, restore the secret and the line under the chat box, and deploy Pages again. After
+step 5 you would also have to open the tunnel, deploy the Worker (`npm run worker:deploy`) and give it a new key.
 
 ## Cost
 

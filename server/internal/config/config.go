@@ -146,6 +146,7 @@ func text(dst *string) func(string) error {
 func (c *Config) env() map[string]func(string) error {
 	return map[string]func(string) error{
 		"PORT":                 number(&c.Port),
+		"TRUSTED_PROXY_HOPS":   number(&c.HTTP.TrustedProxyHops), // 1 behind Cloud Run; 0 when callers connect directly
 		"GOOGLE_CLOUD_PROJECT": text(&c.Project),
 		"GEMINI_API_KEY":       text(&c.APIKey),
 		"STATIC_DIR":           text(&c.StaticDir),

@@ -1,5 +1,6 @@
 // Package limit holds the two brakes: a budget per client, in memory, and a count per day for everyone,
-// kept in a Ledger so it survives a restart. Both are exact while the service runs one instance.
+// kept in a Ledger so it survives a restart. The first is per instance. The second reads the ledger before every
+// take, so instances that overlap (a deploy) share it; only takes at the same moment can pass it, by one each.
 package limit
 
 import (
@@ -70,10 +71,14 @@ func (c *Clients) refilled(b bucket, now time.Time) float64 {
 	return min(c.burst, b.tokens+now.Sub(b.seen).Seconds()*c.perSecond)
 }
 
-// sweep forgets clients whose bucket is full again: they are the same as new ones.
+// sweep forgets clients whose bucket is full again, except those that used up their day. A client part way
+// through its day does get a fresh one: keeping them all would let one caller with many addresses fill the
+// table and shut everybody else out.
 func (c *Clients) sweep(now time.Time) {
+	today := now.UTC().Format(time.DateOnly)
 	for key, b := range c.buckets {
-		if c.refilled(b, now) >= c.burst {
+		spent := c.perDay > 0 && b.day == today && b.used >= c.perDay
+		if !spent && c.refilled(b, now) >= c.burst {
 			delete(c.buckets, key)
 		}
 	}
@@ -105,14 +110,14 @@ func (d *Daily) Take() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if today := d.now().UTC().Format(time.DateOnly); today != d.day {
-		used := 0
-		if d.ledger != nil {
-			var err error
-			if used, err = d.ledger.Load(d.name, today); err != nil {
-				return false
-			}
+		d.day, d.used = today, 0
+	}
+	if d.ledger != nil {
+		kept, err := d.ledger.Load(d.name, d.day)
+		if err != nil {
+			return false
 		}
-		d.day, d.used = today, used
+		d.used = max(d.used, kept)
 	}
 	if d.used >= d.max {
 		return false

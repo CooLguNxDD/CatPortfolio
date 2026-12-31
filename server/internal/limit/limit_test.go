@@ -42,6 +42,20 @@ func TestClientsPerDay(t *testing.T) {
 	}
 }
 
+func TestAFullTableKeepsSpentDays(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	c := NewClients(1, 60, 1, 1, func() time.Time { return now })
+	c.Take("spent")
+	now = now.Add(time.Minute) // its bucket is full again
+	if ok, _ := c.Take("newcomer"); ok {
+		t.Error("a newcomer pushed out a client that used up its day")
+	}
+	now = now.Add(24 * time.Hour)
+	if ok, _ := c.Take("newcomer"); !ok {
+		t.Error("yesterday's client still holds a place")
+	}
+}
+
 type memory struct {
 	used map[string]int
 	err  error
@@ -67,6 +81,16 @@ func TestDailyOutlivesTheProcess(t *testing.T) {
 	kept.err = errors.New("bucket away")
 	if NewDaily("other", 1, kept, time.Now).Take() {
 		t.Error("an unreadable count must allow nothing")
+	}
+}
+
+func TestDailyIsSharedByOverlappingInstances(t *testing.T) {
+	kept := &memory{used: map[string]int{}}
+	old, fresh := NewDaily("model", 3, kept, time.Now), NewDaily("model", 3, kept, time.Now)
+	for i, take := range []bool{old.Take(), fresh.Take(), old.Take(), !fresh.Take(), !old.Take()} {
+		if !take {
+			t.Errorf("take %d", i)
+		}
 	}
 }
 

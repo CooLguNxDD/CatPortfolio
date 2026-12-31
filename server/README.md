@@ -47,6 +47,7 @@ Without a model it answers from the project data alone. For model answers on you
 | `LLM_PROVIDER` | `off`, `vertex` (Google identity, no key) or `gemini-api` |
 | `LLM_MODEL`, `LLM_LOCATION`, `LLM_DAILY_CALLS` | model, its location, paid calls a day |
 | `GOOGLE_CLOUD_PROJECT` / `GEMINI_API_KEY` | needed by `vertex` / `gemini-api` |
+| `TRUSTED_PROXY_HOPS` | proxies in front that add to `X-Forwarded-For`: 1 on Cloud Run (`deploy.sh` sets it), 0 when callers connect directly |
 | `CONTENT_DIR`, `VISITOR_DIR` | folders with `layouts/<id>.json`; empty turns that half off |
 | `STATIC_DIR` | the built site; empty serves the API only |
 | `SITE_DIR` | folder that holds `src/content/layout.json` |

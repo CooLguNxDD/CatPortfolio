@@ -23,9 +23,16 @@ import (
 	"github.com/CooLguNxDD/CatPortfolio/server/internal/store"
 )
 
-func start(t *testing.T, log io.Writer) (*httptest.Server, *config.Config) {
+func start(t *testing.T, log io.Writer, env ...string) (*httptest.Server, *config.Config) {
 	t.Helper()
-	cfg, err := config.Load(func(string) string { return "" })
+	cfg, err := config.Load(func(k string) string {
+		for _, row := range env {
+			if v, ok := strings.CutPrefix(row, k+"="); ok {
+				return v
+			}
+		}
+		return ""
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +44,7 @@ func start(t *testing.T, log io.Writer) (*httptest.Server, *config.Config) {
 	for path, body := range map[string]string{
 		filepath.Join(cfg.StaticDir, "index.html"):                "<html>app</html>",
 		filepath.Join(cfg.StaticDir, "assets/a.js"):               "plain",
-		filepath.Join(cfg.StaticDir, "config.json"):               "{}",
+		filepath.Join(cfg.StaticDir, "config.json"):               "top file",
 		filepath.Join(cfg.ContentDir, "layouts/acme_1.json"):      string(layout),
 		filepath.Join(cfg.ContentDir, "layouts/bad_1.json"):       "{}",
 		filepath.Join(cfg.ContentDir, "status/agent-status.json"): `{"activity":{"job_id":"j1","status":"running","updated_at":null,"applicant":"private"}}`,
@@ -97,7 +104,7 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/CatPortfolio/pipeline", 200, page, "no-cache"},
 		{"GET", "/CatPortfolio/assets/a.js", 200, "plain", "public, max-age=31536000, immutable"},
 		{"GET", "/CatPortfolio/assets/missing.js", 404, "", ""},
-		{"GET", "/CatPortfolio/assets/../../config.json", 0, "", ""}, // whatever the answer, never a file outside
+		{"GET", "/CatPortfolio/assets/../../config.json", 307, "", ""}, // cleaned to a path outside the site
 		{"GET", "/etc/passwd", 404, "", ""},
 		{"POST", "/CatPortfolio/", 405, "", ""},
 	} {
@@ -114,6 +121,9 @@ func TestRoutes(t *testing.T) {
 		res.Body.Close()
 		if (c.status != 0 && res.StatusCode != c.status) || !strings.Contains(string(body), c.body) || (c.cache != "" && res.Header.Get("Cache-Control") != c.cache) {
 			t.Errorf("%s %s: %d %q %q", c.method, c.path, res.StatusCode, res.Header.Get("Cache-Control"), body)
+		}
+		if strings.Contains(string(body), "top file") {
+			t.Errorf("%s: gave a file from outside its path", c.path)
 		}
 		if res.Header.Get("X-Content-Type-Options") != "nosniff" || res.Header.Get("Content-Security-Policy") == "" {
 			t.Errorf("%s: security headers missing", c.path)
@@ -152,7 +162,7 @@ func TestCORS(t *testing.T) {
 
 // A caller cannot dodge the limit by writing its own X-Forwarded-For entries.
 func TestRateLimitUsesTheProxysEntry(t *testing.T) {
-	srv, cfg := start(t, io.Discard)
+	srv, cfg := start(t, io.Discard, "TRUSTED_PROXY_HOPS=1")
 	status := func(forwarded string) *http.Response {
 		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/mcp", strings.NewReader("{}"))
 		req.Header.Set("X-Forwarded-For", forwarded)
@@ -206,5 +216,33 @@ func TestAskOverMCP(t *testing.T) {
 	}
 	if strings.Contains(log.String(), "DummyAI") || !strings.Contains(log.String(), `"intent":"bake"`) {
 		t.Errorf("log: %s", log.String())
+	}
+}
+
+// Without a proxy in front, the header is the caller's own word and counts for nothing.
+func TestRateLimitWithoutAProxy(t *testing.T) {
+	srv, cfg := start(t, io.Discard)
+	for i := range int(cfg.Limits[0].Burst) + 1 {
+		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/mcp", strings.NewReader("{}"))
+		req.Header.Set("X-Forwarded-For", "fd"+strconv.Itoa(10+i)+"::1")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if limited := res.StatusCode == http.StatusTooManyRequests; limited != (i == int(cfg.Limits[0].Burst)) {
+			t.Fatalf("request %d: %d", i, res.StatusCode)
+		}
+	}
+}
+
+func TestAcceptsGzip(t *testing.T) {
+	for header, want := range map[string]bool{
+		"gzip, deflate, br": true, "GZIP;q=0.5": true, "br;q=1, gzip ; q=1.0": true, "*": false,
+		"": false, "identity": false, "gzip;q=0, identity;q=1": false, "gzip; q=0.000": false, "gzip;q=x": false, "not-gzip": false,
+	} {
+		if got := acceptsGzip(header); got != want {
+			t.Errorf("%q: %v", header, got)
+		}
 	}
 }

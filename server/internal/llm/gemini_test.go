@@ -140,3 +140,27 @@ func TestGoogleIdentity(t *testing.T) {
 		t.Errorf("%+v %v", draft, err)
 	}
 }
+
+func TestASlowIdentityDoesNotHoldTheVisitor(t *testing.T) {
+	release := make(chan struct{})
+	metadata := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		<-release
+		w.Header().Set("Metadata-Flavor", "Google")
+	}))
+	defer metadata.Close()
+	defer close(release)
+	t.Setenv("GCE_METADATA_HOST", strings.TrimPrefix(metadata.URL, "http://"))
+	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", "")
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("CLOUDSDK_CONFIG", t.TempDir())
+	sign, err := authorize["google_identity"](&config.Config{Project: "demo", LLM: config.LLM{TimeoutS: 2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	began := time.Now()
+	if err := sign(httptest.NewRequest(http.MethodPost, "/", nil).WithContext(ctx)); err == nil || time.Since(began) > time.Second {
+		t.Errorf("%v after %v", err, time.Since(began))
+	}
+}

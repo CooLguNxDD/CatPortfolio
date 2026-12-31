@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { isValidJobId } from "../src/lib/jobId.js"
 import { LayoutSchema } from "../src/content/schema.js"
+import serverConfig from "../server/config/default.json" with { type: "json" }
 
 /** The JSON to store: checked by the site's own schema, kept as it came (bare or `{layout, ...}`). */
 export function checkedLayout(id: string, text: string): string {
@@ -21,7 +22,10 @@ export function checkedLayout(id: string, text: string): string {
     const first = parsed.error.issues[0]
     throw new Error(`${id} is not a valid layout: ${first?.path.join(".")} ${first?.message}`)
   }
-  return JSON.stringify(value)
+  const body = JSON.stringify(value)
+  const max = serverConfig.store.max_layout_bytes // the server refuses to read a larger file
+  if (Buffer.byteLength(body) > max) throw new Error(`${id} is too large: the limit is ${max} bytes`)
+  return body
 }
 
 async function fromHome(id: string): Promise<string> {

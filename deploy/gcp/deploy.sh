@@ -102,7 +102,7 @@ change run deploy "$SERVICE" --image="$image" --region="$REGION" --service-accou
   --clear-volumes \
   --add-volume="mount-path=/data/content,type=cloud-storage,bucket=$content,readonly=true,mount-options=$mount" \
   --add-volume="mount-path=/data/visitor,type=cloud-storage,bucket=$visitor,mount-options=$mount" \
-  --update-env-vars="GOOGLE_CLOUD_PROJECT=$project,CONTENT_DIR=/data/content,VISITOR_DIR=/data/visitor,LLM_PROVIDER=$LLM_PROVIDER,LLM_MODEL=$LLM_MODEL,LLM_DAILY_CALLS=$LLM_DAILY_CALLS"
+  --update-env-vars="TRUSTED_PROXY_HOPS=1,GOOGLE_CLOUD_PROJECT=$project,CONTENT_DIR=/data/content,VISITOR_DIR=/data/visitor,LLM_PROVIDER=$LLM_PROVIDER,LLM_MODEL=$LLM_MODEL,LLM_DAILY_CALLS=$LLM_DAILY_CALLS"
 [[ -n "$dry" ]] && exit 0
 
 url="$(g run services describe "$SERVICE" --region="$REGION" --format='value(status.url)')"

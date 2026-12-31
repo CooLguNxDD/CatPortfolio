@@ -329,7 +329,7 @@ npm run worker:deploy    # Deploy Cloudflare Worker to edge
 | Icons / fonts | lucide-react · `@fontsource-variable/geist` |
 | Tests | Vitest |
 | Linter | oxlint |
-| Layout pipeline | `yaml` + tsx scripts |
+| Layout pipeline | `yaml` + tsx scripts · `zod-to-json-schema` (schema for `server/`) |
 | Cloud backend | Go 1.27 (`server/`): `modelcontextprotocol/go-sdk`, `google/jsonschema-go`, `x/oauth2`; Cloud Run |
 | Deploy | GitHub Pages via Actions (SPA 404 fallback) |
 

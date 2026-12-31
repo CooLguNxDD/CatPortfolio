@@ -61,6 +61,8 @@ const URL_HOST = /(?:\b(?:https?|wss?|ftp):\/\/|(?<=["'(])\/\/)([a-z\d][^\s/<>"'
 // Bare network names (URLs also catch single-label hosts and any suffix). Source member
 // access/file extensions are not DNS. Recognise public DNS suffixes plus private-network suffixes.
 const BARE_HOST = /(?<![^\s"'`@/<>(])(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+(?:com|net|org|io|dev|app|ai|co|me|edu|gov|uk|ca|de|fr|jp|au|us|eu|info|biz|xyz|tech|cloud|online|site|in|ly|sh|gg|internal|local|lan|home|test|invalid|example)\b(?![\w.-]|\s*\(|=[^=]|:[a-z])/gi
+// The shared storage host is public; a bucket name after it is one project's.
+const BUCKET_URL = /storage\.googleapis\.com(?::\d+)?\/[\w.-]/i
 const SECRETS = [
   /\bsk-(?:ant-)?[a-z\d_-]{16,}/i,
   /\b(?:ghp_|github_pat_)[a-z\d_]{16,}/i,
@@ -128,6 +130,7 @@ export function scanText(text, path) {
         if (!routerSentinel && !workerDevOrigin(match, line, path) && !allowedHost(host, path)) rules.add("hostname")
       } catch { rules.add("hostname") }
     }
+    if (BUCKET_URL.test(line)) rules.add("bucket")
     const minified = /^dist\/.*\.js$/.test(path)
     for (const match of line.matchAll(BARE_HOST)) {
       // Minified JS: member access is not DNS, but a string literal that is exactly a

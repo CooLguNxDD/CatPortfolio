@@ -19,6 +19,13 @@ var allowed = map[string]string{
 	"httpapi": "ask config limit store",
 }
 
+// pure packages do no I/O: no files, processes or network.
+var pure = map[string]bool{"ask": true, "inventory": true, "limit": true}
+
+func doesIO(path string) bool {
+	return strings.HasPrefix(path+"/", "os/") || strings.HasPrefix(path+"/", "net/")
+}
+
 func TestImportBoundaries(t *testing.T) {
 	out, err := exec.Command("go", "list", "-f", `{{.ImportPath}}:{{join .Imports " "}}`, "./internal/...").Output()
 	if err != nil {
@@ -37,9 +44,17 @@ func TestImportBoundaries(t *testing.T) {
 			if inside && !strings.Contains(" "+may+" ", " "+other+" ") {
 				t.Errorf("%s may not import %s", name, other)
 			}
-			if pure := name == "ask" || name == "inventory" || name == "limit"; pure && (i == "os" || strings.HasPrefix(i, "net")) {
+			if pure[name] && doesIO(i) {
 				t.Errorf("%s is pure and may not import %s", name, i)
 			}
+		}
+	}
+}
+
+func TestDoesIO(t *testing.T) {
+	for path, want := range map[string]bool{"os": true, "os/exec": true, "net/http": true, "strings": false, "encoding/json": false} {
+		if doesIO(path) != want {
+			t.Errorf("%s", path)
 		}
 	}
 }

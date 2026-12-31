@@ -16,6 +16,7 @@ describe("checkedLayout", () => {
   it.each([
     ["an id that is a path", "../acme", layout, /cannot be a link id/],
     ["text that is not JSON", "acme", "<html>", /JSON/],
+    ["more than the server reads", "acme", JSON.stringify({ layout: JSON.parse(layout), note: "é".repeat(600_000) }), /too large/],
     ["an unknown block", "acme", '{"version":1,"meta":{"generatedAt":"x"},"blocks":[{"type":"nope","id":"a"}]}', /not a valid layout/],
   ])("rejects %s", (_name, id, text, message) => {
     expect(() => checkedLayout(id, text)).toThrow(message)

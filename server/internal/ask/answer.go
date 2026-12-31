@@ -213,7 +213,7 @@ func (t *turn) add() Envelope {
 		FocusSlug:      p.Slug,
 		HighlightSlugs: slugs,
 	}
-	t.patchTank(&env, slugs)
+	t.patchTank(&env, slugs, slugs)
 	return env
 }
 
@@ -226,29 +226,38 @@ func (t *turn) spawn() Envelope {
 		return env
 	}
 	env.HighlightSlugs = named
-	env.Recommendations = slices.DeleteFunc(env.Recommendations, func(r Recommendation) bool {
-		return slices.Contains(missing, r.Slug)
-	})
-	t.patchTank(&env, named)
+	arrived := t.patchTank(&env, named, missing)
+	var offer []Recommend // what was asked for and did not arrive comes first
+	for _, slug := range missing {
+		offer = append(offer, Recommend{Slug: slug})
+	}
+	for _, r := range env.Recommendations {
+		offer = append(offer, Recommend{Slug: r.Slug, Reason: r.Reason})
+	}
+	offer = slices.DeleteFunc(offer, func(r Recommend) bool { return slices.Contains(arrived, r.Slug) })
+	env.Recommendations = t.recommend(offer, env.FocusSlug)
 	return env
 }
 
-// patchTank adds one block to the envelope: the tank with the given projects in it. When the page has a
-// fish this backend does not know (a view made elsewhere), rebuilding the tank would lose it, so the
-// first project arrives as a card instead.
-func (t *turn) patchTank(env *Envelope, add []string) {
+// patchTank adds one block to the envelope: the tank with the shown projects in it, wanted among them. When
+// the page has a fish this backend does not know (a view made elsewhere), rebuilding the tank would lose it,
+// so the first wanted project arrives as a card instead. It returns the projects that arrived.
+func (t *turn) patchTank(env *Envelope, show, wanted []string) []string {
 	slugs := slices.Clone(t.page.TankSlugs)
-	for _, s := range add {
+	for _, s := range show {
 		if !slices.Contains(slugs, s) {
 			slugs = append(slugs, s)
 		}
 	}
 	block := inventory.FirstOfType(t.Inventory.Layout(), "fishTank")
 	if block == nil || len(slugs) > t.Config.Ask.TankMax || slices.ContainsFunc(slugs, t.unknown) {
-		block = cardFor(t.Inventory.Get(add[0]))
-		if !t.inTank(add[0]) {
+		wanted = wanted[:1]
+		block = cardFor(t.Inventory.Get(wanted[0]))
+		// A card is not a fish: nothing outside the tank can be focused or lit.
+		if !t.inTank(env.FocusSlug) {
 			env.FocusSlug = ""
 		}
+		env.HighlightSlugs = slices.DeleteFunc(slices.Clone(env.HighlightSlugs), func(s string) bool { return !t.inTank(s) })
 	} else {
 		if i := slices.IndexFunc(t.page.BlockIndex, func(b struct {
 			ID   string `json:"id"`
@@ -261,10 +270,11 @@ func (t *turn) patchTank(env *Envelope, add []string) {
 		// Only what changes. The browser keeps the page's own title, label and theme (mergeBlockPatch).
 		own, _ := block["props"].(inventory.Object)
 		block["props"] = inventory.Object{"timeSpan": own["timeSpan"]}
-		fillTank(block, t.Inventory, slugs, add, t.page.TimeSpan)
+		fillTank(block, t.Inventory, slugs, show, t.page.TimeSpan)
 	}
 	id, _ := block["id"].(string)
 	env.Blocks, env.PatchedBlockIDs = []inventory.Object{block}, []string{id}
+	return wanted
 }
 
 func (t *turn) unknown(slug string) bool { return t.Inventory.Get(slug) == nil }

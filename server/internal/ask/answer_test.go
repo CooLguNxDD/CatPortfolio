@@ -206,8 +206,17 @@ func TestAnswerRouting(t *testing.T) {
 			return len(e.Blocks) == 1 && e.Blocks[0]["type"] == "fishTank" && slices.Contains(e.HighlightSlugs, "whiskers-agent")
 		}},
 		"a tank with unknown fish is not rebuilt": {"Add it", map[string]any{"tank_slugs": foreign["tank_slugs"], "add_slugs": []string{"catportfolio"}}, nil, stubSaver{}, func(e Envelope, _ Trace) bool {
-			return len(e.Blocks) == 1 && e.Blocks[0]["type"] == "card" && e.FocusSlug == ""
+			return len(e.Blocks) == 1 && e.Blocks[0]["type"] == "card" && e.FocusSlug == "" && len(e.HighlightSlugs) == 0
 		}},
+		"show with unknown fish: the missing project is the card, the rest stay offered": {"Show all MCP agent tooling",
+			map[string]any{"tank_slugs": []string{"weltel-ai", "from-another-bake"}}, stubDrafter{draft: Draft{Answer: "a", FocusSlug: "weltel-ai",
+				HighlightSlugs: []string{"weltel-ai", "whiskers-agent", "catportfolio"}}}, stubSaver{}, func(e Envelope, _ Trace) bool {
+				offered := func(slug string) bool {
+					return slices.ContainsFunc(e.Recommendations, func(r Recommendation) bool { return r.Slug == slug })
+				}
+				return e.Blocks[0]["id"] == "card-whiskers-agent" && e.FocusSlug == "weltel-ai" && slices.Equal(e.HighlightSlugs, []string{"weltel-ai"}) &&
+					!offered("whiskers-agent") && offered("catportfolio")
+			}},
 		"adding an unknown project": {"Add it", map[string]any{"tank_slugs": tank, "add_slugs": []string{"../etc"}}, nil, stubSaver{}, func(e Envelope, _ Trace) bool {
 			return len(e.Blocks) == 0 && e.Summary != ""
 		}},

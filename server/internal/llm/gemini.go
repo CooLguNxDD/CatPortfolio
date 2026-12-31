@@ -47,22 +47,46 @@ var authorize = map[string]func(cfg *config.Config) (func(*http.Request) error, 
 		}
 		var mu sync.Mutex
 		var source oauth2.TokenSource
-		return func(r *http.Request) error {
+		fetch := func() (*oauth2.Token, error) {
 			mu.Lock()
 			defer mu.Unlock()
 			if source == nil { // first use, so a start never waits for the identity server
-				creds, err := google.FindDefaultCredentials(context.WithoutCancel(r.Context()), googleScope)
+				// Not the request's context: the source outlives it. The client's timeout bounds each refresh.
+				ctx := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Timeout: time.Duration(cfg.LLM.TimeoutS) * time.Second})
+				creds, err := google.FindDefaultCredentials(ctx, googleScope)
 				if err != nil {
-					return errors.New("no Google identity available")
+					return nil, errors.New("no Google identity available")
 				}
 				source = creds.TokenSource
 			}
 			token, err := source.Token()
 			if err != nil {
-				return errors.New("no Google access token available")
+				return nil, errors.New("no Google access token available")
 			}
-			token.SetAuthHeader(r)
-			return nil
+			return token, nil
+		}
+		type result struct {
+			token *oauth2.Token
+			err   error
+		}
+		return func(r *http.Request) error {
+			// The refresh is shared, the wait is not: a visitor stops waiting when their own time is up.
+			// The daily limit is taken before this, so it also bounds how many can wait here.
+			done := make(chan result, 1)
+			go func() {
+				token, err := fetch()
+				done <- result{token, err}
+			}()
+			select {
+			case <-r.Context().Done():
+				return errors.New("the Google access token took too long")
+			case got := <-done:
+				if got.err != nil {
+					return got.err
+				}
+				got.token.SetAuthHeader(r)
+				return nil
+			}
 		}, nil
 	},
 	"api_key": func(cfg *config.Config) (func(*http.Request) error, error) {

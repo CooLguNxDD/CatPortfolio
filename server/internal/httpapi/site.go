@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"strconv"
 	"strings"
 )
 
@@ -66,11 +67,28 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request, files fs.FS, name 
 	}
 	// The image build writes a .gz beside each text file. A range request needs the plain bytes.
 	w.Header().Add("Vary", "Accept-Encoding")
-	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") && r.Header.Get("Range") == "" {
+	if acceptsGzip(r.Header.Get("Accept-Encoding")) && r.Header.Get("Range") == "" {
 		if _, err := fs.Stat(files, name+".gz"); err == nil {
 			w.Header().Set("Content-Encoding", "gzip")
 			name += ".gz"
 		}
 	}
 	http.ServeFileFS(w, r, files, name)
+}
+
+// acceptsGzip reads an Accept-Encoding header: gzip must be named, and not with quality 0.
+func acceptsGzip(header string) bool {
+	for _, item := range strings.Split(header, ",") {
+		name, params, _ := strings.Cut(item, ";")
+		if !strings.EqualFold(strings.TrimSpace(name), "gzip") {
+			continue
+		}
+		quality, named := strings.CutPrefix(strings.ToLower(strings.TrimSpace(params)), "q=")
+		if !named {
+			return true
+		}
+		q, err := strconv.ParseFloat(strings.TrimSpace(quality), 64)
+		return err == nil && q > 0
+	}
+	return false
 }
