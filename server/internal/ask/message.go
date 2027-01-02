@@ -38,7 +38,7 @@ type Span struct {
 // wrapping (another MCP client) is all question.
 func ParseMessage(message string, maxChars int) (string, PageContext) {
 	var ctx PageContext
-	question := message
+	question := strings.ReplaceAll(message, "\r\n", "\n")
 	if _, after, ok := strings.Cut(question, questionMark); ok {
 		question = after
 	}

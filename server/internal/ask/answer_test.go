@@ -120,6 +120,7 @@ func TestParseMessageOddInput(t *testing.T) {
 		"no wrapping":        {"hello", "hello", 100},
 		"context not JSON":   {questionMark + "hi" + directiveMark + contextMark + "{oops]", "hi", 100},
 		"cut on a character": {"héllo wörld", "hé", 2},
+		"crlf directive":     {questionMark + "hi\r\n\r\n[System: CatPortfolio ask turn (x). " + contextMark + "{}]", "hi", 100},
 		"empty":              {"", "", 100},
 	} {
 		if q, page := ParseMessage(c.message, c.max); q != c.question || len(page.TankSlugs) != 0 {
@@ -159,7 +160,7 @@ func TestAnswersMatchTheContractFiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if string(want) != string(got) {
+		if strings.ReplaceAll(string(want), "\r\n", "\n") != string(got) {
 			t.Errorf("%s changed; if meant, run: go test ./internal/ask -update", file)
 		}
 	}
