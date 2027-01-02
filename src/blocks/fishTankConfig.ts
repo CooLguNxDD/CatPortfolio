@@ -126,7 +126,7 @@ export const PELLET_CONFIG = {
 // ---------------------------------------------------------------------------
 
 export const INTERACTION_CONFIG = {
-  scaleMulHot: 1.15,
+  scaleMulHot: 1.06,
   scaleMulDim: 0.72,
   scaleMulDimThreshold: 0.5,
   boostScaleMul: 0.15,

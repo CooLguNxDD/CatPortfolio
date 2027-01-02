@@ -24,15 +24,15 @@ export const TANK_HALF_D = 26
 export const SWIM_Y_MAX = WATER_Y - 7.0
 export const SWIM_Y_MIN = FLOOR_Y + 3.5
 export const MAX_ORBIT_RADIUS = 62
-export const MIN_ORBIT_RADIUS = 8
+export const MIN_ORBIT_RADIUS = 14
 export const SURFACE_RADIUS = 54
-export const SUBMERGED_RADIUS = 30
+export const SUBMERGED_RADIUS = 32
 export const DEFAULT_PITCH = 0.1
 export const MAX_PITCH = 1.05
 export const MIN_PITCH = -0.45
 export const DIVE_PITCH_ARC = -0.16
-export const FOCUS_STANDOFF_BASE = 15
-export const FOCUS_STANDOFF_SCALE = 7
+export const FOCUS_STANDOFF_BASE = 22
+export const FOCUS_STANDOFF_SCALE = 10
 export const TARGET_LERP_SPEED = 0.07
 export const ORBIT_LERP_SPEED = 0.09
 export const RADIUS_LERP_SPEED = 0.07
@@ -146,9 +146,9 @@ export function yearsToDepthBandHalf(
   return clamp(bandHeight / 2, DEFAULT_DEPTH_WOBBLE, (SWIM_Y_MAX - SWIM_Y_MIN) / 2)
 }
 
-/** Size 0..1 → mesh scale (tuned against the tank volume, not unit space). */
+/** Size 0..1 → mesh scale (tuned for generated creature lengths against tank volume). */
 export function sizeToScale(size: number): number {
-  return 1.15 + clamp01(size) * 1.75
+  return 0.72 + clamp01(size) * 0.78
 }
 
 type FishPathSeed = {
@@ -219,7 +219,7 @@ export function computeFishPose(
     return {
       position: { x: cx, y: y0, z: cz },
       yaw: t * 0.45 * timeScale,
-      scale: scale * 1.35,
+      scale: scale * 1.06,
       center: { x: cx, y: y0, z: cz },
     }
   }
@@ -334,7 +334,7 @@ export function focusedOrbit(target: Vec3): OrbitState {
   return {
     yaw: 0,
     pitch: 0.1,
-    radius: 9,
+    radius: FOCUS_STANDOFF_BASE,
     target: { ...target },
   }
 }
