@@ -23,7 +23,12 @@
     "gen:themes": "tsx scripts/gen-themes.ts",
     "check:themes": "tsx scripts/gen-themes.ts --check",
     "worker:dev": "wrangler dev --config cloudflare-worker/wrangler.jsonc",
-    "worker:deploy": "wrangler deploy --config cloudflare-worker/wrangler.jsonc"
+    "worker:deploy": "wrangler deploy --config cloudflare-worker/wrangler.jsonc",
+    "gen:layout-schema": "tsx scripts/gen-layout-schema.ts",
+    "check:layout-schema": "tsx scripts/gen-layout-schema.ts --check",
+    "publish:layout": "tsx scripts/publish-layout.ts",
+    "server:dev": "go -C server run .",
+    "server:test": "go -C server test ./..."
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.9",
@@ -63,7 +68,8 @@
     "typescript": "~6.0.2",
     "vite": "^8.1.1",
     "vitest": "^4.1.9",
-    "yaml": "^2.9.0"
+    "yaml": "^2.9.0",
+    "zod-to-json-schema": "3.25.2"
   },
   "allowScripts": {
     "esbuild@0.28.1": true

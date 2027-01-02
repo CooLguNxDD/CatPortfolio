@@ -1,0 +1,746 @@
+{
+  "version": 1,
+  "meta": {
+    "audience": "default",
+    "generatedAt": "2026-08-10T20:00:00Z",
+    "curationLabel": "WelTel job tracks · contribution reports",
+    "dag": {
+      "levels": [
+        {
+          "level": 0,
+          "label": "Intro",
+          "at": 0,
+          "nodes": [
+            "h1"
+          ]
+        },
+        {
+          "level": 1,
+          "label": "Impact",
+          "at": 0.12,
+          "nodes": [
+            "kpi-master"
+          ]
+        },
+        {
+          "level": 2,
+          "label": "WelTel job tracks",
+          "at": 0.28,
+          "nodes": [
+            "card-ai",
+            "card-devops",
+            "card-mobile",
+            "card-platform"
+          ]
+        },
+        {
+          "level": 3,
+          "label": "Cat's aquarium",
+          "at": 0.38,
+          "nodes": [
+            "fish-tank-1"
+          ]
+        },
+        {
+          "level": 4,
+          "label": "Personal OSS · Whiskers Agent",
+          "at": 0.48,
+          "nodes": [
+            "fa1",
+            "mcp-sandbox"
+          ]
+        },
+        {
+          "level": 5,
+          "label": "Charts · AWS cost (WelTel)",
+          "at": 0.6,
+          "nodes": [
+            "cost-sim",
+            "chart-master",
+            "comp-master"
+          ]
+        },
+        {
+          "level": 6,
+          "label": "Proof",
+          "at": 0.72,
+          "nodes": [
+            "timeline-master",
+            "st1"
+          ]
+        },
+        {
+          "level": 7,
+          "label": "Deep dive",
+          "at": 0.84,
+          "nodes": [
+            "composite-master",
+            "a1",
+            "c1",
+            "pr1"
+          ],
+          "cols": 1
+        },
+        {
+          "level": 8,
+          "label": "Ask",
+          "at": 0.95,
+          "nodes": [
+            "cta-quick"
+          ]
+        }
+      ]
+    }
+  },
+  "blocks": [
+    {
+      "type": "hero",
+      "id": "h1",
+      "props": {
+        "name": "Andrew Liang (the cat)",
+        "tagline": "AI Systems · Cloud Infra & DevOps · Mobile & Platform",
+        "pitch": "WelTel employment impact (AI gateway, cloud cost, mobile, platform) plus personal OSS: Whiskers Agent MCP platform and this agentic CatPortfolio SPA.",
+        "links": [
+          {
+            "label": "GitHub Profile",
+            "href": "https://github.com/CooLguNxDD"
+          },
+          {
+            "label": "Whiskers Agent (personal OSS)",
+            "href": "https://github.com/CooLguNxDD/OpenCat-Mcp-Full"
+          },
+          {
+            "label": "CatPortfolio (this site)",
+            "href": "https://github.com/CooLguNxDD/CatPortfolio"
+          }
+        ]
+      }
+    },
+    {
+      "type": "kpiGrid",
+      "id": "kpi-master",
+      "props": {
+        "items": [
+          {
+            "label": "WelTel AWS bill",
+            "value": "−30%",
+            "delta": "monthly (job DevOps)",
+            "spark": [
+              100,
+              90,
+              80,
+              70
+            ]
+          },
+          {
+            "label": "WelTel clinical MCP tools",
+            "value": "42 tools",
+            "delta": "Job AI gateway",
+            "spark": [
+              10,
+              22,
+              35,
+              42
+            ]
+          },
+          {
+            "label": "WelTel DevOps commits",
+            "value": "570+ commits",
+            "delta": "Deploy + Terraform track",
+            "spark": [
+              100,
+              280,
+              430,
+              570
+            ]
+          },
+          {
+            "label": "WelTel Mobile commits",
+            "value": "531+ commits",
+            "delta": "39+ tickets · ~9 months",
+            "spark": [
+              80,
+              210,
+              380,
+              531
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "flowAnim",
+      "id": "fa1",
+      "props": {
+        "title": "Whiskers Agent (personal OSS) — tool routing & multi-provider agents",
+        "nodes": [
+          {
+            "id": "client",
+            "label": "Console / CLI",
+            "group": "client"
+          },
+          {
+            "id": "gateway",
+            "label": "Whiskers MCP",
+            "group": "infra"
+          },
+          {
+            "id": "router",
+            "label": "GOAP + embeddings",
+            "group": "core"
+          },
+          {
+            "id": "tool",
+            "label": "Plugin tools",
+            "group": "exec"
+          }
+        ],
+        "edges": [
+          {
+            "from": "client",
+            "to": "gateway",
+            "label": "natural language"
+          },
+          {
+            "from": "gateway",
+            "to": "router",
+            "label": "plan / hybrid search"
+          },
+          {
+            "from": "router",
+            "to": "tool",
+            "label": "scoped ops"
+          },
+          {
+            "from": "tool",
+            "to": "client",
+            "label": "streaming result"
+          }
+        ],
+        "animate": true
+      }
+    },
+    {
+      "type": "card",
+      "id": "card-ai",
+      "props": {
+        "title": "MCP & Clinician AI",
+        "eyebrow": "WelTel · AI (job)",
+        "body": "Greenfield WelTel MCP (~395 commits) · 42 clinical tools · multi-provider Command Center streaming · Pullfrog multi-model code-review agent.",
+        "metrics": [
+          {
+            "label": "MCP commits",
+            "value": "~395"
+          },
+          {
+            "label": "clinical tools",
+            "value": "42"
+          }
+        ],
+        "tags": [
+          "WelTel",
+          "MCP",
+          "clinician-AI",
+          "job"
+        ],
+        "badges": [
+          {
+            "label": "Job track · AI assistant",
+            "tone": "amber"
+          }
+        ],
+        "tech": "MCP pgvector LangGraph OAuth",
+        "domain": "ai"
+      }
+    },
+    {
+      "type": "card",
+      "id": "card-devops",
+      "props": {
+        "title": "EKS · Terraform · runners",
+        "eyebrow": "WelTel · DevOps (job)",
+        "body": "Self-hosted org runners · multi-AZ VPC · ~570+ infra commits · AWS monthly bill cut −30%.",
+        "metrics": [
+          {
+            "label": "infra commits",
+            "value": "570+"
+          },
+          {
+            "label": "AWS cost drop",
+            "value": "−30%"
+          }
+        ],
+        "tags": [
+          "WelTel",
+          "AWS",
+          "Terraform",
+          "job"
+        ],
+        "badges": [
+          {
+            "label": "Job track · cloud cost"
+          }
+        ],
+        "tech": "EKS Terraform AWS Docker",
+        "domain": "devops"
+      }
+    },
+    {
+      "type": "card",
+      "id": "card-mobile",
+      "props": {
+        "title": "React Native · Amplify",
+        "eyebrow": "WelTel · Mobile (job)",
+        "body": "Mobile foundation · Amplify GraphQL real-time chat · media & push deep-links · 531+ commits · 39+ tickets over ~9 months.",
+        "metrics": [
+          {
+            "label": "mobile commits",
+            "value": "531+"
+          },
+          {
+            "label": "tickets",
+            "value": "39+"
+          }
+        ],
+        "tags": [
+          "WelTel",
+          "React-Native",
+          "Amplify",
+          "job"
+        ],
+        "badges": [
+          {
+            "label": "Job track · mobile"
+          }
+        ],
+        "tech": "React-Native GraphQL Amplify",
+        "domain": "mobile"
+      }
+    },
+    {
+      "type": "card",
+      "id": "card-platform",
+      "props": {
+        "title": "SMS & clinical UI",
+        "eyebrow": "WelTel · Platform (job)",
+        "body": "~105 commits · 5 SMS gateways request→Axios · patient portal test results · task-queue and clinical UI production fixes.",
+        "metrics": [
+          {
+            "label": "platform commits",
+            "value": "105"
+          },
+          {
+            "label": "SMS gateways",
+            "value": "5"
+          }
+        ],
+        "tags": [
+          "WelTel",
+          "Axios",
+          "SMS",
+          "job"
+        ],
+        "tech": "Axios SMS Angular",
+        "domain": "platform"
+      }
+    },
+    {
+      "type": "fishTank",
+      "id": "fish-tank-1",
+      "props": {
+        "renderer": "webgl",
+        "title": "Cat",
+        "fish": [
+          {
+            "slug": "weltel-ai",
+            "title": "WelTel MCP & Clinician AI",
+            "species": "ai",
+            "size": 1,
+            "depth": 0.08,
+            "speed": 0.55,
+            "glow": 1,
+            "school": 0,
+            "tags": [
+              "WelTel",
+              "MCP",
+              "clinician-AI",
+              "job",
+              "LangGraph"
+            ],
+            "blurb": "Greenfield AI gateway — 42 clinical tools, multi-provider Command Center, streaming specialist sub-agent.",
+            "description": "Primary builder of WelTel’s AI layer — Greenfield WelTel MCP Server (~395 commits) exposes 42 clinical tools as controlled skills; Clinician AI Assistant (“Command Center”) in the main product streams live tool calls and charts; multi-provider design (Gemini / OpenAI / offline) plus session memory and MCP external tools.",
+            "metrics": [
+              {
+                "label": "MCP commits",
+                "value": "~395"
+              },
+              {
+                "label": "clinical tools",
+                "value": "42"
+              },
+              {
+                "label": "providers",
+                "value": "3+"
+              }
+            ]
+          },
+          {
+            "slug": "weltel-devops",
+            "title": "WelTel EKS · Terraform · runners",
+            "species": "devops",
+            "size": 0.92,
+            "depth": 0.18,
+            "speed": 0.4,
+            "glow": 0.95,
+            "school": 0,
+            "tags": [
+              "WelTel",
+              "AWS",
+              "Terraform",
+              "EKS",
+              "job"
+            ],
+            "blurb": "Self-hosted org runners, multi-AZ VPC, AWS monthly bill cut −30%.",
+            "description": "DevOps track — ~570+ infra commits covering self-hosted GitHub runners, Terraform multi-AZ VPC, and cloud cost reduction that cut WelTel’s AWS bill by about 30% while keeping clinical deploys reliable.",
+            "metrics": [
+              {
+                "label": "infra commits",
+                "value": "570+"
+              },
+              {
+                "label": "AWS cost",
+                "value": "−30%"
+              },
+              {
+                "label": "runners",
+                "value": "self-hosted"
+              }
+            ]
+          },
+          {
+            "slug": "weltel-mobile",
+            "title": "WelTel React Native · Amplify",
+            "species": "mobile",
+            "size": 0.88,
+            "depth": 0.28,
+            "speed": 0.65,
+            "glow": 0.85,
+            "school": 0,
+            "tags": [
+              "WelTel",
+              "React-Native",
+              "Amplify",
+              "GraphQL",
+              "job"
+            ],
+            "blurb": "Mobile foundation, Amplify GraphQL real-time chat, media & push deep-links — 531+ commits · 39+ tickets.",
+            "description": "Mobile track — React Native + Amplify GraphQL foundation for clinical mobile over ~9 months: real-time chat, media, push deep-links, 531+ commits and 39+ tickets shipping patient/clinician workflows on device.",
+            "metrics": [
+              {
+                "label": "mobile commits",
+                "value": "531+"
+              },
+              {
+                "label": "tickets",
+                "value": "39+"
+              },
+              {
+                "label": "span",
+                "value": "~9 mo"
+              }
+            ]
+          },
+          {
+            "slug": "weltel-platform",
+            "title": "WelTel SMS & clinical UI",
+            "species": "platform",
+            "size": 0.72,
+            "depth": 0.42,
+            "speed": 0.35,
+            "glow": 0.7,
+            "school": 0,
+            "tags": [
+              "WelTel",
+              "Axios",
+              "SMS",
+              "Angular",
+              "job"
+            ],
+            "blurb": "SMS request→Axios across 5 gateways, patient portal test results, clinical UI production fixes (~105 commits).",
+            "description": "Platform track — messaging modernization (request → Axios across Africa’s Talking, Oxygen8, SMSGateway, Mixed2, …), patient portal test results, search debounce, task-queue and clinical UI fixes — ~105 commits of end-to-end full-stack platform work.",
+            "metrics": [
+              {
+                "label": "platform commits",
+                "value": "105"
+              },
+              {
+                "label": "SMS gateways",
+                "value": "5"
+              },
+              {
+                "label": "period",
+                "value": "10 mo"
+              }
+            ]
+          }
+        ],
+        "highlightSlugs": [
+          "weltel-ai",
+          "weltel-devops"
+        ],
+        "curationLabel": "Employer contribution reports",
+        "caption": "Four employer job tracks as specimens — size/glow from impact depth, school groups WelTel work. Text view keeps the matrix cards below."
+      }
+    },
+    {
+      "type": "mcpSandbox",
+      "id": "mcp-sandbox",
+      "props": {}
+    },
+    {
+      "type": "costSim",
+      "id": "cost-sim",
+      "props": {}
+    },
+    {
+      "type": "chart",
+      "id": "chart-master",
+      "props": {
+        "kind": "bar",
+        "title": "WelTel AWS monthly cost (job DevOps) — sample $10k → $7k (−30%)",
+        "series": [
+          {
+            "name": "Pre-Optimization",
+            "points": [
+              {
+                "x": "Legacy cloud setup",
+                "y": 10000
+              }
+            ]
+          },
+          {
+            "name": "Post-Optimization",
+            "points": [
+              {
+                "x": "Self-hosted EKS stack",
+                "y": 7000
+              }
+            ]
+          }
+        ],
+        "caption": "Sample baseline $10k/mo (not the live bill) — self-hosted runners + Terraform VPC at WelTel (employer work)",
+        "unit": "USD / month (sample)"
+      }
+    },
+    {
+      "type": "comparison",
+      "id": "comp-master",
+      "props": {
+        "title": "Three streams — job vs personal OSS",
+        "columns": [
+          {
+            "label": "WelTel (job)"
+          },
+          {
+            "label": "Personal OSS"
+          }
+        ],
+        "rows": [
+          {
+            "label": "Focus",
+            "cells": [
+              "AI / DevOps / Mobile / Platform employment impact",
+              "Whiskers Agent MCP + CatPortfolio SPA"
+            ]
+          },
+          {
+            "label": "AI surface",
+            "cells": [
+              "42-tool WelTel MCP + Clinician Command Center",
+              "Whiskers Agent plugins, GOAP, OAuth gateway"
+            ]
+          },
+          {
+            "label": "Cloud",
+            "cells": [
+              "AWS −30%/mo · self-hosted runners",
+              "Portfolio bake / multi-tenant platform infra"
+            ]
+          },
+          {
+            "label": "Mobile / UI",
+            "cells": [
+              "WelTel RN app 531+ commits",
+              "CatPortfolio matrix GenUI (this site)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "timeline",
+      "id": "timeline-master",
+      "props": {
+        "title": "Recent arc — WelTel job + personal OSS",
+        "items": [
+          {
+            "date": "2026-07",
+            "title": "WelTel Clinician AI + MCP (job)",
+            "body": "Command Center, multi-provider streaming, 42 clinical tools — employer AI track.",
+            "tag": "WelTel AI"
+          },
+          {
+            "date": "2026-06",
+            "title": "WelTel AWS cost & deploy (job)",
+            "body": "Self-hosted EKS runners / Terraform — AWS bill −30%.",
+            "tag": "WelTel DevOps"
+          },
+          {
+            "date": "2026-01",
+            "title": "WelTel SMS modernization (job)",
+            "body": "Five gateways request → Axios; media pipeline hygiene.",
+            "tag": "WelTel Platform"
+          },
+          {
+            "date": "2025-11",
+            "title": "WelTel Mobile foundation (job)",
+            "body": "RN + Amplify GraphQL chat path; 531+ commits over the mobile window.",
+            "tag": "WelTel Mobile"
+          },
+          {
+            "date": "2026",
+            "title": "Whiskers Agent & CatPortfolio (personal OSS)",
+            "body": "Separate open-source MCP platform and agentic portfolio SPA — not WelTel product code.",
+            "tag": "Personal OSS"
+          }
+        ]
+      }
+    },
+    {
+      "type": "composite",
+      "id": "composite-master",
+      "props": {
+        "title": "Full-stack systems — employment + OSS",
+        "layout": {
+          "kind": "split",
+          "gap": "md"
+        },
+        "children": [
+          {
+            "kind": "stack",
+            "children": [
+              {
+                "kind": "text",
+                "markdown": "### WelTel job tracks\n- **DevOps**: AWS **−30%**.\n- **AI**: WelTel MCP (**42 tools**, ~395 commits).\n- **Mobile**: RN app (**531+ commits**, 39+ tickets).\n- **Platform**: SMS Axios + clinical UI (~105 commits)."
+              },
+              {
+                "kind": "badgeCloud",
+                "items": [
+                  "WelTel",
+                  "AWS EKS",
+                  "Terraform",
+                  "MCP",
+                  "React Native",
+                  "Axios"
+                ]
+              }
+            ],
+            "gap": "sm"
+          },
+          {
+            "kind": "stack",
+            "children": [
+              {
+                "kind": "text",
+                "markdown": "### Personal OSS\n- **Whiskers Agent** — LangGraph, OAuth, plugins, GOAP MCP platform.\n- **CatPortfolio** — React 19 matrix GenUI, live `/ask`, bake `?j=`."
+              },
+              {
+                "kind": "quote",
+                "text": "Job impact at WelTel. Platform craft in Whiskers Agent. Storytelling in CatPortfolio — three separate streams.",
+                "cite": "Andrew Liang"
+              },
+              {
+                "kind": "metric",
+                "label": "Indexed job reports",
+                "value": "4 tracks",
+                "delta": "AI · DevOps · Mobile · Platform"
+              }
+            ],
+            "gap": "sm"
+          }
+        ]
+      }
+    },
+    {
+      "type": "starStory",
+      "id": "st1",
+      "props": {
+        "situation": "At WelTel, cloud spend needed a cut, mobile needed a real foundation, and clinicians lacked a safe AI tool surface over live clinical APIs.",
+        "task": "Drive DevOps cost/runner work, ship mobile chat infrastructure, and build the AI layer (MCP + Command Center) without conflating personal OSS projects.",
+        "action": "Self-hosted runners and Terraform multi-AZ; RN + Amplify GraphQL; WelTel MCP (~395 commits, 42 tools) and multi-provider streaming assistant.",
+        "result": "AWS −30%, production mobile messaging, clinician AI with live tools — while Whiskers Agent and CatPortfolio remain separate personal OSS products.",
+        "tags": [
+          "WelTel",
+          "aws",
+          "mcp",
+          "react-native",
+          "job"
+        ]
+      }
+    },
+    {
+      "type": "archDiagram",
+      "id": "a1",
+      "props": {
+        "title": "Personal OSS loop — Whiskers Agent + CatPortfolio",
+        "kind": "mermaid",
+        "source": "flowchart LR\n  wa[Whiskers Agent OSS] --> bake[bake layout / MCP tools]\n  bake --> api[public layout API]\n  spa[CatPortfolio SPA] --> api\n  spa --> ask[\"/ask live GenUI\"]\n  ask --> wa\n  job[WelTel job reports] -.->|context only| wa"
+      }
+    },
+    {
+      "type": "codeSnippet",
+      "id": "c1",
+      "props": {
+        "lang": "ts",
+        "code": "// loadJobLayout(shortId) → GET /api/portfolio/public/layout/{id}\n// Backend bakes from portfolio projects (e.g. WelTel job tracks) + fragments.\nexport async function loadJobLayout(jobId: string) {\n  const res = await fetch(`${whiskersBaseUrl()}/api/portfolio/public/layout/${jobId}`);\n  if (!res.ok) return loadBaked(); // fail-open to default matrix\n  return LayoutSchema.parse(await res.json());\n}",
+        "caption": "CatPortfolio — job layout fetch (personal OSS SPA talking to Whiskers Agent)"
+      }
+    },
+    {
+      "type": "prose",
+      "id": "pr1",
+      "props": {
+        "markdown": "## How the streams fit\n\n**WelTel job work** (AI, DevOps, mobile, platform) is employer impact — sourced from contribution reports under `weltelprojects/`.\n\n**Whiskers Agent** is a **personal OSS** MCP platform (LangGraph, OAuth, plugins, portfolio bake). It is not WelTel product code.\n\n**CatPortfolio** is this **agentic portfolio SPA**: Zod layout contract, matrix `meta.dag`, live `/ask`, and `?j=` baked resumes.\n\n| Stream | Kind | Headline |\n| --- | --- | --- |\n| WelTel AI / DevOps / Mobile / Platform | Job | 42 tools · −30% AWS · 531+ mobile commits · SMS Axios |\n| Whiskers Agent | Personal OSS | MCP gateway platform + agent runtime |\n| CatPortfolio | Personal OSS | Matrix GenUI portfolio you are reading |"
+      }
+    },
+    {
+      "type": "quickActions",
+      "id": "cta-quick",
+      "props": {
+        "prompt": "Ask about Andrew's work (WelTel job vs personal OSS):",
+        "actions": [
+          {
+            "label": "WelTel AWS cost",
+            "prompt": "How did WelTel AWS costs drop 30% on the job DevOps track?"
+          },
+          {
+            "label": "WelTel MCP (job)",
+            "prompt": "What is the WelTel MCP server and the 42 clinical tools from the job AI track?"
+          },
+          {
+            "label": "WelTel Mobile (job)",
+            "prompt": "Summarize WelTel Mobile work: 531+ commits and Amplify GraphQL chat."
+          },
+          {
+            "label": "Whiskers Agent (OSS)",
+            "prompt": "How is Whiskers Agent different from WelTel job work as a personal OSS MCP platform?"
+          },
+          {
+            "label": "CatPortfolio (OSS)",
+            "prompt": "How does CatPortfolio agentic layout bake and matrix GenUI work?"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -9,7 +9,8 @@ services:
     ports:
       - "11000:8080"          # access the site at http://localhost:11000
     env_file:
-      - .env                  # gitignored; see .env.example (OCT_BASE_URL, OCT_API_KEY, OCT_ASK_TIMEOUT_MS)
+      - path: .env            # gitignored; see .env.example (OCT_BASE_URL, OCT_API_KEY, OCT_ASK_TIMEOUT_MS)
+        required: false       # so the cloud image below starts without one
     environment:
       - NODE_ENV=production
       - OCT_BASE_URL=${OCT_BASE_URL:-}
@@ -19,6 +20,25 @@ services:
       # Runtime profile pieces — drop a JSON file here + list it in index.json,
       # refresh the page, no rebuild. Shadows the copy baked into the image.
       - ./public/profile-pieces:/usr/share/nginx/html/profile-pieces:ro
+
+  # ── The Google Cloud image, run here (server/README.md) ─────────────────────
+  # Needs no .env and no home backend:  docker compose --profile cloud up --build catportfolio-cloud
+  catportfolio-cloud:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: catportfolio-cloud
+    read_only: true
+    ports:
+      - "11002:8080"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-off}      # or gemini-api, with GEMINI_API_KEY set
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - VISITOR_DIR=/data/visitor
+    tmpfs:
+      - /data/visitor:uid=65532,gid=65532
+    profiles:
+      - cloud
 
   # ── Optional: local dev server (hot-reload, no build step) ──────────────────
   catportfolio-dev:

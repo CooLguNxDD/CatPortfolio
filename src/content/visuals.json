@@ -152,7 +152,7 @@
     "search": "Find a fish or ask a question"
   },
   "ask": {
-    "footnote": "Questions are stored, shortened if long. Page changes vanish on reload."
+    "footnote": "Questions are not stored. Page changes vanish on reload."
   },
   "tour": [
     {

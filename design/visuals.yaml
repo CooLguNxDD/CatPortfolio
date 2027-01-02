@@ -121,7 +121,7 @@ tank:
 
 ask:
   # Under the question box. Must stay true of the backend the site talks to.
-  footnote: Questions are stored, shortened if long. Page changes vanish on reload.
+  footnote: Questions are not stored. Page changes vanish on reload.
 
 # First-run tour of the 3D tank: one picture and one line per card.
 tour:

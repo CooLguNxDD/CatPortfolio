@@ -100,6 +100,13 @@ describe("public safety CLI", () => {
     expect(scanText(`"${origin}", "${"localhost" + ":4321"}"`, path).join()).toContain("host:port")
   })
 
+  it("allows the shared storage host but not a bucket on it", () => {
+    const host = ["storage", "googleapis", "com"].join(".")
+    expect(scanText(`gcloud services enable ${host}`, "deploy/gcp/deploy.sh")).toEqual([])
+    expect(scanText(`const source="https://${host}/private-bucket/a.json"`, "dist/assets/sample.js").join()).toContain("bucket")
+    expect(scanText(`https://private-bucket.${host}/a.json`, "docs/a.md").join()).toContain("hostname")
+  })
+
   it("reports every affected line", () => {
     const result = scan(["10", "21", "3", "4"].join(".") + "\n" + "ghp_" + "A".repeat(36))
     expect(result.status).toBe(1)

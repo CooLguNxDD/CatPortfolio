@@ -38,6 +38,16 @@ function makeLayout(): Layout {
 }
 
 describe("mergeBlockPatch", () => {
+  it("a tank patch with only fish keeps the page's own label and title", () => {
+    const tank = (props: object) => ({ type: "fishTank", id: "tank", props }) as unknown as Block
+    const base = makeLayout()
+    base.blocks.push(tank({ title: "Cat", curationLabel: "SRE at Acme", fish: [], highlightSlugs: ["a"] }))
+    const next = mergeBlockPatch(base, { blocks: [tank({ fish: [{ slug: "b" }], highlightSlugs: ["b"] })] })
+    expect(next.blocks.at(-1)?.props).toEqual({
+      title: "Cat", curationLabel: "SRE at Acme", fish: [{ slug: "b" }], highlightSlugs: ["b"],
+    })
+  })
+
   it("replaces a block in place and leaves the rest untouched", () => {
     const base = makeLayout()
     const next = mergeBlockPatch(base, { blocks: [card("card-a", "A2")] })

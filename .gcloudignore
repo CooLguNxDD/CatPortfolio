@@ -1,0 +1,14 @@
+# What `gcloud builds submit` must not upload. server/Dockerfile copies by name as well.
+.git
+.gitignore
+.env
+.env.*
+node_modules
+dist
+.claude
+.github
+e2e
+goals
+graphify-out
+playwright-report
+test-results

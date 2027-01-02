@@ -1,0 +1,39 @@
+# Backend verification (server/, deploy/gcp/). Verifies, never deploys and holds no cloud credentials.
+name: backend
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "deploy/gcp/**"
+      - "src/content/**"
+      - "public/profile-pieces/**"
+      - ".github/workflows/backend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  # Not named "verify": main's merge rule requires that name, and it must mean ci.yml's job alone.
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: test -z "$(gofmt -l server)"
+      - run: go -C server vet ./...
+      - run: go -C server test -race ./...
+      - run: shellcheck -x -P deploy/gcp deploy/gcp/*.sh
+      - run: bash deploy/gcp/deploy.sh ci-dry-run-project --dry-run
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f server/Dockerfile -t catportfolio-cloud .
+      - run: docker run -d --read-only -p 8080:8080 catportfolio-cloud
+      - run: bash deploy/gcp/check.sh "http://$(hostname):8080"

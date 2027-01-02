@@ -1,0 +1,180 @@
+{
+  "status": "success",
+  "summary": "Added **Whiskers Agent (personal OSS)** to the tank. Personal open source MCP platform: LangGraph agents, OAuth gateway and plugin tools.",
+  "focus_slug": "whiskers-agent",
+  "highlight_slugs": [
+    "whiskers-agent"
+  ],
+  "blocks": [
+    {
+      "id": "fish-tank-1",
+      "props": {
+        "fish": [
+          {
+            "blurb": "Greenfield AI gateway — 42 clinical tools, multi-provider Command Center, streaming specialist sub-agent.",
+            "depth": 0.08,
+            "description": "Primary builder of WelTel’s AI layer — Greenfield WelTel MCP Server (~395 commits) exposes 42 clinical tools as controlled skills; Clinician AI Assistant (“Command Center”) in the main product streams live tool calls and charts; multi-provider design (Gemini / OpenAI / offline) plus session memory and MCP external tools.",
+            "glow": 1,
+            "metrics": [
+              {
+                "label": "MCP commits",
+                "value": "~395"
+              },
+              {
+                "label": "clinical tools",
+                "value": "42"
+              },
+              {
+                "label": "providers",
+                "value": "3+"
+              }
+            ],
+            "school": 0,
+            "size": 1,
+            "slug": "weltel-ai",
+            "species": "ai",
+            "speed": 0.55,
+            "tags": [
+              "WelTel",
+              "MCP",
+              "clinician-AI",
+              "job",
+              "LangGraph"
+            ],
+            "title": "WelTel MCP \u0026 Clinician AI"
+          },
+          {
+            "blurb": "Self-hosted org runners, multi-AZ VPC, AWS monthly bill cut −30%.",
+            "depth": 0.18,
+            "description": "DevOps track — ~570+ infra commits covering self-hosted GitHub runners, Terraform multi-AZ VPC, and cloud cost reduction that cut WelTel’s AWS bill by about 30% while keeping clinical deploys reliable.",
+            "glow": 0.95,
+            "metrics": [
+              {
+                "label": "infra commits",
+                "value": "570+"
+              },
+              {
+                "label": "AWS cost",
+                "value": "−30%"
+              },
+              {
+                "label": "runners",
+                "value": "self-hosted"
+              }
+            ],
+            "school": 0,
+            "size": 0.92,
+            "slug": "weltel-devops",
+            "species": "devops",
+            "speed": 0.4,
+            "tags": [
+              "WelTel",
+              "AWS",
+              "Terraform",
+              "EKS",
+              "job"
+            ],
+            "title": "WelTel EKS · Terraform · runners"
+          },
+          {
+            "blurb": "Mobile foundation, Amplify GraphQL real-time chat, media \u0026 push deep-links — 531+ commits · 39+ tickets.",
+            "depth": 0.28,
+            "description": "Mobile track — React Native + Amplify GraphQL foundation for clinical mobile over ~9 months: real-time chat, media, push deep-links, 531+ commits and 39+ tickets shipping patient/clinician workflows on device.",
+            "glow": 0.85,
+            "metrics": [
+              {
+                "label": "mobile commits",
+                "value": "531+"
+              },
+              {
+                "label": "tickets",
+                "value": "39+"
+              },
+              {
+                "label": "span",
+                "value": "~9 mo"
+              }
+            ],
+            "school": 0,
+            "size": 0.88,
+            "slug": "weltel-mobile",
+            "species": "mobile",
+            "speed": 0.65,
+            "tags": [
+              "WelTel",
+              "React-Native",
+              "Amplify",
+              "GraphQL",
+              "job"
+            ],
+            "title": "WelTel React Native · Amplify"
+          },
+          {
+            "blurb": "SMS request→Axios across 5 gateways, patient portal test results, clinical UI production fixes (~105 commits).",
+            "depth": 0.42,
+            "description": "Platform track — messaging modernization (request → Axios across Africa’s Talking, Oxygen8, SMSGateway, Mixed2, …), patient portal test results, search debounce, task-queue and clinical UI fixes — ~105 commits of end-to-end full-stack platform work.",
+            "glow": 0.7,
+            "metrics": [
+              {
+                "label": "platform commits",
+                "value": "105"
+              },
+              {
+                "label": "SMS gateways",
+                "value": "5"
+              },
+              {
+                "label": "period",
+                "value": "10 mo"
+              }
+            ],
+            "school": 0,
+            "size": 0.72,
+            "slug": "weltel-platform",
+            "species": "platform",
+            "speed": 0.35,
+            "tags": [
+              "WelTel",
+              "Axios",
+              "SMS",
+              "Angular",
+              "job"
+            ],
+            "title": "WelTel SMS \u0026 clinical UI"
+          },
+          {
+            "blurb": "Personal open source MCP platform: LangGraph agents, OAuth gateway and plugin tools.",
+            "depth": 0.2,
+            "description": "A personal open source MCP platform, separate from any employer. A gateway takes natural language from a console or CLI, routes it with GOAP planning and embeddings, and runs plugin tools across several model providers. It also bakes the tailored layouts this portfolio can show.",
+            "glow": 0.8,
+            "link": {
+              "href": "https://github.com/CooLguNxDD/OpenCat-Mcp-Full",
+              "label": "Source on GitHub"
+            },
+            "school": 2,
+            "size": 0.8,
+            "slug": "whiskers-agent",
+            "species": "ai",
+            "speed": 0.5,
+            "tags": [
+              "personal OSS",
+              "MCP",
+              "LangGraph",
+              "OAuth",
+              "agents",
+              "plugins"
+            ],
+            "title": "Whiskers Agent (personal OSS)"
+          }
+        ],
+        "highlightSlugs": [
+          "whiskers-agent"
+        ]
+      },
+      "type": "fishTank"
+    }
+  ],
+  "patched_block_ids": [
+    "fish-tank-1"
+  ]
+}

@@ -23,6 +23,13 @@ const HOSTS = new Set([
   "chevrotain.io", "langium.org", "en.wikipedia.org", // Mermaid parser documentation/attribution.
   "redux.js.org", "redux-toolkit.js.org", "bit.ly", // Recharts bundled dependency diagnostics.
   "docs.google.com", // Declared external context source in design/sources.yaml.
+  // Google Cloud's shared public endpoints and registries used by server/ and deploy/gcp/. A deployed
+  // service address or bucket belongs to one project and must still fail.
+  "cloud.google.com", "docs.cloud.google.com", "console.cloud.google.com", "shell.cloud.google.com", "aistudio.google.com",
+  "aiplatform.googleapis.com", "generativelanguage.googleapis.com", "www.googleapis.com",
+  "run.googleapis.com", "cloudbuild.googleapis.com", "artifactregistry.googleapis.com",
+  "storage.googleapis.com", "iam.googleapis.com", "iam.gserviceaccount.com", "gcr.io", "docker.pkg.dev",
+  "golang.org", // Go module paths.
 ])
 // Reserved documentation domains: allowed only in existing fixtures, never page content/dist.
 const EXAMPLE_FILES = new Set([
@@ -34,6 +41,8 @@ const DEV_FILES = new Set([
   "scripts/gen-layout.ts", "scripts/gen-themes.ts", "scripts/gen-fragments.ts",
   "scripts/check-public-safety.mjs", // The scanner's explicit loopback policy constants, not deployment coordinates.
 ])
+// Our own shell scripts: ".sh" is also a public DNS suffix.
+const SCRIPT_NAMES = new Set(["docker-entrypoint.sh", "deploy.sh", "check.sh", "settings.sh"])
 function devFile(path) {
   return DEV_FILES.has(path) || /^(?:src|scripts)\/.*\/__tests__\/[^/]+\.[cm]?[jt]sx?$/.test(path)
 }
@@ -41,7 +50,7 @@ function devFile(path) {
 // text (including config and dotfiles). dist JS is deliberately NOT excluded as vendored.
 function excluded(path) {
   return /(?:^|\/)(?:node_modules|\.git)(?:\/|$)/.test(path)
-    || /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$/.test(path)
+    || /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum)$/.test(path)
     || path.startsWith("playwright-report/") // Generated third-party HTML reporter, never shipped by Vite.
 }
 
@@ -51,6 +60,8 @@ const URL_HOST = /(?:\b(?:https?|wss?|ftp):\/\/|(?<=["'(])\/\/)([a-z\d][^\s/<>"'
 // Bare network names (URLs also catch single-label hosts and any suffix). Source member
 // access/file extensions are not DNS. Recognise public DNS suffixes plus private-network suffixes.
 const BARE_HOST = /(?<![^\s"'`@/<>(])(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+(?:com|net|org|io|dev|app|ai|co|me|edu|gov|uk|ca|de|fr|jp|au|us|eu|info|biz|xyz|tech|cloud|online|site|in|ly|sh|gg|internal|local|lan|home|test|invalid|example)\b(?![\w.-]|\s*\(|=[^=]|:[a-z])/gi
+// The shared storage host is public; a bucket name after it is one project's.
+const BUCKET_URL = /storage\.googleapis\.com(?::\d+)?\/[\w.-]/i
 const SECRETS = [
   /\bsk-(?:ant-)?[a-z\d_-]{16,}/i,
   /\b(?:ghp_|github_pat_)[a-z\d_]{16,}/i,
@@ -79,7 +90,7 @@ function isSyntaxEndpoint(match, line, path) {
   if (/\.css$/.test(path) && /(?:^|[;{])\s*$/.test(line.slice(0, match.index))) return true
   if (path === "design/fish/tank3d-extract.js" && host === "school" && /(?:^|[,{}])\s*$/.test(line.slice(0, match.index))) return true
   if (path === "src/render/LayoutRenderer.tsx" && host === "cols" && line.includes("// Explicit level.cols")) return true
-  if ((path === "Dockerfile" || path === "docker-compose.yml") && /(?:FROM|image:)\s+[^\s]*$/.test(line.slice(0, match.index))) return true
+  if ((path === "Dockerfile" || path === "server/Dockerfile" || path === "docker-compose.yml") && /(?:FROM|image:)\s+[^\s]*$/.test(line.slice(0, match.index))) return true
   // In minified JS only a literal authority (or URL authority) is an endpoint;
   // `a: 99` object properties and ternaries are not endpoints.
   if (/^dist\/.*\.js$/.test(path) && !/(?:["'`]|\/\/)$/.test(line.slice(0, match.index))) return true
@@ -118,13 +129,14 @@ export function scanText(text, path) {
         if (!routerSentinel && !workerDevOrigin(match, line, path) && !allowedHost(host, path)) rules.add("hostname")
       } catch { rules.add("hostname") }
     }
+    if (BUCKET_URL.test(line)) rules.add("bucket")
     const minified = /^dist\/.*\.js$/.test(path)
     for (const match of line.matchAll(BARE_HOST)) {
       // Minified JS: member access is not DNS, but a string literal that is exactly a
       // hostname is a leaked config value (e.g. a baked backend name), so check those.
       if (minified && !(/["'`]$/.test(line.slice(0, match.index)) && line[match.index + match[0].length] === line[match.index - 1])) continue
       // File names/import paths with recognised source extensions are not DNS names.
-      if (match[0] === "docker-entrypoint.sh" || match[0] === "env.example") continue
+      if (SCRIPT_NAMES.has(match[0]) || match[0] === "env.example") continue
       if (/\.(?:xyz|xy|rgba)$/.test(match[0]) && /\.(?:[jt]s|glsl)$/.test(path) && /^\s*[;,)]/.test(line.slice(match.index + match[0].length))) continue
       if (match[0] === "import.meta.env.DEV") continue
       // Reviewed property references in source/design documentation, not DNS names.
