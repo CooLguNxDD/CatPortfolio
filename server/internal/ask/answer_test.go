@@ -206,8 +206,16 @@ func TestAnswerRouting(t *testing.T) {
 		"show brings a missing project in": {"Show all MCP agent tooling", page, stubDrafter{draft: good}, stubSaver{}, func(e Envelope, _ Trace) bool {
 			return len(e.Blocks) == 1 && e.Blocks[0]["type"] == "fishTank" && slices.Contains(e.HighlightSlugs, "whiskers-agent")
 		}},
+		"show brings in the project in focus": {"Show CatPortfolio", page, stubDrafter{draft: Draft{Answer: "a", FocusSlug: "catportfolio"}}, stubSaver{}, func(e Envelope, _ Trace) bool {
+			return len(e.Blocks) == 1 && e.Blocks[0]["type"] == "fishTank" && e.FocusSlug == "catportfolio" && slices.Equal(e.HighlightSlugs, []string{"catportfolio"}) &&
+				!slices.ContainsFunc(e.Recommendations, func(r Recommendation) bool { return r.Slug == "catportfolio" })
+		}},
+		"a question never changes the tank": {"Tell me about CatPortfolio", page, stubDrafter{draft: Draft{Answer: "a", FocusSlug: "catportfolio"}}, stubSaver{}, func(e Envelope, _ Trace) bool {
+			return len(e.Blocks) == 0 && e.FocusSlug == "" && e.Recommendations[0].Slug == "catportfolio"
+		}},
 		"a tank with unknown fish is not rebuilt": {"Add it", map[string]any{"tank_slugs": foreign["tank_slugs"], "add_slugs": []string{"catportfolio"}}, nil, stubSaver{}, func(e Envelope, _ Trace) bool {
-			return len(e.Blocks) == 1 && e.Blocks[0]["type"] == "card" && e.FocusSlug == "" && len(e.HighlightSlugs) == 0
+			return len(e.Blocks) == 1 && e.Blocks[0]["type"] == "card" && e.FocusSlug == "" && len(e.HighlightSlugs) == 0 &&
+				strings.Contains(e.Summary, "as a card")
 		}},
 		"show with unknown fish: the missing project is the card, the rest stay offered": {"Show all MCP agent tooling",
 			map[string]any{"tank_slugs": []string{"weltel-ai", "from-another-bake"}}, stubDrafter{draft: Draft{Answer: "a", FocusSlug: "weltel-ai",

@@ -93,6 +93,7 @@
       "project": "**{title}**\n\n{description}",
       "metric": "- {label}: {value}",
       "added": "Added **{title}** to the tank. {blurb}",
+      "added_card": "I can't add fish to this view, so here is **{title}** as a card. {blurb}",
       "add_unknown": "I don't have a project by that name to add.",
       "recommend_reason": "Another project worth a look",
       "bake_answer": "Here is a view for **{role}** at **{company}**. It puts {titles} first. You can share it with the link above.",

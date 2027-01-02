@@ -54,4 +54,6 @@ Without a model it answers from the project data alone. For model answers on you
 | `EXTRA_ORIGINS` | more sites that may call the API, besides `cors.origins` |
 
 Daily counts for everyone (model calls, saved views) are kept in the visitor folder, so they survive a
-restart. The limits per visitor live in memory. Both are exact with one instance, which is the default.
+restart. They are exact with one instance, which is the default; two instances taking at the same moment can
+pass the cap by a call each. The limits per visitor live in memory and are approximate: a restart, or a full
+table that drops a visitor who still had some left, starts their day over.

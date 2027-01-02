@@ -94,6 +94,9 @@ say "Starting the site"
 # The image runs as user 65532, so the mounted buckets must belong to it. implicit-dirs: an uploaded
 # layouts/x.json has no folder object, and without this the site would not see it.
 mount="implicit-dirs=true;uid=65532;gid=65532"
+# The daily counts live in the visitor bucket. Two instances overlap while a new version starts, and the
+# default cache would let one read a count that is a minute old.
+visitor_mount="$mount;metadata-cache-ttl-secs=0"
 change run deploy "$SERVICE" --image="$image" --region="$REGION" --service-account="$run_id" \
   --allow-unauthenticated --execution-environment=gen2 --port=8080 \
   --cpu="$CPU" --memory="$MEMORY" --concurrency="$CONCURRENCY" --timeout="$TIMEOUT" \
@@ -101,7 +104,7 @@ change run deploy "$SERVICE" --image="$image" --region="$REGION" --service-accou
   --startup-probe="httpGet.path=/api/health,periodSeconds=2,failureThreshold=30,timeoutSeconds=1" \
   --clear-volumes \
   --add-volume="mount-path=/data/content,type=cloud-storage,bucket=$content,readonly=true,mount-options=$mount" \
-  --add-volume="mount-path=/data/visitor,type=cloud-storage,bucket=$visitor,mount-options=$mount" \
+  --add-volume="mount-path=/data/visitor,type=cloud-storage,bucket=$visitor,mount-options=$visitor_mount" \
   --update-env-vars="TRUSTED_PROXY_HOPS=1,GOOGLE_CLOUD_PROJECT=$project,CONTENT_DIR=/data/content,VISITOR_DIR=/data/visitor,LLM_PROVIDER=$LLM_PROVIDER,LLM_MODEL=$LLM_MODEL,LLM_DAILY_CALLS=$LLM_DAILY_CALLS"
 [[ -n "$dry" ]] && exit 0
 
