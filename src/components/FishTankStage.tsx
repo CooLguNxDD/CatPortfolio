@@ -22,6 +22,8 @@ import { TankTutorial } from "@/components/fish/TankTutorial"
 import { ChatPanel } from "@/components/chat/ChatPanel"
 import { useFishTank } from "@/hooks/useFishTank"
 import { useTankHotkeys } from "@/hooks/useTankHotkeys"
+import { useStill } from "@/hooks/useStill"
+import { useTankHud } from "@/hooks/useTankHud"
 import { useFocusTrap } from "@/hooks/useFocusTrap"
 import { fishBus } from "@/fish/fishBus"
 import { useChatStore, useFishTankStore, usePreferencesStore } from "@/store"
@@ -31,6 +33,7 @@ import type { DemoSearch } from "@/router"
 import { cn } from "@/lib/utils"
 import "@/styles/fish-tank.css"
 import "@/styles/tank-hud.css"
+import "@/styles/tank-console.css"
 
 export interface FishTankStageProps {
   layout: Layout
@@ -45,6 +48,8 @@ export function FishTankStage({
   className,
 }: FishTankStageProps) {
   const tank = useFishTank(layout)
+  const hud = useTankHud(tank.scene.tankTheme)
+  const still = useStill()
   const [askOpen, setAskOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // Scene controls panel — one expanded panel at a time with Ask / dossier.
@@ -298,6 +303,9 @@ export function FishTankStage({
       className={cn("ft-stage", className)}
       data-fishtank-stage={tank.tankScene}
       data-ask-open={askOpen ? "true" : undefined}
+      data-console-open={controlsOpen ? "true" : undefined}
+      data-still={still ? "true" : undefined}
+      style={hud.style}
     >
       {/* Floating actions, not a second sticky header */}
       <div className="ft-top-actions">
@@ -319,6 +327,7 @@ export function FishTankStage({
           fish={tank.fish}
           immersive
           highlightSlugs={tank.scene.highlightSlugs}
+          authoredEnvironment={tank.scene.tankTheme}
           className="relative h-full w-full min-h-[min(70vh,720px)]"
         />
       </div>
@@ -346,6 +355,7 @@ export function FishTankStage({
         open={controlsOpen}
         onClose={() => setControlsOpen(false)}
         showBake={Boolean(layout.meta?.tailored || demoSearch.j)}
+        hud={hud}
       />
 
       <TankTutorial open={tutorialOpen} onClose={closeTutorial} />

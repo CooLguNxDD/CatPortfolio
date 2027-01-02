@@ -66,6 +66,15 @@ describe("sanitizePersistedPreferences", () => {
     expect(() => sanitizePersistedPreferences({ notifications: "garbage" })).not.toThrow()
   })
 
+  it.each([
+    ["kelp", "kelp"],
+    ["a-theme-that-was-removed", null],
+    [7, null],
+    [undefined, null],
+  ])("tankEnv %s loads as %s", (stored, want) => {
+    expect(sanitizePersistedPreferences({ tankEnv: stored }).tankEnv).toBe(want)
+  })
+
   it("tankTutorialSeen is true only for a literal true", () => {
     expect(sanitizePersistedPreferences({ tankTutorialSeen: true }).tankTutorialSeen).toBe(true)
     expect(sanitizePersistedPreferences({ tankTutorialSeen: "yes" }).tankTutorialSeen).toBe(false)

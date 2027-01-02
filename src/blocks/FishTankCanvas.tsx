@@ -1,6 +1,6 @@
 /**
  * Three.js fish-tank renderer — the only module that imports `three`.
- * Math: fishTankLayout · meshes: fish/speciesMeshes · tokens: fishTankTokens.
+ * Math: fishTankLayout · meshes: fish/gen · water, scenery, schools: fish/scene · tokens: fishTankTokens.
  * Dossier/HUD live in React components (react-app-guide: views stay DOM, canvas is WebGL only).
  *
  * Interaction wiring (see design/fish/README.md + fish/fishBus.ts): focus,
@@ -18,7 +18,6 @@
 
 import { useEffect, useRef } from "react"
 import * as THREE from "three"
-import { attachRiggedGiantCat } from "@/object3D/Cat/mesh/riggedGiantCat"
 import { useFishTankStore } from "@/store"
 import { fishBus } from "@/fish/fishBus"
 import { createFrameChannel } from "@/fish/frameChannel"
@@ -33,8 +32,6 @@ import {
   FLOOR_Y,
   SWIM_Y_MIN,
   SWIM_Y_MAX,
-  TANK_HEIGHT,
-  TANK_CENTER_Y,
   TANK_HALF_W,
   TANK_HALF_D,
   SURFACE_RADIUS,
@@ -57,36 +54,19 @@ import {
   type Vec3,
 } from "./fishTankLayout"
 import {
-  mixHex,
   resolveCircadianPhase,
   resolveTankThemePalette,
   tokenToHex,
   SPECIES_FALLBACK_HEX,
   SPECIES_TOKEN,
-  speciesTicker,
   resolveTankQuality,
-  SUN_DIR,
   type CircadianMode,
   type TankThemePalette,
 } from "./fishTankTokens"
-import { applyCircadian } from "./fishTankCircadian"
 import {
   CAMERA_CONFIG,
   RAYCAST_CONFIG,
-  LIGHT_CONFIG,
-  BACKDROP_CONFIG,
-  GLASS_CONFIG,
-  FLOOR_CONFIG,
-  CAUSTIC_CONFIG,
-  GODRAY_CONFIG,
-  ROCK_CONFIG,
-  CRYSTAL_PLACEMENT_CONFIG,
-  SEAWEED_PLACEMENT_CONFIG,
-  CORAL_PLACEMENT_CONFIG,
   PARTICLE_CONFIG,
-  MINNOW_CONFIG,
-  BUBBLE_CONFIG,
-  MOTE_CONFIG,
   WAKE_CONFIG,
   SHOCKWAVE_CONFIG,
   PELLET_CONFIG,
@@ -96,38 +76,22 @@ import {
   POST_CONFIG,
   ANCHOR_CONFIG,
   SONAR_CONFIG,
-  FISH_GLTF_CONFIG,
-  SHADOW_CONFIG,
-  PLANT_MATERIAL_CONFIG,
-  resolveFishTankTuning,
-  resolveBloomTuning,
 } from "./fishTankConfig"
-import { createSkyMaterial, type SkyMaterial } from "@/fish/shaders/skyShader"
-import {
-  buildCoral,
-  buildCyberCrystal,
-  buildFishMesh,
-  buildPointSprite,
-  buildSeaweed,
-  type BuiltFish,
-} from "@/fish/speciesMeshes"
-import { populateSeabedDecor } from "@/fish/seabedFlora"
-import { AmbientFishShoal } from "@/fish/ambientSchool"
-import { shouldLoadGltfHeroes, shouldLoadGltfScenery } from "@/fish/gltfQuality"
-import {
-  buildGiantCatMesh,
-  createCatAnimationState,
-  stepCatAnimation,
-} from "@/object3D/Cat"
-import { createCausticMaterial } from "@/fish/shaders/causticShader"
-import { createGodRayMaterial, type GodRayMaterial } from "@/fish/shaders/godRayShader"
-import { createWaterMaterial } from "@/fish/shaders/waterShader"
-import { patchMaterialCaustics } from "@/fish/shaders/causticProjection"
-import { installBeerLambertFog } from "@/fish/shaders/absorption"
+import { buildPointSprite } from "@/fish/pointSprite"
+import { createCatAnimationState, stepCatAnimation } from "@/object3D/Cat/mesh/catGiantMesh"
+import { DEFAULT_TANK_ENVIRONMENT } from "@/fish/env/environments"
+import { assetFactory } from "@/fish/gen/client"
+import { heroSpecies } from "@/fish/heroSpecies"
+import { FishTags } from "@/components/fish/FishTags"
+import { liftTag, pickLevels, tagRect, type Rect, type TagBox, type TagLevel } from "@/fish/labelLayout"
+import { createRenderScale, isSoftwareGl } from "@/fish/renderScale"
+import { Hero } from "@/fish/scene/hero"
+import { TankCat } from "@/fish/scene/tankCat"
+import type { Threat } from "@/fish/scene/schools"
+import { TankWorld } from "@/fish/scene/world"
 import { createTankComposer } from "@/fish/postprocessing/tankComposer"
 import { createHoloReticle } from "@/fish/components/HoloReticle"
 import { createArchHologram } from "@/fish/components/ArchHologram"
-import { createMinnowField } from "@/fish/minnowField"
 import { createCursorTracker, isFleeOnset, type CursorIntent } from "@/fish/cursorIntent"
 import { worldYForDepth } from "@/fish/bathymetry"
 import { projectSonarBlips, type SonarSource, type SonarBlip } from "@/fish/sonarProjection"
@@ -167,6 +131,14 @@ export interface FishTankCanvasProps {
   themeKey?: string
   /** Day/night cycle mode; `auto` follows the visitor's local clock. */
   circadian?: CircadianMode
+  /** Environment id (fish/env/environments.json); swapped in place, never a remount. */
+  environment?: string
+}
+
+/** What draws the tank, or "" when the browser keeps it secret. */
+function glName(gl: WebGLRenderingContext | WebGL2RenderingContext): string {
+  const info = gl.getExtension("WEBGL_debug_renderer_info")
+  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "")
 }
 
 /** Domain accent → three.js Color (oklch tokens resolved via browser). */
@@ -176,6 +148,34 @@ function domainColor(species: string): THREE.Color {
   const key = SPECIES_TOKEN[sp] || "accent-platform"
   const hex = tokenToHex(key, Number.parseInt(fallback.slice(1), 16))
   return new THREE.Color(hex)
+}
+
+/** A project tag, measured once its words are on the page. */
+interface FishTag {
+  el: HTMLElement
+  sizes: TagBox["sizes"]
+  level: TagLevel
+  /** Where it was drawn last, for pointing and clicking. */
+  rect: Rect | null
+}
+
+function measureTag(el: HTMLElement): TagBox["sizes"] {
+  const [animal, line] = LABEL_CONFIG.animalSize
+  const words = el.querySelector<HTMLElement>(".ft-tag-words")
+  const name = el.querySelector<HTMLElement>(".ft-tag-name")
+  const open = (w = 0) => animal + w + LABEL_CONFIG.paddingRightPx
+  const sizes = [[animal, line], [open(name?.offsetWidth), line], [open(words?.offsetWidth), Math.max(line, words?.offsetHeight ?? 0)]] as const
+  sizes.forEach(([w, h], i) => {
+    el.style.setProperty(`--w${i + 1}`, `${w}px`)
+    el.style.setProperty(`--h${i + 1}`, `${h}px`)
+  })
+  return sizes
+}
+
+/** 0 while the tank is seen from the room, 1 once the camera has dived below its surface. */
+function openWater(prog: number, cameraY: number): number {
+  const ease = (t: number) => t * t * (3 - 2 * t)
+  return ease(clamp((prog - 0.12) / 0.2, 0, 1)) * ease(clamp((WATER_Y + 1 - cameraY) / 3, 0, 1))
 }
 
 /** Wrap an angle delta into (-π, π] so banking doesn't spike at the seam. */
@@ -193,10 +193,13 @@ export default function FishTankCanvas({
   highlightSlugs = NO_HIGHLIGHTS,
   themeKey = "default",
   circadian = "auto",
+  environment = DEFAULT_TANK_ENVIRONMENT,
 }: FishTankCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const circadianRef = useRef(circadian)
   circadianRef.current = circadian
+  const environmentRef = useRef(environment)
+  environmentRef.current = environment
   const applyPaletteRef = useRef<((mode: CircadianMode) => void) | null>(null)
 
   // Scene lifetime is keyed on *roster* identity, not array identity. An
@@ -259,53 +262,24 @@ export default function FishTankCanvas({
     })
 
     const phase = resolveCircadianPhase(new Date(), circadian)
-    let palette: TankThemePalette = applyCircadian(resolveTankThemePalette(), phase)
-    const light = palette.light
-    let tuning = resolveFishTankTuning(light)
+    let palette: TankThemePalette = resolveTankThemePalette(phase)
     const quality = resolveTankQuality()
-    // Night fauna drift instead of darting (Pillar 5) — folded into the same
-    // multiplier the reduced-motion tier already uses to freeze the tank.
+    const tier = quality.tier === "high" ? 1 : 0
+    // Night fauna drift instead of darting.
     let faunaScale = palette.faunaTimeScale
 
-    // Shared clock + strength for the world-space caustic injection. Every lit
-    // surface samples the same field, so ripples stay continuous across the
-    // seabed, the rocks and the fish (Pillar 1.2).
-    const causticClock = { value: 0 }
-    const causticSurfaceStrength = { value: palette.causticStrength * CAUSTIC_CONFIG.surfaceStrengthMul }
-    const causticSurfaceColor = new THREE.Color(palette.sun)
-    /** Patch one standard material with world-space caustics. */
-    function withCaustics<T extends THREE.Material>(material: T): T {
-      patchMaterialCaustics(material, {
-        time: causticClock,
-        color: causticSurfaceColor,
-        strength: causticSurfaceStrength,
-        octaves: quality.octaves,
-      })
-      return material
-    }
-
-    // Wavelength-aware water: replaces three's grey exponential fog with
-    // Beer-Lambert extinction for every fogged material in the tank.
-    installBeerLambertFog(palette.sigma)
-
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(palette.bg)
-    scene.fog = new THREE.FogExp2(palette.fogColor, palette.fogDensity)
-
     const camera = new THREE.PerspectiveCamera(CAMERA_CONFIG.fov, 1, CAMERA_CONFIG.near, CAMERA_CONFIG.far)
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      // The composer multisamples its own target; the canvas only gets a quad.
+      antialias: false,
       alpha: false,
     })
     // OutputPass reads renderer.toneMapping — without this it only did sRGB
     // conversion, no tone mapping, which is why the fish's atlas albedo needs
     // this the moment it stops being a black bloom-only occluder.
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = POST_CONFIG.toneMappingExposure
-    // Shadow map — high tier only. Every GLTF fish/prop mesh already sets
-    // castShadow/receiveShadow (modelLoader.ts) and the floor now does too;
-    // this and the sun's castShadow flag below are what were missing to make
-    // those flags do anything.
+    // Sunlight falls through the scenery; high tier only.
     renderer.shadowMap.enabled = quality.shadowMapSize > 0
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CAMERA_CONFIG.maxPixelRatio))
@@ -342,362 +316,30 @@ export default function FishTankCanvas({
     renderer.domElement.setAttribute("role", "application")
     renderer.domElement.tabIndex = 0
     const canvasEl = renderer.domElement
-    let gltfHeroSettled = 0
-    const gltfHeroTarget = shouldLoadGltfHeroes(quality.tier) ? fish.length : 0
-    let stampTankDataset: () => void = () => {
-      canvasEl.dataset.tankTier = quality.tier
-      canvasEl.dataset.tankGltfHeroes = "0"
-      canvasEl.dataset.tankGltfReady = shouldLoadGltfHeroes(quality.tier) ? "false" : "true"
-      canvasEl.dataset.tankScenery = shouldLoadGltfScenery(quality.tier) ? "gltf" : "procedural"
-    }
-    stampTankDataset()
-    const sceneryAbort = new AbortController()
     let disposed = false
 
     const tank = new THREE.Group()
     scene.add(tank)
 
-    // Lighting setup
-    const ambient = new THREE.AmbientLight(palette.ambientColor, palette.ambientIntensity)
-    scene.add(ambient)
-    const hemi = new THREE.HemisphereLight(palette.hemiSky, palette.hemiGround, palette.hemiIntensity)
-    hemi.position.set(0, WATER_Y + LIGHT_CONFIG.hemiHeightOffset, 0)
-    scene.add(hemi)
-
-    // Shared with the sky dome's sun/moon disc and the water surface's
-    // specular highlight — one light source, three consumers.
-    const top = new THREE.DirectionalLight(palette.keyColor, palette.keyIntensity * LIGHT_CONFIG.keyIntensityMul)
-    top.position.set(
-      SUN_DIR.x * LIGHT_CONFIG.sunLightDistance,
-      WATER_Y + SUN_DIR.y * LIGHT_CONFIG.sunLightDistance,
-      SUN_DIR.z * LIGHT_CONFIG.sunLightDistance,
+    canvasEl.dataset.tankTier = quality.tier
+    // Water, light, seabed, plants and schools of the current environment.
+    const world = new TankWorld(
+      {
+        renderer,
+        scene,
+        tier,
+        shadow: quality.shadowMapSize,
+        still: quality.timeScale === 0,
+        factory: assetFactory,
+        onState: ({ environment: id, ready }) => {
+          canvasEl.dataset.tankEnv = id
+          canvasEl.dataset.tankScenery = ready ? "ready" : "growing"
+        },
+      },
+      environmentRef.current,
+      palette.phase,
     )
-    top.target.position.set(0, TANK_CENTER_Y, 0)
-    scene.add(top)
-    scene.add(top.target)
-    if (quality.shadowMapSize > 0) {
-      top.castShadow = true
-      top.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize)
-      top.shadow.bias = SHADOW_CONFIG.bias
-      top.shadow.normalBias = SHADOW_CONFIG.normalBias
-      const cam = top.shadow.camera
-      cam.near = SHADOW_CONFIG.near
-      cam.far = SHADOW_CONFIG.far
-      cam.left = -TANK_HALF_W - SHADOW_CONFIG.frustumPad
-      cam.right = TANK_HALF_W + SHADOW_CONFIG.frustumPad
-      cam.top = TANK_HALF_D + SHADOW_CONFIG.frustumPad
-      cam.bottom = -TANK_HALF_D - SHADOW_CONFIG.frustumPad
-      cam.updateProjectionMatrix()
-    }
-
-    const fill = new THREE.PointLight(palette.fillColor, palette.fillIntensity, 120)
-    fill.position.set(
-      LIGHT_CONFIG.fillPosition.x,
-      TANK_CENTER_Y + LIGHT_CONFIG.fillPosition.yAboveCenter,
-      LIGHT_CONFIG.fillPosition.z,
-    )
-    scene.add(fill)
-
-    const accentFill = new THREE.PointLight(palette.accent, tuning.accentFillIntensity, 80)
-    accentFill.position.set(
-      LIGHT_CONFIG.accentFillPosition.x,
-      WATER_Y - LIGHT_CONFIG.accentFillPosition.yBelowWater,
-      LIGHT_CONFIG.accentFillPosition.z,
-    )
-    scene.add(accentFill)
-
-    const bedBounce = new THREE.PointLight(palette.cyan, tuning.bedBounceIntensity, TANK_HEIGHT)
-    bedBounce.position.set(0, FLOOR_Y + LIGHT_CONFIG.bedBounceHeightOffset, 0)
-    scene.add(bedBounce)
-
-    // Sky dome — keyed by theme mode (light -> sunlit lagoon, dark -> star
-    // field + moon), not the circadian clock, since a baked layout's sky
-    // should stay whatever the theme says. Dive fade is still driven by a
-    // uniform so this mesh is never rebuilt (see the frame loop below).
-    const skyMat: SkyMaterial = createSkyMaterial({
-      skyTop: new THREE.Color(palette.skyTop),
-      skyHorizon: new THREE.Color(palette.skyHorizon),
-      deep: new THREE.Color(palette.deep),
-      sunDir: new THREE.Vector3(SUN_DIR.x, SUN_DIR.y, SUN_DIR.z).normalize(),
-      sunColor: new THREE.Color(palette.sunColor),
-      sunSize: palette.sunSize,
-      starDensity: palette.starDensity,
-      cloudStrength: palette.cloudStrength,
-      octaves: quality.octaves,
-    })
-    const backdrop = new THREE.Mesh(
-      new THREE.SphereGeometry(
-        TANK_HALF_W * BACKDROP_CONFIG.radiusMul,
-        BACKDROP_CONFIG.widthSegments,
-        BACKDROP_CONFIG.heightSegments,
-      ),
-      skyMat,
-    )
-    backdrop.position.y = TANK_CENTER_Y
-    scene.add(backdrop)
-
-    // Glass box outline
-    const glassH = TANK_HEIGHT + GLASS_CONFIG.heightPad
-    const glassW = TANK_HALF_W * 2
-    const glassD = TANK_HALF_D * 2
-    const box = new THREE.BoxGeometry(glassW, glassH, glassD)
-    const edges = new THREE.EdgesGeometry(box)
-    const glassMat = new THREE.LineBasicMaterial({
-      color: palette.glass,
-      transparent: true,
-      opacity: tuning.glassOpacity,
-    })
-    const glass = new THREE.LineSegments(edges, glassMat)
-    glass.position.y = TANK_CENTER_Y
-    tank.add(glass)
-
-    // Water surface plane — waves are displaced on the GPU (see waterShader.ts)
-    const waterGeo = new THREE.PlaneGeometry(
-      glassW,
-      glassD,
-      quality.waterSegments[0],
-      quality.waterSegments[1],
-    )
-    waterGeo.rotateX(-Math.PI / 2)
-    const waterMat = createWaterMaterial({
-      color: new THREE.Color(palette.water),
-      sun: new THREE.Color(palette.sun),
-      opacity: tuning.waterOpacity,
-      light,
-      octaves: quality.octaves,
-    })
-    const water = new THREE.Mesh(waterGeo, waterMat)
-    water.position.y = WATER_Y
-    tank.add(water)
-
-    // Undulating Seabed Floor
-    const floorGeo = new THREE.PlaneGeometry(
-      glassW - FLOOR_CONFIG.insetX,
-      glassD - FLOOR_CONFIG.insetZ,
-      FLOOR_CONFIG.segmentsW,
-      FLOOR_CONFIG.segmentsD,
-    )
-    floorGeo.rotateX(-Math.PI / 2)
-    const floorPos = floorGeo.attributes.position.array as Float32Array
-    for (let i = 0; i < floorGeo.attributes.position.count; i++) {
-      const fx = floorPos[i * 3]
-      const fz = floorPos[i * 3 + 2]
-      // Rolling sand dunes & ridges
-      const { freqX, freqZ, ampPrimary, freqSum, ampSecondary } = FLOOR_CONFIG.dune
-      const dy = Math.sin(fx * freqX) * Math.cos(fz * freqZ) * ampPrimary + Math.sin((fx + fz) * freqSum) * ampSecondary
-      floorPos[i * 3 + 1] = dy
-    }
-    floorGeo.computeVertexNormals()
-
-    const floorMat = withCaustics(
-      new THREE.MeshStandardMaterial({
-        color: palette.floor,
-        roughness: FLOOR_CONFIG.roughness,
-        metalness: FLOOR_CONFIG.metalness,
-        flatShading: true,
-      }),
-    )
-    const floor = new THREE.Mesh(floorGeo, floorMat)
-    floor.position.y = FLOOR_Y
-    floor.receiveShadow = true
-    tank.add(floor)
-
-    // Procedural Voronoi Caustics Shader Plane
-    const causticMat = createCausticMaterial(
-      new THREE.Color(palette.sun),
-      palette.causticStrength * CAUSTIC_CONFIG.strengthMul,
-      palette.causticStrength,
-      quality.octaves,
-    )
-    const causticPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(glassW - CAUSTIC_CONFIG.insetX, glassD - CAUSTIC_CONFIG.insetZ),
-      causticMat,
-    )
-    causticPlane.rotation.x = -Math.PI / 2
-    causticPlane.position.y = FLOOR_Y + CAUSTIC_CONFIG.yAboveFloor
-    causticPlane.name = "caustics"
-    tank.add(causticPlane)
-
-    // Volumetric God Rays — one shader material per shaft so they never pulse in sync
-    const rayCount = quality.rayCount
-    const rayCenter = (rayCount - 1) / 2
-    const raySpread =
-      (TANK_HALF_W * GODRAY_CONFIG.spreadBaseFrac * GODRAY_CONFIG.spreadMul) / Math.max(1, rayCount - 1)
-    const rayMats: GodRayMaterial[] = []
-    const rays = new THREE.Group()
-    rays.name = "rays"
-    for (let i = 0; i < rayCount; i++) {
-      const h = TANK_HEIGHT * (GODRAY_CONFIG.heightBaseFactor + (i % GODRAY_CONFIG.heightModIndex) * GODRAY_CONFIG.heightModStep)
-      const mat = createGodRayMaterial(
-        new THREE.Color(palette.sun),
-        palette.rayStrength * GODRAY_CONFIG.strengthMul,
-        i / rayCount,
-        quality.octaves,
-      )
-      rayMats.push(mat)
-      const ray = new THREE.Mesh(
-        new THREE.ConeGeometry(
-          GODRAY_CONFIG.radiusBase + (i % GODRAY_CONFIG.radiusModIndex) * GODRAY_CONFIG.radiusModStep,
-          h,
-          GODRAY_CONFIG.radialSegments,
-          1,
-          true,
-        ),
-        mat,
-      )
-      ray.position.set(
-        (i - rayCenter) * raySpread,
-        WATER_Y - h / 2 + GODRAY_CONFIG.yOffsetAboveMid,
-        ((i % GODRAY_CONFIG.zModIndex) + GODRAY_CONFIG.zOffset) * GODRAY_CONFIG.zSpread,
-      )
-      ray.rotation.z = (i - rayCenter) * GODRAY_CONFIG.tiltStep
-      rays.add(ray)
-    }
-    tank.add(rays)
-
-    // Seabed Rocks — procedural only on the low tier. High tier uses LayerLab
-    // GLB corals/rocks instead so the floor is not stacked twice.
-    if (quality.tier === "low") {
-      const rockGeo = new THREE.DodecahedronGeometry(1, ROCK_CONFIG.detail)
-      const rockMat = withCaustics(
-        new THREE.MeshStandardMaterial({
-          color: palette.rock,
-          roughness: ROCK_CONFIG.roughness,
-          flatShading: true,
-        }),
-      )
-      for (let i = 0; i < ROCK_CONFIG.count; i++) {
-        const rock = new THREE.Mesh(rockGeo, rockMat)
-        rock.position.set(
-          (i / (ROCK_CONFIG.count - 1) - 0.5) * (glassW - ROCK_CONFIG.xSpreadInset),
-          FLOOR_Y + ROCK_CONFIG.yBase + (i % ROCK_CONFIG.yModIndex) * ROCK_CONFIG.yModStep,
-          ((i % ROCK_CONFIG.zModIndex) + ROCK_CONFIG.zOffset) * (TANK_HALF_D * ROCK_CONFIG.zSpreadFrac),
-        )
-        rock.scale.setScalar(ROCK_CONFIG.scaleBase + (i % ROCK_CONFIG.scaleModIndex) * ROCK_CONFIG.scaleModStep)
-        rock.rotation.set(i * ROCK_CONFIG.rotXStep, i * ROCK_CONFIG.rotYStep, i * ROCK_CONFIG.rotZStep)
-        tank.add(rock)
-      }
-    }
-
-    // Glowing cyber-crystals — 4-hue reef cycle shared with the coral loop
-    // below, pulled from the theme's own tokens (never a raw hardcoded color).
-    const reefColors = [palette.accent, palette.neon, palette.cyan, palette.pink]
-    // Theme/circadian-tintable — resampled in place by applyPalette below
-    // (previously untracked: a theme swap never re-tinted these).
-    const crystalMats: { mat: THREE.MeshStandardMaterial; i: number }[] = []
-    for (let i = 0; i < CRYSTAL_PLACEMENT_CONFIG.count; i++) {
-      const col = new THREE.Color(reefColors[i % reefColors.length])
-      const crystal = buildCyberCrystal(
-        col,
-        CRYSTAL_PLACEMENT_CONFIG.scaleBase + (i % CRYSTAL_PLACEMENT_CONFIG.scaleModIndex) * CRYSTAL_PLACEMENT_CONFIG.scaleModStep,
-      )
-      const crystalMesh = crystal.children[0]
-      if (crystalMesh instanceof THREE.Mesh && crystalMesh.material instanceof THREE.MeshStandardMaterial) {
-        crystalMesh.material.emissiveIntensity = PLANT_MATERIAL_CONFIG.crystal.emissiveIntensity * tuning.plantGlowMul
-        crystalMats.push({ mat: crystalMesh.material, i })
-      }
-      crystal.position.set(
-        (i / (CRYSTAL_PLACEMENT_CONFIG.count - 1) - 0.5) * (glassW - CRYSTAL_PLACEMENT_CONFIG.xInset) +
-          (i % CRYSTAL_PLACEMENT_CONFIG.xModIndex ? CRYSTAL_PLACEMENT_CONFIG.xOffsetOdd : CRYSTAL_PLACEMENT_CONFIG.xOffsetEven),
-        FLOOR_Y + CRYSTAL_PLACEMENT_CONFIG.yAboveFloor,
-        ((i % CRYSTAL_PLACEMENT_CONFIG.zModIndex) + CRYSTAL_PLACEMENT_CONFIG.zOffset) * (TANK_HALF_D * CRYSTAL_PLACEMENT_CONFIG.zSpreadFrac),
-      )
-      crystal.rotation.y = i * CRYSTAL_PLACEMENT_CONFIG.rotYStep
-      tank.add(crystal)
-    }
-
-    // Seabed Seaweed & Branching Corals
-    const weedColor = new THREE.Color(palette.weed)
-    // Segment refs resolved once here — getObjectByName in the frame loop
-    // re-walks every stalk subtree on each of the 20 weeds, every frame.
-    // Index-preserving (null-padded) so sway phase/amplitude per segment index
-    // stays identical to the previous per-frame lookup.
-    const weedRigs: {
-      segs: (THREE.Object3D | null)[]
-      seed: number
-    }[] = []
-    // Theme-tintable materials, resampled in place by applyPalette below.
-    const weedMats: THREE.MeshStandardMaterial[] = []
-    const coralMats: { mat: THREE.MeshStandardMaterial; i: number }[] = []
-    if (quality.tier === "low") {
-      for (let i = 0; i < SEAWEED_PLACEMENT_CONFIG.count; i++) {
-        const stalk = buildSeaweed(
-          SEAWEED_PLACEMENT_CONFIG.heightBase + (i % SEAWEED_PLACEMENT_CONFIG.heightModIndex) * SEAWEED_PLACEMENT_CONFIG.heightModStep,
-          weedColor,
-          i,
-        )
-        stalk.position.set(
-          (i / (SEAWEED_PLACEMENT_CONFIG.count - 1) - 0.5) * (glassW - SEAWEED_PLACEMENT_CONFIG.xInset),
-          FLOOR_Y + SEAWEED_PLACEMENT_CONFIG.yAboveFloor,
-          ((i % SEAWEED_PLACEMENT_CONFIG.zModIndex) + SEAWEED_PLACEMENT_CONFIG.zOffset) * (TANK_HALF_D * SEAWEED_PLACEMENT_CONFIG.zSpreadFrac),
-        )
-        tank.add(stalk)
-        const { segs, seed } = stalk.userData as { segs: number; seed: number }
-        const segRefs: (THREE.Object3D | null)[] = []
-        for (let s = 0; s < segs; s++) {
-          const seg = stalk.getObjectByName(`seg${s}`) ?? null
-          segRefs.push(seg)
-          if (s === 0 && seg instanceof THREE.Mesh && seg.material instanceof THREE.MeshStandardMaterial) {
-            seg.material.emissiveIntensity = PLANT_MATERIAL_CONFIG.seaweed.emissiveIntensity * tuning.plantGlowMul
-            weedMats.push(seg.material)
-          }
-        }
-        weedRigs.push({ segs: segRefs, seed })
-      }
-
-      for (let i = 0; i < CORAL_PLACEMENT_CONFIG.count; i++) {
-        const coral = buildCoral(
-          new THREE.Color(reefColors[i % reefColors.length]),
-          CORAL_PLACEMENT_CONFIG.scaleBase + (i % CORAL_PLACEMENT_CONFIG.scaleModIndex) * CORAL_PLACEMENT_CONFIG.scaleModStep,
-        )
-        const firstArm = coral.children[0]
-        if (firstArm instanceof THREE.Mesh && firstArm.material instanceof THREE.MeshStandardMaterial) {
-          firstArm.material.emissiveIntensity = PLANT_MATERIAL_CONFIG.coral.emissiveIntensity * tuning.plantGlowMul
-          coralMats.push({ mat: firstArm.material, i })
-        }
-        coral.position.set(
-          (i + CORAL_PLACEMENT_CONFIG.xOffset) * (TANK_HALF_W * CORAL_PLACEMENT_CONFIG.xSpreadFrac),
-          FLOOR_Y + CORAL_PLACEMENT_CONFIG.yAboveFloor,
-          ((i % CORAL_PLACEMENT_CONFIG.zModIndex) + CORAL_PLACEMENT_CONFIG.zOffset) * (TANK_HALF_D * CORAL_PLACEMENT_CONFIG.zSpreadFrac),
-        )
-        tank.add(coral)
-      }
-    }
-
-    if (shouldLoadGltfScenery(quality.tier)) {
-      populateSeabedDecor({
-        tank,
-        floorY: FLOOR_Y,
-        halfWidth: TANK_HALF_W,
-        halfDepth: TANK_HALF_D,
-        palette,
-        signal: sceneryAbort.signal,
-        onMaterial: (mat) => withCaustics(mat),
-      })
-    }
-
-    // Ambient commit-minnows — one InstancedMesh, placed and deformed entirely
-    // in the vertex shader (fish/minnowField.ts), so population is free on CPU.
-    const minnows = createMinnowField({
-      count: quality.tier === "high" ? MINNOW_CONFIG.countHigh : MINNOW_CONFIG.countLow,
-      colors: [palette.accent, palette.cyan, palette.neon, palette.pink].map((c) => new THREE.Color(c)),
-      octaves: quality.octaves,
-      emissiveIntensity: tuning.minnowEmissive,
-      emissiveTint: palette.deep,
-    })
-    withCaustics(minnows.mesh.material as THREE.MeshStandardMaterial)
-    tank.add(minnows.mesh)
-
-    // Ambient 3D Fish Shoal — authentic animated 3D marine creatures
-    const ambientShoal = new AmbientFishShoal({
-      tank,
-      qualityTier: quality.tier,
-      swimMinY: SWIM_Y_MIN,
-      swimMaxY: SWIM_Y_MAX,
-      halfWidth: TANK_HALF_W,
-      halfDepth: TANK_HALF_D,
-      signal: sceneryAbort.signal,
-    })
+    world.setRoom(palette.roomTop, palette.roomLow)
 
     // 3D Holographic Reticle for Focused Fish
     const holoReticle = createHoloReticle()
@@ -712,75 +354,25 @@ export default function FishTankCanvas({
     tank.add(hologram.group)
 
     // Interactive Giant Predator Cat Mascot perched on the rim
-    const { group: cat, parts: catParts } = buildGiantCatMesh(WATER_Y)
-    cat.position.set(CAT_X, WATER_Y, CAT_Z)
-    cat.rotation.y = CAT_CONFIG.rotationYOffset
-    scene.add(cat)
-    const riggedCat = attachRiggedGiantCat(catParts, (status) => {
-      renderer.domElement.setAttribute("data-tank-cat-model", status)
-    })
+    const cat = new TankCat(world.water)
+    const catParts = cat.parts
+    cat.group.position.set(CAT_X, WATER_Y, CAT_Z)
+    cat.group.rotation.y = CAT_CONFIG.rotationYOffset
+    scene.add(cat.group)
+    canvasEl.dataset.tankCat = "growing"
+    void assetFactory
+      .get("cat", {})
+      .then((meshes) => {
+        if (disposed) return
+        cat.attach(meshes)
+        canvasEl.dataset.tankCat = "ready"
+      })
+      .catch((e: unknown) => console.warn("[aquarium] cat build failed", e))
 
     const catAnimState = createCatAnimationState()
     let catTriggerSwat = false
 
-    // Particle Systems: Rising Bubbles & Marine Snow
     const sprite = buildPointSprite(PARTICLE_CONFIG.spriteSize)
-    const bubbleCount = BUBBLE_CONFIG.count
-    const bubbleGeo = new THREE.BufferGeometry()
-    const bPos = new Float32Array(bubbleCount * 3)
-    const bSizes = new Float32Array(bubbleCount)
-    for (let i = 0; i < bubbleCount; i++) {
-      bPos[i * 3] = (Math.random() - 0.5) * (glassW - BUBBLE_CONFIG.spawnInsetXZ)
-      bPos[i * 3 + 1] = FLOOR_Y + Math.random() * TANK_HEIGHT
-      bPos[i * 3 + 2] = (Math.random() - 0.5) * (glassD - BUBBLE_CONFIG.spawnInsetXZ)
-      bSizes[i] = BUBBLE_CONFIG.sizeBase + Math.random() * BUBBLE_CONFIG.sizeRand
-    }
-    bubbleGeo.setAttribute("position", new THREE.BufferAttribute(bPos, 3))
-    bubbleGeo.setAttribute("size", new THREE.BufferAttribute(bSizes, 1))
-    const bubbleMat = new THREE.PointsMaterial({
-      color: palette.bubble,
-      size: BUBBLE_CONFIG.pointSize,
-      map: sprite || undefined,
-      transparent: true,
-      opacity: tuning.bubbleOpacity,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-    const bubbles = new THREE.Points(bubbleGeo, bubbleMat)
-    tank.add(bubbles)
-
-    // Marine snow as a few discrete size/density bands (see MOTE_CONFIG) —
-    // the closest a flat PointsMaterial (one size per draw call) can get to
-    // depth-varying particle size without a custom per-vertex-size shader.
-    // Each band also gets its own hue (motes/pink/cyan) instead of one flat
-    // color for the whole cloud — a "living particle swarm" read cheaply,
-    // with no new shader.
-    const moteLayerColor = (p: TankThemePalette, index: number) =>
-      [p.motes, p.pink, p.cyan][index % 3]
-    const moteLayers = MOTE_CONFIG.layers.map((layer, index) => {
-      const count = Math.max(1, Math.round(MOTE_CONFIG.totalCount * layer.countFrac))
-      const geo = new THREE.BufferGeometry()
-      const pos = new Float32Array(count * 3)
-      for (let i = 0; i < count; i++) {
-        pos[i * 3] = (Math.random() - 0.5) * (glassW - MOTE_CONFIG.spawnInsetXZ)
-        pos[i * 3 + 1] = FLOOR_Y + Math.random() * TANK_HEIGHT
-        pos[i * 3 + 2] = (Math.random() - 0.5) * (glassD - MOTE_CONFIG.spawnInsetXZ)
-      }
-      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3))
-      const mat = new THREE.PointsMaterial({
-        color: moteLayerColor(palette, index),
-        size: layer.size,
-        map: sprite || undefined,
-        transparent: true,
-        opacity: tuning.moteOpacity,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-      const points = new THREE.Points(geo, mat)
-      tank.add(points)
-      return { points, mat, sinkSpeedMul: layer.sinkSpeedMul }
-    })
-
     // Bioluminescent fish wake trails — same quality-tier split as the minnow field.
     const wakeCount = quality.tier === "high" ? WAKE_CONFIG.countHigh : WAKE_CONFIG.countLow
     const wakePool = new WakeTrailPool(wakeCount)
@@ -802,7 +394,7 @@ export default function FishTankCanvas({
       vertexColors: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      opacity: tuning.wakeOpacity,
+      opacity: 0,
     })
     const wakePoints = new THREE.Points(wakeGeo, wakeMat)
     tank.add(wakePoints)
@@ -860,224 +452,83 @@ export default function FishTankCanvas({
       sw.maxR = SHOCKWAVE_CONFIG.maxR
       sw.opacity = SHOCKWAVE_CONFIG.spawnOpacity
       sw.active = true
-      sw.mesh.position.set(x, FLOOR_Y + SHOCKWAVE_CONFIG.floorOffset, z)
+      sw.mesh.position.set(x, world.groundAt(x, z) + SHOCKWAVE_CONFIG.floorOffset, z)
       sw.mesh.scale.set(1, 1, 1)
       ;(sw.mesh.material as THREE.MeshBasicMaterial).opacity = sw.opacity
       sw.mesh.visible = true
     }
 
-    // Build fish meshes & DOM badge labels
+    // Build fish meshes and find their tags (drawn by FishTags below)
     const fishObjs: Array<{
       mesh: THREE.Group
       data: FishSpecimenInput
-      built: BuiltFish
-      label: HTMLDivElement
+      hero: Hero
+      tag: FishTag | null
     }> = []
+    const tagEls = new Map([...host.querySelectorAll<HTMLElement>(".ft-tag")].map((el) => [el.dataset.slug, el]))
 
-    const labelLayer = document.createElement("div")
-    labelLayer.className = "ft-labels-layer pointer-events-none absolute inset-0 overflow-hidden"
-    host.appendChild(labelLayer)
-
-    stampTankDataset = () => {
-      const heroes = fishObjs.filter((o) => o.built.isGltf).length
-      canvasEl.dataset.tankTier = quality.tier
-      canvasEl.dataset.tankGltfHeroes = String(heroes)
-      canvasEl.dataset.tankGltfReady =
-        !shouldLoadGltfHeroes(quality.tier) || gltfHeroSettled >= gltfHeroTarget ? "true" : "false"
-      canvasEl.dataset.tankScenery = shouldLoadGltfScenery(quality.tier) ? "gltf" : "procedural"
-    }
-
+    canvasEl.dataset.tankHeroes = "0"
+    canvasEl.dataset.tankReady = fish.length ? "false" : "true"
+    let heroesDone = 0
     for (const specimen of fish) {
-      const col = domainColor(specimen.species)
-      const built = buildFishMesh(specimen, col, {
-        loadGltf: shouldLoadGltfHeroes(quality.tier),
-        onGltfReady: (ready) => {
+      const hero = new Hero(heroSpecies(specimen.species))
+      hero.group.userData = { slug: specimen.slug, data: specimen }
+      tank.add(hero.group)
+      void assetFactory
+        .get("creature", { id: hero.species, tier, skin: tier ? [1024, 512] : [512, 256] })
+        .then((asset) => {
           if (disposed) return
-          for (const mat of ready.gltfMaterials) withCaustics(mat)
-          stampTankDataset()
-        },
-        onGltfSettled: () => {
-          gltfHeroSettled += 1
-          stampTankDataset()
-        },
-      })
-      withCaustics(built.body)
-      withCaustics(built.fin)
-      tank.add(built.group)
+          hero.attach(asset, world.water, world.anisotropy)
+          canvasEl.dataset.tankHeroes = String(Number(canvasEl.dataset.tankHeroes) + 1)
+        })
+        .catch((e: unknown) => console.warn("[aquarium] fish build failed", e))
+        .finally(() => {
+          heroesDone++
+          canvasEl.dataset.tankReady = heroesDone >= fish.length ? "true" : "false"
+        })
 
-      const label = document.createElement("div")
-      label.className = "ft-3d-tag absolute pointer-events-none select-none font-mono text-[10px]"
-      label.style.display = "none"
-      label.style.transform = "translate(-50%, -100%)"
-      label.style.transition = "opacity 0.15s ease-out"
-
-      const pill = document.createElement("div")
-      pill.className = "rounded px-1.5 py-0.5 border flex items-center gap-1 backdrop-blur-xs font-semibold whitespace-nowrap"
-      pill.style.background = LABEL_CONFIG.pillBackground
-      pill.style.borderColor = `${col.getHexString()}${LABEL_CONFIG.pillBorderAlpha}`
-      pill.style.color = `#${col.getHexString()}`
-      pill.style.boxShadow = LABEL_CONFIG.pillShadow
-
-      const tick = document.createElement("span")
-      tick.textContent = speciesTicker(specimen.species)
-      tick.className = "text-[8px] opacity-75 font-bold uppercase"
-      pill.appendChild(tick)
-
-      const name = document.createElement("span")
-      name.textContent = specimen.title
-      name.className = "text-[10px] text-white"
-      pill.appendChild(name)
-
-      label.appendChild(pill)
-      labelLayer.appendChild(label)
-
-      ;(label as HTMLDivElement & { _pill: HTMLDivElement; _hex: string })._pill = pill
-      ;(label as HTMLDivElement & { _pill: HTMLDivElement; _hex: string })._hex = `#${col.getHexString()}`
-
+      const el = tagEls.get(specimen.slug)
+      // The element may outlive the scene that last set it.
+      if (el) el.dataset.level = "0"
       fishObjs.push({
-        mesh: built.group,
+        mesh: hero.group,
         data: specimen,
-        built,
-        label,
+        hero,
+        tag: el ? { el, sizes: measureTag(el), level: 0, rect: null } : null,
       })
     }
-    stampTankDataset()
+    // The words change size when the font arrives or a chat patch rewrites a number.
+    const wordsObserver = new ResizeObserver((entries) => {
+      const changed = new Set(entries.map((e) => e.target.closest(".ft-tag")))
+      for (const { tag } of fishObjs) if (tag && changed.has(tag.el)) tag.sizes = measureTag(tag.el)
+    })
+    for (const { tag } of fishObjs) {
+      const words = tag?.el.querySelector(".ft-tag-words")
+      if (words) wordsObserver.observe(words)
+    }
 
     // Deferred / live palette resample. Circadian changes call this in-place
     // so the scene is not torn down when day/night mode flips.
     const applyPalette = (mode: CircadianMode) => {
       const nextPhase = resolveCircadianPhase(new Date(), mode)
-      palette = applyCircadian(resolveTankThemePalette(), nextPhase)
+      palette = resolveTankThemePalette(nextPhase)
       faunaScale = palette.faunaTimeScale
-      const nextLight = palette.light
-      const bloomTuning = resolveBloomTuning(palette.phase === "night")
-      composer.setBloom(bloomTuning)
-      renderer.toneMappingExposure = bloomTuning.exposure
-      tuning = resolveFishTankTuning(nextLight)
-      scene.background?.set(palette.bg)
-      if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.set(palette.fogColor)
-        scene.fog.density = palette.fogDensity
-      }
-      // Beer-Lambert's per-wavelength ratio is baked into fog_fragment's GLSL
-      // text at compile time — rewriting it only affects materials compiled
-      // after this call, so a real ratio change (day/night circadian swing)
-      // needs every already-compiled fogged material recompiled too.
-      if (installBeerLambertFog(palette.sigma)) {
-        scene.traverse((obj) => {
-          const mesh = obj as THREE.Mesh
-          const mat = mesh.material as THREE.Material | THREE.Material[] | undefined
-          if (!mat) return
-          for (const m of Array.isArray(mat) ? mat : [mat]) {
-            if (m.fog) m.needsUpdate = true
-          }
-        })
-      }
-      ambient.color.set(palette.ambientColor)
-      ambient.intensity = palette.ambientIntensity
-      hemi.color.set(palette.hemiSky)
-      hemi.groundColor.set(palette.hemiGround)
-      hemi.intensity = palette.hemiIntensity
-      top.color.set(palette.keyColor)
-      top.intensity = palette.keyIntensity * LIGHT_CONFIG.keyIntensityMul
-      fill.color.set(palette.fillColor)
-      fill.intensity = palette.fillIntensity
-      accentFill.color.set(palette.accent)
-      accentFill.intensity = tuning.accentFillIntensity
-      bedBounce.color.set(palette.cyan)
-      bedBounce.intensity = tuning.bedBounceIntensity
-      glassMat.color.set(palette.glass)
-      glassMat.opacity = tuning.glassOpacity
-      waterMat.uniforms.uColor.value.set(palette.water)
-      waterMat.uniforms.uSun.value.set(palette.sun)
-      waterMat.uniforms.uOpacity.value = tuning.waterOpacity
-      floorMat.color.set(palette.floor)
-      {
-        // Match the animate loop's dive-progress ray strength (below) so a
-        // theme/circadian resample doesn't reset shafts to the flat pre-dive
-        // value until the camera's depth next changes.
-        const rayProg = clamp(progRef.current, 0, 1)
-        const rayDiveMul = GODRAY_CONFIG.diveStrengthMin + GODRAY_CONFIG.diveStrengthMul * rayProg
-        for (const m of rayMats) {
-          m.uniforms.uColor.value.set(palette.sun)
-          m.uniforms.uStrength.value = palette.rayStrength * GODRAY_CONFIG.strengthMul * rayDiveMul
-        }
-      }
-      causticMat.uniforms.uColor.value.set(palette.sun)
-      causticSurfaceStrength.value = palette.causticStrength * CAUSTIC_CONFIG.surfaceStrengthMul
-      causticSurfaceColor.set(palette.sun)
-      ;(minnows.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = tuning.minnowEmissive
-      minnows.setColors([palette.accent, palette.cyan, palette.neon, palette.pink].map((c) => new THREE.Color(c)))
-      bubbleMat.color.set(palette.bubble)
-      bubbleMat.opacity = tuning.bubbleOpacity
-      moteLayers.forEach((layer, index) => {
-        layer.mat.color.set(moteLayerColor(palette, index))
-        layer.mat.opacity = tuning.moteOpacity
-      })
-      wakeMat.opacity = tuning.wakeOpacity
-      shockMat.color.set(palette.cyan)
+      world.setRoom(palette.roomTop, palette.roomLow)
+      world.show(environmentRef.current, palette.phase)
       for (const sw of shockwavePool) {
         ;(sw.mesh.material as THREE.MeshBasicMaterial).color.set(palette.cyan)
-      }
-      // Sky fields are theme-derived, not circadian, so these are no-ops when
-      // only the ☀️/🌙/🕓 chip changes — kept here for the rare case a theme
-      // swap resamples this same palette in place.
-      skyMat.uniforms.uSkyTop.value.set(palette.skyTop)
-      skyMat.uniforms.uSkyHorizon.value.set(palette.skyHorizon)
-      skyMat.uniforms.uDeep.value.set(palette.deep)
-      skyMat.uniforms.uSunColor.value.set(palette.sunColor)
-      skyMat.uniforms.uSunSize.value = palette.sunSize
-      skyMat.uniforms.uStarDensity.value = palette.starDensity
-      skyMat.uniforms.uCloud.value = palette.cloudStrength
-
-      // Theme (not circadian) resample of species-accented decor — a theme
-      // switch no longer remounts the scene, so this is the only place the
-      // name-pill color gets refreshed. `domainColor` re-reads the CSS var
-      // each call. The fish's own material (map/color/emissive) is set once
-      // at load time and never rewritten here — domain identity lives in the
-      // model/atlas, not a color painted onto or around it.
-      for (const o of fishObjs) {
-        const col = domainColor(o.data.species)
-        const hex = `#${col.getHexString()}`
-        const withHex = o.label as HTMLDivElement & { _pill?: HTMLDivElement; _hex?: string }
-        withHex._hex = hex
-        if (withHex._pill) {
-          withHex._pill.style.borderColor = `${col.getHexString()}${LABEL_CONFIG.pillBorderAlpha}`
-          withHex._pill.style.color = hex
-        }
-      }
-      for (const m of weedMats) {
-        m.color.set(palette.weed)
-        m.emissive.set(palette.weed)
-        m.emissiveIntensity = PLANT_MATERIAL_CONFIG.seaweed.emissiveIntensity * tuning.plantGlowMul
-      }
-      // Recomputed from the just-resampled palette — `reefColors` above was
-      // captured once at scene build and does not follow `palette` reassignment.
-      const nextReefColors = [palette.accent, palette.neon, palette.cyan, palette.pink]
-      for (const { mat, i } of coralMats) {
-        const c = nextReefColors[i % nextReefColors.length]
-        mat.color.set(c)
-        mat.emissive.set(c)
-        mat.emissiveIntensity = PLANT_MATERIAL_CONFIG.coral.emissiveIntensity * tuning.plantGlowMul
-      }
-      for (const { mat, i } of crystalMats) {
-        const c = nextReefColors[i % nextReefColors.length]
-        mat.color.set(c)
-        mat.emissive.set(c)
-        mat.emissiveIntensity = PLANT_MATERIAL_CONFIG.crystal.emissiveIntensity * tuning.plantGlowMul
       }
     }
     applyPaletteRef.current = applyPalette
     let paletteFrame = requestAnimationFrame(() => applyPalette(circadianRef.current))
 
-    // Post chain: absorption → bokeh → bloom → wobble → output. The low tier
-    // collapses it to scene + output, which is what mobile used to get from the
-    // old direct render (see fish/postprocessing/tankComposer.ts).
-    const composer = createTankComposer(renderer, scene, camera, {
+    // Post chain: scene + light beams + lens → bloom → wobble → output
+    // (see fish/postprocessing/tankComposer.ts).
+    const composer = createTankComposer(renderer, scene, camera, world.water, {
       width: host.clientWidth || CAMERA_CONFIG.immersiveFallbackWidth,
       height: host.clientHeight || CAMERA_CONFIG.nonImmersiveHeightPx,
       octaves: quality.octaves,
-      effects: quality.tier === "high",
+      high: tier === 1,
       wobble: quality.wobble,
     })
 
@@ -1103,6 +554,7 @@ export default function FishTankCanvas({
               camera.updateProjectionMatrix()
               renderer.setSize(w, h)
               composer.setSize(w, h)
+              world.setPixelHeight(composer.pixelHeight())
             }
             updateCachedRect()
           })
@@ -1199,6 +651,8 @@ export default function FishTankCanvas({
     const catGazeNormal = new THREE.Vector3()
     const catGazePlane = new THREE.Plane()
     let hasCursor3D = false
+    /** A mouse is over the water, not over a control. */
+    let pointing = false
     let hasPointer = false
 
     function updateCursorRaycast() {
@@ -1240,7 +694,6 @@ export default function FishTankCanvas({
       y: ANCHOR_CONFIG.sentinel,
       r: ANCHOR_CONFIG.sentinel,
     }
-    let lastProg = -1
     let lastAudioAt = -1
     let lastImmersion = -1
     let lastSonarAt = -1
@@ -1262,6 +715,23 @@ export default function FishTankCanvas({
       ly: 0,
       moved: 0,
       prevProg: progRef.current,
+    }
+
+    /** The project under the pointer: its tag first, then the fish itself. */
+    function tagAtPointer(): THREE.Group | null {
+      const x = (pointer.x * 0.5 + 0.5) * cachedRect.width
+      const y = (-pointer.y * 0.5 + 0.5) * cachedRect.height
+      return fishObjs.find(({ tag }) => tag?.rect && x >= tag.rect.left && x <= tag.rect.right && y >= tag.rect.top && y <= tag.rect.bottom)?.mesh ?? null
+    }
+
+    /** A tag first, then the fish itself. */
+    function projectAtPointer(): THREE.Group | null {
+      const tagged = tagAtPointer()
+      if (tagged) return tagged
+      raycaster.setFromCamera(pointer, camera)
+      let obj: THREE.Object3D | null = raycaster.intersectObjects(fishObjs.map((o) => o.mesh), true)[0]?.object ?? null
+      while (obj && !obj.userData?.slug) obj = obj.parent
+      return obj as THREE.Group | null
     }
 
     function catchFish(group: THREE.Group) {
@@ -1381,6 +851,8 @@ export default function FishTankCanvas({
         fishBus.emit("audio:fx", { type: "bubble" })
       }
       cursorIntent = nextIntent
+      // A finger has nothing to point with between taps.
+      pointing = e.pointerType !== "touch" && e.target === canvasEl
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
       hasPointer = true
@@ -1448,8 +920,8 @@ export default function FishTankCanvas({
       if (orbit.moved > CAMERA_CONFIG.clickDragTolerancePx) return
       raycaster.setFromCamera(pointer, camera)
 
-      // Interactive Click on Giant Cat Mascot
-      if (catParts) {
+      // Click on the cat, unless a tag floats in front of it
+      if (catParts && !tagAtPointer()) {
         const catHits = raycaster.intersectObjects([catParts.hitBox], false)
         if (catHits.length > 0) {
           catTriggerSwat = true
@@ -1458,37 +930,21 @@ export default function FishTankCanvas({
         }
       }
 
+      const project = projectAtPointer()
+      if (project) {
+        catchFish(project)
+        return
+      }
       if (!isSubmerged(progRef.current)) {
-        const hits = raycaster.intersectObjects(
-          fishObjs.map((o) => o.mesh),
-          true,
-        )
-        if (hits.length > 0) {
-          let obj: THREE.Object3D | null = hits[0].object
-          while (obj && !obj.userData?.slug) obj = obj.parent
-          if (obj && obj.userData?.slug) catchFish(obj as THREE.Group)
-        } else {
-          catTriggerSwat = true
-        }
+        catTriggerSwat = true
         return
       }
-
-      const hits = raycaster.intersectObjects(
-        fishObjs.map((o) => o.mesh),
-        true,
-      )
-      if (!hits.length) {
-        if (selected) {
-          release()
-        } else if (hasCursor3D) {
-          spawnShockwave(cursor3D.x, cursor3D.z)
-          fishBus.emit("audio:fx", { type: "bubble" })
-        }
-        return
+      if (selected) {
+        release()
+      } else if (hasCursor3D) {
+        spawnShockwave(cursor3D.x, cursor3D.z)
+        fishBus.emit("audio:fx", { type: "bubble" })
       }
-      let obj: THREE.Object3D | null = hits[0].object
-      while (obj && !obj.userData?.slug) obj = obj.parent
-      if (obj && obj.userData?.slug) catchFish(obj as THREE.Group)
     }
 
     function onDblClick() {
@@ -1512,6 +968,7 @@ export default function FishTankCanvas({
     }
 
     function onPointerLeave() {
+      pointing = false
       hasCursor3D = false
       hasPointer = false
     }
@@ -1533,11 +990,59 @@ export default function FishTankCanvas({
     const WORLD_UP = new THREE.Vector3(0, 1, 0)
 
     let shaderTime = 0
+    const software = isSoftwareGl(glName(renderer.getContext()))
+    const renderScale = createRenderScale(software)
+    canvasEl.dataset.tankScale = "1"
+    let schoolTime = 0
+    const tags: TagBox[] = []
+    const tagged: FishTag[] = []
+    let pointedAt: THREE.Group | null = null
+    let hoverDue = 0
+    let controls: Rect[] = []
+    let controlsDue = 0
+
+    /** What the pointer is on, a few times a second: a ray through eight animals is not free. */
+    function updatePointedAt(now: number) {
+      if (now < hoverDue) return
+      hoverDue = now + LABEL_CONFIG.hoverEverySec
+      const next = pointing && !orbit.dragging && !selected && isSubmerged(progRef.current) ? projectAtPointer() : null
+      if (next !== pointedAt && !orbit.dragging) canvasEl.style.cursor = next ? "pointer" : "grab"
+      pointedAt = next
+    }
+
+    function updateControls(now: number) {
+      if (now < controlsDue) return
+      controlsDue = now + LABEL_CONFIG.controlsEverySec
+      const at = host.getBoundingClientRect()
+      controls = [...(host.closest(".ft-stage")?.querySelectorAll(LABEL_CONFIG.controls) ?? [])].map((el) => {
+        const b = el.getBoundingClientRect()
+        return { left: b.left - at.left, top: b.top - at.top, right: b.right - at.left, bottom: b.bottom - at.top }
+      })
+    }
+
+    function setTag(tag: FishTag, level: TagLevel, box: TagBox | null) {
+      tag.rect = box && tagRect(box, level)
+      if (box && tag.rect) tag.el.style.transform = `translate3d(${box.x.toFixed(1)}px, ${tag.rect.top.toFixed(1)}px, 0)`
+      if (level === tag.level) return
+      tag.level = level
+      tag.el.dataset.level = String(level)
+    }
+    const shades: Array<[number, number, number, number]> = []
+    const threats: Threat[] = []
 
     function animate() {
       if (disposed) return
       raf = requestAnimationFrame(animate)
-      const dt = Math.min(POST_CONFIG.dtClampSec, clock.getDelta())
+      const elapsed = clock.getDelta()
+      const dt = Math.min(POST_CONFIG.dtClampSec, elapsed)
+      // Building the scene stalls frames too; judge the GPU once it stands.
+      const nextStep = (software || canvasEl.dataset.tankScenery === "ready") && !document.hidden ? renderScale.sample(elapsed) : null
+      if (nextStep) {
+        if (nextStep.plain) for (const part of [composer, world]) part.simplify()
+        composer.setScale(nextStep.scale)
+        world.setPixelHeight(composer.pixelHeight())
+        canvasEl.dataset.tankScale = `${nextStep.scale}${nextStep.plain ? " plain" : ""}`
+      }
       const t = clock.elapsedTime
       // Shader clock — advanced by clamped frame deltas and frozen at 0 for
       // prefers-reduced-motion, preventing multi-second snaps when returning from a frozen tab.
@@ -1570,6 +1075,7 @@ export default function FishTankCanvas({
 
       const w = host.clientWidth || CAMERA_CONFIG.immersiveFallbackWidth
       const h = immersive ? host.clientHeight || CAMERA_CONFIG.immersiveFallbackHeight : CAMERA_CONFIG.nonImmersiveHeightPx
+      const view: Rect = { left: 0, top: 0, right: w, bottom: h }
 
       if (selected) {
         const sel = selected.userData.data as FishSpecimenInput
@@ -1626,6 +1132,7 @@ export default function FishTankCanvas({
       // Fade the surface composition away during the dive and for fish focus.
       const surfaceFrame = immersive && !selected ? 1 - prog : 0
       const wideSurface = w > CAMERA_CONFIG.dossierSideOffsetBreakpointPx
+      camera.zoom = wideSurface ? 1 : 1 + (CAMERA_CONFIG.portraitSurfaceZoom - 1) * surfaceFrame
       camera.setViewOffset(w, h, wideSurface ? -w * 0.18 * surfaceFrame : 0,
         (wideSurface ? 0.12 : 0.25) * h * surfaceFrame, w, h)
 
@@ -1645,69 +1152,8 @@ export default function FishTankCanvas({
         }
       }
 
-      if (scene.fog instanceof THREE.FogExp2) {
-        const base = palette.fogDensity * (POST_CONFIG.fogBaseMin + POST_CONFIG.fogBaseProgMul * prog)
-        const targetDensity = selected ? base * POST_CONFIG.fogFocusedMul : base
-        scene.fog.density += (targetDensity - scene.fog.density) * POST_CONFIG.fogLerpSpeed
-        scene.fog.color.set(mixHex(palette.bg, palette.fogColor, prog))
-      }
-      if (Math.abs(prog - lastProg) > POST_CONFIG.diveEpsilon) {
-        lastProg = prog
-        skyMat.uniforms.uDive.value = prog
-        // Shafts strengthen as the camera submerges instead of sitting at a
-        // fixed opacity — a static god-ray was invisible above the surface
-        // and identical at any depth once under it.
-        const rayDiveMul = GODRAY_CONFIG.diveStrengthMin + GODRAY_CONFIG.diveStrengthMul * prog
-        for (const m of rayMats) {
-          m.uniforms.uStrength.value = palette.rayStrength * GODRAY_CONFIG.strengthMul * rayDiveMul
-        }
-      }
-
-      // Water surface waves are displaced in the vertex shader — just advance its clock.
-      waterMat.uniforms.uTime.value = st
-      skyMat.uniforms.uTime.value = st
-      causticClock.value = st
-      minnows.update(st * faunaScale)
-      ambientShoal.update(dt * faunaScale, t)
       // Pointer speed decays between move events so one flick does not pin flee.
       cursorIntent = cursorTracker.tick(performance.now())
-
-      // Bubbles & Marine snow animation
-      const bp = bubbles.geometry.attributes.position.array as Float32Array
-      for (let i = 1; i < bp.length; i += 3) {
-        bp[i] += dt * BUBBLE_CONFIG.riseSpeed
-        // subtle wobble
-        bp[i - 1] += Math.sin(t * BUBBLE_CONFIG.wobbleFreqT + bp[i] * BUBBLE_CONFIG.wobbleFreqY) * dt * BUBBLE_CONFIG.wobbleAmp
-        if (bp[i] > WATER_Y - BUBBLE_CONFIG.recycleTopOffset) bp[i] = FLOOR_Y + BUBBLE_CONFIG.recycleBottomOffset
-      }
-      bubbles.geometry.attributes.position.needsUpdate = true
-
-      for (const layer of moteLayers) {
-        const mp = layer.points.geometry.attributes.position.array as Float32Array
-        const sinkSpeed = MOTE_CONFIG.sinkSpeed * layer.sinkSpeedMul
-        for (let i = 0; i < mp.length; i += 3) {
-          mp[i] += Math.sin(t * MOTE_CONFIG.driftFreq + mp[i + 1] * MOTE_CONFIG.driftPhaseMul) * dt * MOTE_CONFIG.driftAmp
-          mp[i + 1] -= dt * sinkSpeed
-          if (mp[i + 1] < FLOOR_Y) mp[i + 1] = WATER_Y - MOTE_CONFIG.recycleTopOffset
-        }
-        layer.points.geometry.attributes.position.needsUpdate = true
-      }
-
-      // Caustics & God rays
-      causticMat.uniforms.uTime.value = st
-      rays.rotation.y = Math.sin(st * 0.05) * 0.06
-      for (const m of rayMats) m.uniforms.uTime.value = st
-
-      // Seaweed swaying
-      for (const rig of weedRigs) {
-        const segs = rig.segs.length
-        for (let s = 0; s < segs; s++) {
-          const seg = rig.segs[s]
-          if (!seg) continue
-          const amp = 0.06 + (s / segs) * 0.18
-          seg.rotation.z = Math.sin(t * 0.75 + rig.seed * 0.9 + s * 0.45) * amp
-        }
-      }
 
       // Giant Cat Mascot Gaze-Tracking & Hunting AI Animation
       let catTargetPos: Vec3 | null = null
@@ -1721,7 +1167,7 @@ export default function FishTankCanvas({
         }
         const distToCat = Math.hypot(cursor3D.x - CAT_X, cursor3D.y - WATER_Y, cursor3D.z - CAT_Z)
         catIsHunting = cursorIntent === "flee" || cursorIntent === "curious" || distToCat < CAT_CONFIG.huntCursorDistance
-        if (prog <= CAMERA_CONFIG.surfaceReturnThreshold && !catParts.rig.visible) {
+        if (prog <= CAMERA_CONFIG.surfaceReturnThreshold) {
           // A plane in front of the face keeps mouse up/down and left/right
           // intuitive when the camera zooms or orbits. Fish keep their water pick plane.
           catCursor.set(CAT_FACE.x, CAT_FACE.y, CAT_FACE.z)
@@ -1780,7 +1226,7 @@ export default function FishTankCanvas({
         t,
         dt,
         catWorldPos: { x: CAT_X, y: WATER_Y, z: CAT_Z },
-        gazeOrigin: catParts.rig.visible ? undefined : CAT_FACE,
+        gazeOrigin: CAT_FACE,
         targetPos: catTargetPos,
         isHunting: catIsHunting,
         triggerSwat: catTriggerSwat,
@@ -1790,7 +1236,7 @@ export default function FishTankCanvas({
         },
       })
       catTriggerSwat = false
-      riggedCat.update()
+      cat.update(catAnimState)
 
       // Focus visuals: the reticle marks an unlocked hover state, the
       // architecture hologram takes over once a specimen is locked.
@@ -1979,57 +1425,6 @@ export default function FishTankCanvas({
           o.mesh.rotation.x = Math.sin(t * 1.4 * o.data.speed + o.data.depth * 6) * 0.06
         }
 
-        // Tick GLTF Skeletal AnimationMixer if loaded
-        if (o.built.mixer) {
-          const playbackSpeed =
-            (0.5 + 0.5 * Math.min(2.0, bodySpeed(body) / (cruise || 1))) * (o.data.speed || 1)
-          o.built.mixer.update(dt * playbackSpeed)
-        }
-
-        // Organic S-Curve Spine & Segment Undulation — procedural fallback only.
-        // GLB heroes already have a skeletal idle; ticking hidden spine segments
-        // is wasted CPU and can fight the mixer if a child was not hidden.
-        if (!o.built.isGltf) {
-          const { spineSegments, pecL, pecR, tentacles } = o.built
-          // Beat rate tracks how fast the fish is *actually* moving, so a dash to
-          // food and a coast home are legible in the body, not only in the path.
-          const swimSpeed =
-            (o.data.speed || 0.5) * 7.5 * (0.45 + 0.55 * Math.min(1.6, bodySpeed(body) / cruise))
-          // Integrated rather than sampled from the global clock: multiplying `t`
-          // by a rate that changes with speed would jump the wave phase on every
-          // change, which reads as a twitch.
-          const tailPhase = ((o.mesh.userData.tailPhase as number | undefined) ?? 0) + dt * swimSpeed
-          o.mesh.userData.tailPhase = tailPhase
-
-          if (spineSegments.length > 1) {
-            spineSegments.forEach((seg, sIdx) => {
-              const phaseLag = sIdx * 0.65
-              const amp = 0.08 + sIdx * 0.07
-              seg.rotation.y = Math.sin(tailPhase - phaseLag) * amp
-            })
-          }
-
-          // Pectoral fin flapping
-          if (pecL && pecR) {
-            const beat = Math.sin(t * 8 * (0.4 + o.data.speed)) * 0.35
-            pecL.rotation.x = beat
-            pecR.rotation.x = -beat
-          }
-
-          // Jellyfish tentacle wave
-          if (tentacles && tentacles.length > 0) {
-            const dome = spineSegments[0]
-            if (dome) {
-              const pulse = 1 + Math.sin(t * 3.5) * 0.15
-              dome.scale.set(1 / Math.sqrt(pulse), pulse, 1 / Math.sqrt(pulse))
-            }
-            tentacles.forEach((ten, idx) => {
-              ten.rotation.z = Math.sin(t * 3 + idx * 0.8) * 0.25
-              ten.rotation.x = Math.cos(t * 3 + idx * 0.8) * 0.25
-            })
-          }
-        }
-
         // Glow boost decay after eating
         const boost = (o.mesh.userData.boostGlow as number | undefined) || 0
         if (boost > 0) {
@@ -2049,48 +1444,20 @@ export default function FishTankCanvas({
           lit < INTERACTION_CONFIG.opacityDimThreshold
             ? INTERACTION_CONFIG.opacityDimValue
             : INTERACTION_CONFIG.opacityBaseFloor + Math.min(1, lit) * INTERACTION_CONFIG.opacityLitMul
-        o.built.body.opacity = opacityBase
-        o.built.fin.opacity = INTERACTION_CONFIG.finOpacityBase + Math.min(1, lit) * INTERACTION_CONFIG.finOpacityLitMul
-        // Floor is theme-aware, not just the multiplier: sunlit daylight
-        // already lights the fish for free, so it doesn't need the same
-        // emissive crutch night's bioluminescent read relies on — otherwise a
-        // focused/highlighted fish (scaleMul above grows it up to 1.15x) just
-        // presents more *area* of the same fixed-floor glow, and shines
-        // harder in daylight the bigger it gets.
-        o.built.body.emissiveIntensity = Math.max(
-          tuning.fishBodyEmissiveFloor,
-          (o.data.glow + boost * INTERACTION_CONFIG.bodyEmissiveBoostMul) *
-            INTERACTION_CONFIG.bodyEmissiveGlowMul *
-            Math.min(1, lit) *
-            tuning.fishBodyEmissiveMul,
-        )
-        o.built.fin.emissiveIntensity = Math.max(
-          tuning.fishFinEmissiveFloor,
-          (o.data.glow + boost * INTERACTION_CONFIG.finEmissiveBoostMul) *
-            INTERACTION_CONFIG.finEmissiveGlowMul *
-            Math.min(1, lit) *
-            tuning.fishFinEmissiveMul,
-        )
-        if (o.built.isGltf) {
-          const lit01 = Math.min(1, lit)
-          // White bloom lift only — never a domain tint. Focus/highlight reads
-          // via this lift plus the scale step above; the atlas albedo (map,
-          // color) is set once at load and never rewritten per frame.
-          const gltfEmissive = Math.max(
-            o.built.body.emissiveIntensity,
-            FISH_GLTF_CONFIG.emissiveFloor * lit01 * (focused ? INTERACTION_CONFIG.glowFocusedMul : 1),
-          )
-          const dimmed = opacityBase < 0.97
-          for (const mat of o.built.gltfMaterials) {
-            mat.opacity = opacityBase
-            mat.transparent = dimmed
-            mat.emissiveIntensity = gltfEmissive
-          }
-        }
+        const yawRate = shortestAngle(body.yaw - ((o.mesh.userData.heroYaw as number | undefined) ?? body.yaw)) / Math.max(dt, 0.001)
+        o.mesh.userData.heroYaw = body.yaw
+        o.hero.update({
+          dt,
+          effort: Math.min(2, bodySpeed(body) / (cruise || 1)),
+          turn: focused ? 0 : yawRate,
+          opacity: opacityBase,
+          highlight: (focused ? 0.7 : lit > 1 ? 0.35 : 0) + boost * 0.5,
+        })
 
         _v.copy(o.mesh.position)
         _v.y -= LABEL_CONFIG.yOffsetMul * pose.scale
         _v.project(camera)
+        _v2.copy(o.mesh.position).project(camera)
         const behind = _v.z > 1
         const inTank = prog > LABEL_CONFIG.diveGateProg
         // Any lock hides every name pill, the focused fish included: the
@@ -2101,33 +1468,42 @@ export default function FishTankCanvas({
           !hiddenByLock &&
           !behind &&
           Math.abs(_v.x) < LABEL_CONFIG.ndcCullX &&
-          Math.abs(_v.y) < LABEL_CONFIG.ndcCullY &&
+          _v.y < LABEL_CONFIG.ndcCullY &&
+          _v2.y > -1 &&
           lit > LABEL_CONFIG.litVisibilityThreshold
-        o.label.style.display = vis ? "flex" : "none"
-        if (vis) {
-          o.label.style.left = `${(_v.x * 0.5 + 0.5) * w}px`
-          o.label.style.top = `${(-_v.y * 0.5 + 0.5) * h}px`
-          o.label.style.opacity = String(Math.min(1, lit))
-          const typedLabel = o.label as HTMLDivElement & {
-            _pill: HTMLDivElement
-            _hex: string
-          }
-          if (typedLabel._pill) {
-            const isHot = focused || lit > LABEL_CONFIG.hotLitThreshold
-            const hex = typedLabel._hex
-            typedLabel._pill.style.boxShadow = isHot ? LABEL_CONFIG.hotShadow(hex) : LABEL_CONFIG.coldShadow
-            typedLabel._pill.style.borderColor = isHot
-              ? `${hex}${LABEL_CONFIG.hotBorderAlpha}`
-              : `${hex}${LABEL_CONFIG.coldBorderAlpha}`
-          }
+        const { tag } = o
+        if (tag && vis) {
+          const x = (_v.x * 0.5 + 0.5) * w
+          const under = (-_v.y * 0.5 + 0.5) * h + LABEL_CONFIG.dropPx
+          const distance = camera.position.distanceTo(o.mesh.position)
+          const named = lit > 1 || distance < LABEL_CONFIG.nameReach[tag.level > 1 ? 1 : 0]
+          const pointed = pointedAt === o.mesh
+          const want: TagLevel = pointed ? 3 : named ? 2 : 1
+          const highest = (-_v2.y * 0.5 + 0.5) * h
+          const tops = tag.sizes.map(([width, height]) =>
+            liftTag({ left: x - width / 2, top: under, right: x + width / 2, bottom: under + height }, highest, view, controls, LABEL_CONFIG.room.grow),
+          )
+          tag.el.dataset.lit = String(lit > 1)
+          tags.push({
+            x,
+            tops,
+            sizes: tag.sizes,
+            want,
+            held: tag.level,
+            // The nearest fish keeps its name; a matching one always beats a dim one.
+            rank: pointed ? -Infinity : distance - lit * LABEL_CONFIG.litRankBonus - (tag.level > 1 ? LABEL_CONFIG.heldRankBonus : 0),
+          })
+          tagged.push(tag)
+        } else if (tag) {
+          setTag(tag, 0, null)
         }
 
         // Emit bioluminescent wake particles behind fish tail
-        const col = domainColor(o.data.species)
         const isEmitting =
           Math.random() <
           WAKE_CONFIG.emissionBase + (o.data.speed || 0.5) * WAKE_CONFIG.emissionSpeedMul + boost * WAKE_CONFIG.emissionBoostMul
-        if (isEmitting && prog > WAKE_CONFIG.emissionDiveGate) {
+        if (wakeMat.opacity > 0 && isEmitting && prog > WAKE_CONFIG.emissionDiveGate) {
+          const col = domainColor(o.data.species)
           wakePool.emit(
             o.mesh.position.x,
             o.mesh.position.y,
@@ -2245,21 +1621,41 @@ export default function FishTankCanvas({
       }
 
       // Wobble ramps in as the camera sinks below the waterline and deepens
-      // with dive progress. Absorption rides scene.fog.density instead.
+      // with dive progress.
       const submerged = clamp((WATER_Y - camera.position.y) / CAMERA_CONFIG.immersionDepthDivisor, 0, 1)
+      if (tags.length) updateControls(t)
+      updatePointedAt(t)
+      pickLevels(tags, view, controls, LABEL_CONFIG.room).forEach((level, i) => setTag(tagged[i]!, level, tags[i]!))
+      tags.length = 0
+      tagged.length = 0
+
+      shades.length = 0
+      threats.length = 0
+      for (const o of fishObjs) {
+        const { x, y, z } = o.mesh.position
+        const girth = o.hero.girth * o.mesh.scale.x
+        shades.push([x, y, z, o.hero.ready ? girth : 0])
+        threats.push({ x, y, z, radius: girth + 2.5 })
+      }
+      if (hasCursor3D && cursorIntent === "flee") threats.push({ x: cursor3D.x, y: cursor3D.y, z: cursor3D.z, radius: 9 })
+      wakeMat.opacity = world.wake
+      schoolTime += dt * faunaScale
+      world.update({ camera, dt, elapsed, time: st, schoolTime, open: openWater(prog, camera.position.y), threats, shades })
       composer.render({
         time: st,
         wobble: submerged * (POST_CONFIG.wobbleBase + POST_CONFIG.wobbleProgMul * prog),
         focusDistance: selected ? camera.position.distanceTo(selected.position) : 0,
+        mood: world.mood,
       })
     }
     animate()
 
     return () => {
       disposed = true
-      riggedCat.dispose()
-      sceneryAbort.abort()
-      for (const o of fishObjs) o.built.cancelGltf()
+      wordsObserver.disconnect()
+      cat.dispose()
+      for (const o of fishObjs) o.hero.dispose()
+      world.dispose()
       applyPaletteRef.current = null
       applyHighlightRef.current = null
       cancelAnimationFrame(raf)
@@ -2282,14 +1678,12 @@ export default function FishTankCanvas({
       fishBus.off("feed:drop", onDropFood)
       holoReticle.dispose()
       hologram.dispose()
-      minnows.dispose()
-      ambientShoal.dispose()
+      sprite?.dispose()
       composer.dispose()
       shockRingGeo.dispose()
       shockMat.dispose()
       renderer.dispose()
       if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement)
-      if (labelLayer.parentNode === host) host.removeChild(labelLayer)
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry?.dispose?.()
@@ -2319,7 +1713,7 @@ export default function FishTankCanvas({
 
   useEffect(() => {
     applyPaletteRef.current?.(circadian)
-  }, [circadian])
+  }, [circadian, environment])
 
   // Theme/accent switch resamples the live palette instead of remounting the
   // scene (rAF-deferred: ThemeProvider writes the CSS vars this reads via
@@ -2342,6 +1736,8 @@ export default function FishTankCanvas({
           ? "relative h-full w-full min-h-[min(70vh,720px)]"
           : "relative w-full h-[320px]"
       }
-    />
+    >
+      <FishTags fish={fish} />
+    </div>
   )
 }

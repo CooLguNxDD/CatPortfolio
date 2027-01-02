@@ -1,0 +1,36 @@
+/* Project tags in the tank. The box opens from the animal to its name to its number;
+   the canvas sets --w1..3 / --h1..3 once measured, and data-level as room allows. */
+.ft-tags { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; user-select: none; }
+.ft-tag { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; font-family: var(--mono); }
+/* Inherit, so a stage that hides the tags hides them all. */
+.ft-tag:not([data-level="0"]) { visibility: inherit; }
+/* The line up to the fish. */
+.ft-tag::before { content: ""; position: absolute; left: -0.75px; top: -13px; width: 1.5px; height: 13px; background: linear-gradient(transparent, var(--scene-accent)); transform-origin: bottom; }
+.ft-tag-box {
+  --w: var(--w1); --h: var(--h1);
+  position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); translate: -50% 0; box-sizing: border-box; overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--scene-accent) 45%, transparent); border-radius: 8px;
+  background: repeating-linear-gradient(color-mix(in oklab, var(--scene-accent) 6%, transparent) 0 1px, transparent 1px 3px), color-mix(in oklab, var(--card) 84%, transparent);
+  box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.6);
+}
+.ft-tag[data-level="0"] .ft-tag-box { scale: 0.6; opacity: 0; }
+.ft-tag[data-level="2"] .ft-tag-box { --w: var(--w2); --h: var(--h2); }
+.ft-tag[data-level="3"] .ft-tag-box { --w: var(--w3); --h: var(--h3); border-color: var(--scene-accent); box-shadow: 0 0 18px -4px var(--scene-accent), 0 8px 22px -8px rgb(0 0 0 / 0.7); }
+.ft-tag[data-lit="true"] .ft-tag-box { border-color: var(--scene-accent); }
+.ft-tag svg { position: absolute; left: 6px; top: 6px; width: 24px; height: 15px; }
+.ft-tag-words { position: absolute; left: 37px; top: 0; display: grid; justify-items: start; white-space: nowrap; }
+.ft-tag-name { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; color: var(--fg); font-size: 12px; font-weight: 500; line-height: 25px; }
+.ft-tag-fact { margin-top: -3px; padding-bottom: 6px; color: var(--fg-muted); font-size: 12px; line-height: 20px; }
+.ft-tag-fact b { color: var(--scene-accent); font-size: 17px; font-weight: 600; }
+.ft-tag[data-level="1"] .ft-tag-words, .ft-tag:not([data-level="3"]) .ft-tag-fact { visibility: hidden; }
+
+/* Motion: the box slides open, the name types itself, the animal wags. */
+.ft-stage:not([data-still]) {
+  & .ft-tag-box { transition: width var(--mo-enter) var(--mo-ease-out), height var(--mo-enter) var(--mo-ease-out), opacity var(--mo-micro), scale var(--mo-micro) var(--mo-ease-out), border-color var(--mo-micro); }
+  & .ft-tag:is([data-level="2"], [data-level="3"]) .ft-tag-name { animation: ft-tag-type calc(var(--n) * 24ms) steps(var(--n)); }
+  & .ft-tag[data-level="3"] .ft-tag-fact { animation: ft-tag-rise var(--mo-enter) var(--mo-ease-out); }
+  & .ft-tag[data-level="3"] .fish-tail { animation: ft-tag-wag calc(var(--mo-flow) / 4) var(--mo-ease-in-out) infinite alternate; }
+}
+@keyframes ft-tag-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes ft-tag-rise { from { opacity: 0; translate: 0 8px; } }
+@keyframes ft-tag-wag { from { scale: 1 1; } to { scale: 0.6 1; } }

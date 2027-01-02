@@ -97,7 +97,7 @@ export function TankTutorial({ open, onClose }: TankTutorialProps) {
             the cards and actions before ✕. */}
         <button
           type="button"
-          className="ft-controls-close ft-tutorial-close"
+          className="ft-tutorial-close"
           onClick={onClose}
           aria-label="Close tutorial"
         >

@@ -51,7 +51,6 @@ function devFile(path) {
 function excluded(path) {
   return /(?:^|\/)(?:node_modules|\.git)(?:\/|$)/.test(path)
     || /(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum)$/.test(path)
-    || /^(?:public\/models\/|src\/fish\/generated\/)/.test(path)
     || path.startsWith("playwright-report/") // Generated third-party HTML reporter, never shipped by Vite.
 }
 
