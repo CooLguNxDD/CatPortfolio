@@ -209,23 +209,31 @@ func (t *turn) add() Envelope {
 	p := t.Inventory.Get(slugs[0])
 	env := Envelope{
 		Status:         "success",
-		Summary:        fill(cfg.Copy["added"], map[string]string{"title": p.Title, "blurb": p.Blurb}),
 		FocusSlug:      p.Slug,
 		HighlightSlugs: slugs,
 	}
 	t.patchTank(&env, slugs, slugs)
+	words := "added"
+	if env.Blocks[0]["type"] == "card" { // the tank could not be rebuilt, so nothing was added to it
+		words = "added_card"
+	}
+	env.Summary = fill(cfg.Copy[words], map[string]string{"title": p.Title, "blurb": p.Blurb})
 	return env
 }
 
 // spawn answers, and brings the projects it names into the tank when they are not there yet.
 func (t *turn) spawn() Envelope {
 	env := t.answer()
-	named := t.known(t.draft.HighlightSlugs, t.Config.Ask.HighlightsMax)
+	// The project in focus was asked for too, also when the model lists no highlights.
+	named := t.known(append([]string{t.draft.FocusSlug}, t.draft.HighlightSlugs...), t.Config.Ask.HighlightsMax)
 	missing := slices.DeleteFunc(slices.Clone(named), t.inTank)
 	if len(missing) == 0 {
 		return env
 	}
 	env.HighlightSlugs = named
+	if slices.Contains(named, t.draft.FocusSlug) {
+		env.FocusSlug = t.draft.FocusSlug // patchTank takes it back when the fish does not arrive
+	}
 	arrived := t.patchTank(&env, named, missing)
 	var offer []Recommend // what was asked for and did not arrive comes first
 	for _, slug := range missing {

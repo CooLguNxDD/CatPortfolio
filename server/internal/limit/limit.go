@@ -112,6 +112,9 @@ func (d *Daily) Take() bool {
 	if today := d.now().UTC().Format(time.DateOnly); today != d.day {
 		d.day, d.used = today, 0
 	}
+	if d.used >= d.max { // spent: no need to ask the storage
+		return false
+	}
 	if d.ledger != nil {
 		kept, err := d.ledger.Load(d.name, d.day)
 		if err != nil {
