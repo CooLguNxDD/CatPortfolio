@@ -2,6 +2,7 @@
 import type { MeshData } from "../mesh"
 import type { GeneratorId, Params, PropSpec } from "../schemas"
 import { blades, fan, kelp, rosette, shell, stem, tentacles } from "./plants"
+import { clam, lantern } from "./lamps"
 import { arch, brain, branch, chimney, column, plate, rock, star, tubes, type Tier } from "./solids"
 
 export type { Tier }
@@ -15,6 +16,8 @@ const GENERATORS: { [K in GeneratorId]: (params: Params<K>, seed: number, tier: 
   column,
   arch,
   chimney,
+  lantern,
+  clam,
   star,
   blades,
   kelp,

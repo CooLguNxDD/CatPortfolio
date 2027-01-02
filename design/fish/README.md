@@ -31,6 +31,7 @@ Nothing is downloaded and there is no asset build step: edit JSON, reload.
 
 - **New environment:** add a row to `environments.json`. The picker, the schema test and the saved preference pick it up. Its `hud` row gives the controls their accent and the console its text pictures (plants, fish facing right, floor pattern; every plant row equally wide). A layout can open one by default with `fishTank.tankTheme: <id>`; the visitor's own pick wins.
 - **New plant, rock or coral:** add a row to `props.json` (generator, seed, variants, params per `gen/schemas.ts`), then name it in an environment's `scatter`.
+- **New night light:** give a `scatter` row a `lamp` (how many copies shine per tier, colours, reach, height). The shaders read at most 8 per environment. Brightness by day and night is `lamps` in the two moods; the drifting glowing balls are `motes` (count, size, colours) and the mood's `motes`.
 - **New animal:** add a row to `species.json` (body plan `fish`, `ray`, `turtle` or `jelly`), then name it in `schools`.
 - **New console command:** add its word and choices to `console/commands.ts` and its handler to `RUN` in `SceneControls.tsx`.
 - **More or fewer facets:** animals and the cat are low poly. Change `facets` in `species.json` or per part in `cat.json`.

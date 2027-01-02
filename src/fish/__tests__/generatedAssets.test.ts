@@ -14,7 +14,8 @@ import { CreatureSpecSchema, PropSpecSchema } from "../gen/schemas"
 import { HERO_SPECIES } from "../heroSpecies"
 import { getModelInfo } from "../modelInfo"
 import { createSchool, fishAt } from "../scene/schoolMotion"
-import { WATER_Y } from "@/blocks/fishTankLayout"
+import { MAX_LAMPS } from "../scene/water"
+import { TANK_HALF_D, TANK_HALF_W, WATER_Y } from "@/blocks/fishTankLayout"
 import { sceneFromLayout } from "../sceneFromLayout"
 import { loadBaked } from "@/content/loadLayout"
 
@@ -141,6 +142,22 @@ describe("environments", () => {
       expect(p.placement.tints.length / 3).toBe(p.placement.matrices.length / 16)
     }
     expect(plant().map((p) => p.placement.matrices)).toEqual(first.map((p) => p.placement.matrices))
+  })
+
+  it.each(ids.flatMap((id) => ([LIGHT, DETAILED] as const).map((tier) => [id, tier] as const)))("%s at detail %i lights its lamps, no more than the shaders read", (id, tier) => {
+    const env = TANK_ENVIRONMENTS[id]!
+    const wanted = env.scatter.reduce((n, s) => n + (s.lamp?.count[tier] ?? 0), 0)
+    const placed = [...scatter({ id, env, tier, ground: heightField(id, env.ground), meshes: () => STAND_IN })]
+    const lamps = placed.flatMap((p) => p.lamps)
+    expect(lamps).toHaveLength(wanted)
+    expect(wanted).toBeGreaterThan(0)
+    expect(wanted).toBeLessThanOrEqual(MAX_LAMPS)
+    for (const l of lamps) {
+      expect([...l.at, ...l.color, l.reach].every(Number.isFinite)).toBe(true)
+      expect(Math.max(Math.abs(l.at[0]) / TANK_HALF_W, Math.abs(l.at[2]) / TANK_HALF_D)).toBeLessThan(1.1)
+    }
+    // At night everything glows.
+    expect([env.night.lamps, env.night.motes, env.motes.count[tier]].every((v) => v > 0)).toBe(true)
   })
 
   it.each(ids)("%s keeps its schools under the surface", (id) => {

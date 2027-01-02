@@ -19,6 +19,9 @@ export interface WaterPassQuality {
   lens: boolean
 }
 
+/** How much the water itself lights up around a lamp. */
+const LAMP_HAZE = 0.05
+
 const VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }"
 
 /** Full-screen quads are drawn by their own camera, so `cameraPosition` is not the scene's. */
@@ -77,13 +80,14 @@ export class WaterPass extends Pass {
     const depth = { tDepth: { value: this.target.depthTexture }, uUnproject: { value: this.unproject }, uEye: { value: camera.position } }
 
     this.beamMat = new THREE.ShaderMaterial({
-      uniforms: { ...waterUniforms(water), ...depth, uStrength: { value: 0 } },
+      uniforms: { ...waterUniforms(water), ...depth, uStrength: { value: 0 }, uHaze: { value: 0 } },
       depthTest: false,
       depthWrite: false,
       vertexShader: VERT,
       fragmentShader: /* glsl */ `
         varying vec2 vUv;
         uniform float uStrength;
+        uniform float uHaze;
         ${EYE}
         ${WATER_GLSL}
         ${WORLD_AT}
@@ -116,7 +120,7 @@ export class WaterPass extends Pass {
           }
           // Beams brighten toward the sun.
           float phase = 0.35 + 1.6 * pow(max(dot(d, uSunDir), 0.0), 3.0);
-          gl_FragColor = vec4(uSunGlow * mix(vec3(1.0), uWaterTop, 0.55) * sum * stride * phase * uStrength * 0.03, 1.0);
+          gl_FragColor = vec4(uSunGlow * mix(vec3(1.0), uWaterTop, 0.55) * sum * stride * phase * uStrength * 0.03 + lampHaze(cameraPosition, d, l) * uHaze, 1.0);
         }`,
       defines: { STEPS: quality.shaftSteps },
     })
@@ -213,6 +217,7 @@ export class WaterPass extends Pass {
     renderer.render(this.scene, camera)
     this.unproject.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
     this.beamMat.uniforms.uStrength!.value = this.plain ? 0 : this.shafts
+    this.beamMat.uniforms.uHaze!.value = this.plain ? 0 : LAMP_HAZE
     // A plain picture still needs one (dark) beam image to read from.
     if (!this.plain || this.beamStale) this.draw(renderer, this.beamMat, this.beam)
     this.beamStale = false

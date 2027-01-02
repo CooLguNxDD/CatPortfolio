@@ -39,10 +39,16 @@ export interface WaterUniforms {
   uRoomLow: { value: THREE.Color }
   /** Soft shadows the big fish drop on the ground: xyz and radius. */
   uShade: { value: THREE.Vector4[] }
+  /** Lamps on the seabed: xyz and reach, their colours, and how far they are turned up (0 off). */
+  uLamp: { value: THREE.Vector4[] }
+  uLampColor: { value: THREE.Color[] }
+  uLampOn: { value: number }
 }
 
 /** Shadow casters tracked by `uShade`. */
 export const MAX_SHADES = 8
+/** Lamps that may light the scene at once; every lit pixel looks at each of them. */
+export const MAX_LAMPS = 8
 
 export function createWaterUniforms(): WaterUniforms {
   return {
@@ -61,10 +67,14 @@ export function createWaterUniforms(): WaterUniforms {
     uRoomTop: { value: new THREE.Color(0.02, 0.03, 0.05) },
     uRoomLow: { value: new THREE.Color(0.01, 0.012, 0.02) },
     uShade: { value: Array.from({ length: MAX_SHADES }, () => new THREE.Vector4(0, 999, 0, 0)) },
+    uLamp: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector4()) },
+    uLampColor: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Color()) },
+    uLampOn: { value: 0 },
   }
 }
 
-export const WATER_GLSL = /* glsl */ `
+/** The shared uniforms and the distance through water; enough for a vertex shader. */
+export const WATER_PATH_GLSL = /* glsl */ `
   uniform float uTime;
   uniform vec3 uSigma;
   uniform vec3 uWaterDeep;
@@ -80,14 +90,10 @@ export const WATER_GLSL = /* glsl */ `
   uniform vec3 uRoomTop;
   uniform vec3 uRoomLow;
   uniform vec4 uShade[${MAX_SHADES}];
+  uniform vec4 uLamp[${MAX_LAMPS}];
+  uniform vec3 uLampColor[${MAX_LAMPS}];
+  uniform float uLampOn;
 
-  /** Colour of endless water in direction d. */
-  vec3 waterGlow(vec3 d) {
-    vec3 c = mix(uWaterDeep, uWaterMid, smoothstep(-0.75, 0.06, d.y));
-    c = mix(c, uWaterTop, smoothstep(-0.02, 0.85, d.y));
-    float s = max(dot(d, uSunDir), 0.0);
-    return c + uSunGlow * (pow(s, 5.0) * 0.35 + pow(s, 40.0) * 0.65);
-  }
   /** Length of water between the eye and a point: only the box while the room is around it. */
   float waterPath(vec3 d, float l) {
     vec3 lo = (vec3(-${TANK_HALF_W.toFixed(1)}, ${(FLOOR_Y - 3).toFixed(1)}, -${TANK_HALF_D.toFixed(1)}) - cameraPosition) / d;
@@ -97,6 +103,17 @@ export const WATER_GLSL = /* glsl */ `
     float enter = max(max(max(a.x, a.y), a.z), 0.0);
     float leave = min(min(min(b.x, b.y), b.z), l);
     return mix(max(leave - enter, 0.0), l, uOpen);
+  }
+`
+
+export const WATER_GLSL = /* glsl */ `
+  ${WATER_PATH_GLSL}
+  /** Colour of endless water in direction d. */
+  vec3 waterGlow(vec3 d) {
+    vec3 c = mix(uWaterDeep, uWaterMid, smoothstep(-0.75, 0.06, d.y));
+    c = mix(c, uWaterTop, smoothstep(-0.02, 0.85, d.y));
+    float s = max(dot(d, uSunDir), 0.0);
+    return c + uSunGlow * (pow(s, 5.0) * 0.35 + pow(s, 40.0) * 0.65);
   }
   vec3 throughWater(vec3 rgb, vec3 world) {
     vec3 d = world - cameraPosition;
@@ -138,6 +155,44 @@ export const WATER_GLSL = /* glsl */ `
     }
     return s;
   }
+  /** A lamp breathes a little, each in its own time. */
+  float lampPulse(int i) { return 1.0 + 0.1 * sin(uTime * 0.9 + float(i) * 2.1) + 0.04 * sin(uTime * 2.7 + float(i) * 4.3); }
+  /** Light of the seabed lamps on a surface facing n. */
+  vec3 lampLight(vec3 world, vec3 n) {
+    vec3 sum = vec3(0.0);
+    if (uLampOn <= 0.0) return sum;
+    for (int i = 0; i < ${MAX_LAMPS}; i++) {
+      float reach = uLamp[i].w;
+      if (reach <= 0.0) break;
+      vec3 v = uLamp[i].xyz - world;
+      float d2 = dot(v, v);
+      if (d2 >= reach * reach) continue;
+      float d = sqrt(d2);
+      float edge = 1.0 - d2 / (reach * reach);
+      // Water scatters light around corners, so faces turned away still get some.
+      float facing = clamp(dot(n, v / max(d, 1e-3)) * 0.7 + 0.3, 0.0, 1.0);
+      sum += uLampColor[i] * (facing * edge * edge * lampPulse(i) / (1.0 + d2 * 0.035)) * exp(-uSigma * d);
+    }
+    return sum * uLampOn;
+  }
+  /** Lit water around the lamps, seen along a ray: the in-scattering integral has a closed form. */
+  vec3 lampHaze(vec3 eye, vec3 d, float l) {
+    vec3 sum = vec3(0.0);
+    if (uLampOn <= 0.0) return sum;
+    for (int i = 0; i < ${MAX_LAMPS}; i++) {
+      float reach = uLamp[i].w;
+      if (reach <= 0.0) break;
+      vec3 q = eye - uLamp[i].xyz;
+      float b = dot(d, q);
+      float side = max(dot(q, q) - b * b, 0.0);
+      float edge = 1.0 - side / (reach * reach);
+      if (edge <= 0.0) continue;
+      float s = inversesqrt(side + 0.5);
+      float lit = s * (atan((l + b) * s) - atan(b * s));
+      sum += uLampColor[i] * (lit * edge * edge * lampPulse(i)) * exp(-uSigma * max(-b, 0.0));
+    }
+    return sum * uLampOn;
+  }
   float depth01(float y) { return clamp((${WATER_Y.toFixed(1)} - y) / 42.0, 0.0, 1.0); }
   vec3 sunTint(float y) { return mix(vec3(1.0), uDepthTint, depth01(y)); }
   /** Refracted light lines, projected along the sun. */
@@ -177,6 +232,8 @@ export interface PatchOptions {
   /** After lights; may change reflectedLight and totalEmissiveRadiance. */
   fragmentLight?: string
   caustics?: boolean
+  /** GLSL for how open a point is to lamp light, 0..1. */
+  open?: string
   /** Receives the soft shadows of the big fish. */
   shade?: boolean
   /** Beyond the glass: melts into the backdrop until the water opens up. */
@@ -223,6 +280,7 @@ export function patchWater<T extends THREE.Material>(material: T, water: WaterUn
           vec3 tint = sunTint(vWorld.y);
           reflectedLight.directDiffuse *= tint;
           reflectedLight.indirectDiffuse *= tint;
+          reflectedLight.directDiffuse += diffuseColor.rgb * lampLight(vWorld, inverseTransformDirection(normal, viewMatrix)) * (${o.open ?? "1.0"});
         }`,
       )
     }

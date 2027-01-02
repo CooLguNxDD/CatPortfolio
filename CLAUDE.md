@@ -82,11 +82,11 @@ Ported from the Open Design `tank3d.html` prototype. See `design/fish/README.md`
 | Specimens from a `fishTank` block, or derived from any layout | `fish/sceneFromLayout.ts`, `blocks/fishFromLayout.ts` |
 | Filter / lit / dim math (pure) | `fish/matchFish.ts` |
 | Domain → animal (`ai→manta`, `devops→white_shark`, `mobile→clownfish`, `platform→green_turtle`) | `fish/heroSpecies.ts` |
-| Asset data: 37 props, 15 species, the cat | `fish/gen/props.json`, `fish/gen/creatures/species.json`, `fish/gen/cat/cat.json` (Zod: `fish/gen/schemas.ts`) |
+| Asset data: 39 props, 15 species, the cat | `fish/gen/props.json`, `fish/gen/creatures/species.json`, `fish/gen/cat/cat.json` (Zod: `fish/gen/schemas.ts`) |
 | Asset generators (pure, no three): fields → surface nets, lofted bodies, painted skins, low poly folding | `fish/gen/{field,nets,surface,mesh,facet,textures}.ts`, `gen/generators/`, `gen/creatures/`, `gen/cat/build.ts` |
 | Building off the main thread | `fish/gen/jobs.ts` (job table), `worker.ts`, `client.ts` (`assetFactory`: pool, cache, inline fallback) |
 | Environments as data (reef, kelp, river, ruins, abyss) | `fish/env/environments.json` + `schema.ts`, `environments.ts` (`resolveTankEnvironment`), `terrain.ts`, `scatter.ts` |
-| Drawing an environment | `fish/scene/world.ts` (swap, growth), `scenery.ts` (`PropBatch`: culling + two detail levels), `schools.ts`, `schoolMotion.ts` (pure), `shell.ts` (surface, glass, backdrop), `particles.ts` |
+| Drawing an environment | `fish/scene/world.ts` (swap, growth), `scenery.ts` (`PropBatch`: culling + two detail levels), `schools.ts`, `schoolMotion.ts` (pure), `shell.ts` (surface, glass, backdrop), `particles.ts` (specks, bubbles), `motes.ts` (glowing balls) |
 | Water light shared by every material | `fish/scene/water.ts` (`patchWater`, `WaterUniforms`), `ambientLight.ts` |
 | Project animals and the cat | `fish/scene/hero.ts`, `fish/scene/tankCat.ts` (flat facets, shader eyes, cat tower; a round kitten with its front paws over the glass edge on purpose, the owner asked for both) |
 | Swim + camera math (pure, testable) | `blocks/fishTankLayout.ts` |
@@ -117,6 +117,7 @@ Ported from the Open Design `tank3d.html` prototype. See `design/fish/README.md`
 - **Everything is generated.** No model files, no asset build step: JSON + seed → meshes in a worker pool at page load. Never add a downloaded model; add a row. The approach (SDF fields, surface nets, colour and occlusion baked into vertices) follows agent-engine's `ae-propgen`, in TypeScript so the tank needs no native or WASM build. The old LayerLab GLB pack and the Blender cat are in git history before this change.
 - **Animals and the cat are low poly on purpose** (the owner prefers it; the seabed, plants and water stay detailed). `gen/facet.ts` folds a fine generated mesh into a few flat facets; the count is data: `facets` in `species.json` (`[light, detailed]`) and per part in `cat.json`, where ears and nose are hand-placed `polys`. Materials use `flatShading`, so facets stay flat while the vertex shader bends the body.
 - **Environments** are rows: water colour and clarity per channel, sun, fog, seabed relief, planting rules, schools, particles, day and night moods. Switching happens in place, props grow in, the canvas never remounts. Order of choice: visitor's pick (`tankEnv`, persisted) → layout `fishTank.tankTheme` → `reef`. `resolveTankEnvironment` ignores unknown ids.
+- **Night lights.** A `scatter` row with a `lamp` (`count` per tier, `colors`, `reach`, `at`, `paints`) makes its copies give light; `scatter.ts` yields them, `TankWorld` writes them to the shared uniforms `uLamp`/`uLampColor`, and every lit material gets `lampLight()` from `patchWater`, while `WaterPass` adds the lit water around them (`lampHaze`, closed form, skipped in "plain"). At most `MAX_LAMPS` per environment (tested). `paints: true` = the prop's glowing parts take the lamp's colour and go dark with it (stone lanterns, pearl clams; generators in `gen/generators/lamps.ts`). `motes` are glowing balls with their own halo that flare near the big fish (`uShade`). The moods' `lamps` and `motes` (0..1) turn both on at night, and partly by day in the abyss.
 - **Optics.** `patchWater()` gives every material the same water: per-channel absorption by distance and depth, moving caustics, fish shadows, day/night. `WaterPass` keeps its own depth texture for light beams and the lens (reading the depth of the target being written is a WebGL feedback loop). The surface writes depth only when seen from below, so the lens measures to it and not to the cat tower behind it.
 - **Quality.** `tier: "high"` → detailed meshes up close, shadows, 22-step beams, lens, bloom, wobble. `tier: "low"` (coarse pointer / dense small screens) → light meshes, fewer steps, no bloom, lens or wobble; same shapes and environments. On top of that `renderScale` watches frame time and steps resolution down, last step "plain" (no beams, glow or close-up detail); it never steps back up, and a software renderer starts there. `timeScale: 0` (reduced motion) freezes shader clocks only; the inline block shell drops the tank for reduced-motion users; the immersive stage defers to `resolveViewMode`, where `?v=tank` is an explicit opt-in to motion.
 - **Playwright seam:** canvas `data-tank-tier`, `-env`, `-scenery` (`growing|ready`), `-cat` (`growing|ready`), `-heroes` (count), `-ready`, `-scale`.
@@ -253,7 +254,7 @@ CatPortfolio/
 │   │   ├── gen/                # Asset data + generators + worker (pure): props.json creatures/ cat/ generators/
 │   │   ├── env/                # environments.json, schema, terrain, scatter, hud (pure)
 │   │   ├── console/            # text aquarium, command words (pure)
-│   │   ├── scene/              # three.js: world water schools hero tankCat shell scenery particles
+│   │   ├── scene/              # three.js: world water schools hero tankCat shell scenery particles motes
 │   │   ├── postprocessing/     # waterPass tankComposer
 │   │   ├── shaders/            # noiseCommon underwaterPass
 │   │   └── components/         # HoloReticle ArchHologram

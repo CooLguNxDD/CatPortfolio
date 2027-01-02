@@ -133,6 +133,32 @@ export const ChimneyParams = z
   })
   .strict()
 
+export const LanternParams = z
+  .object({
+    height: z.number().positive(),
+    /** Half the width of the roof. */
+    width: z.number().positive(),
+    octaves: z.array(Range).max(3),
+    cells: Cells,
+    surface: SurfaceSchema,
+  })
+  .strict()
+
+export const ClamParams = z
+  .object({
+    radius: z.number().positive(),
+    /** How far the upper shell stands open, radians. */
+    open: z.number().min(0.2).max(1.4),
+    ribs: z.number().int().min(3).max(16),
+    /** Pearl size as a share of the shell. */
+    pearl: z.number().min(0.1).max(0.4),
+    nacre: Hex,
+    mantle: Hex,
+    cells: Cells,
+    surface: SurfaceSchema,
+  })
+  .strict()
+
 export const StarParams = z
   .object({ arms: z.number().int().min(3).max(9), radius: z.number().positive(), cells: Cells, surface: SurfaceSchema })
   .strict()
@@ -239,6 +265,8 @@ export const PROP_SCHEMAS = {
   column: ColumnParams,
   arch: ArchParams,
   chimney: ChimneyParams,
+  lantern: LanternParams,
+  clam: ClamParams,
   star: StarParams,
   blades: BladesParams,
   kelp: KelpParams,
