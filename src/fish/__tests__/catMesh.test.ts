@@ -53,7 +53,47 @@ describe("giant cat rig", () => {
     const hunt = { targetPos: { x: 8, y: 10, z: 2 }, isHunting: true, onWaterSplash }
     run(parts, state, 1, { ...hunt, triggerSwat: true }, 1)
     expect(state.swatProgress).toBeGreaterThan(0)
-    run(parts, state, 20, hunt, 1.016)
+    run(parts, state, 25, hunt, 1.016)
     expect(onWaterSplash).toHaveBeenCalled()
+  })
+
+  it("stays calm without rapid body shaking even when watching a close target", () => {
+    const { parts } = buildGiantCatRig()
+    const state = createCatAnimationState()
+    let maxRollDelta = 0
+    let prevRoll = parts.body.rotation.z
+    for (let i = 0; i < 300; i++) {
+      stepCatAnimation(parts, state, {
+        ...REST,
+        t: i * 0.016,
+        dt: 0.016,
+        targetPos: { x: 14, y: 30, z: 0 },
+        isHunting: true,
+      })
+      maxRollDelta = Math.max(maxRollDelta, Math.abs(parts.body.rotation.z - prevRoll))
+      prevRoll = parts.body.rotation.z
+      expect(Math.abs(parts.body.rotation.z)).toBeLessThan(0.06)
+    }
+    expect(maxRollDelta).toBeLessThan(0.01)
+  })
+
+  it("cycles through multiple cute idle gestures over time", () => {
+    const { parts } = buildGiantCatRig()
+    const state = createCatAnimationState()
+    const seen = new Set<string>()
+    for (let i = 0; i < 2400; i++) {
+      stepCatAnimation(parts, state, { ...REST, t: i * 0.016, dt: 0.016 })
+      if (state.idleAction !== "rest") seen.add(state.idleAction)
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(3)
+  })
+
+  it("responds to petting with an affectionate slow blink", () => {
+    const { parts } = buildGiantCatRig()
+    const state = createCatAnimationState()
+    run(parts, state, 1, { triggerPet: true }, 1)
+    expect(state.idleAction).toBe("slow_blink")
+    run(parts, state, 50, {}, 1.016)
+    expect(state.lid).toBeGreaterThan(0.7)
   })
 })

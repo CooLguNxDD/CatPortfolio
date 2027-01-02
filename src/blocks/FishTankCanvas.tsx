@@ -371,6 +371,7 @@ export default function FishTankCanvas({
 
     const catAnimState = createCatAnimationState()
     let catTriggerSwat = false
+    let catTriggerPet = false
 
     const sprite = buildPointSprite(PARTICLE_CONFIG.spriteSize)
     // Bioluminescent fish wake trails — same quality-tier split as the minnow field.
@@ -924,7 +925,7 @@ export default function FishTankCanvas({
       if (catParts && !tagAtPointer()) {
         const catHits = raycaster.intersectObjects([catParts.hitBox], false)
         if (catHits.length > 0) {
-          catTriggerSwat = true
+          catTriggerPet = true
           fishBus.emit("audio:fx", { type: "chime", at: { x: CAT_X, y: WATER_Y, z: CAT_Z } })
           return
         }
@@ -1166,7 +1167,7 @@ export default function FishTankCanvas({
           z: cursor3D.z,
         }
         const distToCat = Math.hypot(cursor3D.x - CAT_X, cursor3D.y - WATER_Y, cursor3D.z - CAT_Z)
-        catIsHunting = cursorIntent === "flee" || cursorIntent === "curious" || distToCat < CAT_CONFIG.huntCursorDistance
+        catIsHunting = cursorIntent === "flee" && distToCat < CAT_CONFIG.huntCursorDistance
         if (prog <= CAMERA_CONFIG.surfaceReturnThreshold) {
           // A plane in front of the face keeps mouse up/down and left/right
           // intuitive when the camera zooms or orbits. Fish keep their water pick plane.
@@ -1230,12 +1231,14 @@ export default function FishTankCanvas({
         targetPos: catTargetPos,
         isHunting: catIsHunting,
         triggerSwat: catTriggerSwat,
+        triggerPet: catTriggerPet,
         onWaterSplash: (pos) => {
           spawnShockwave(pos.x, pos.z)
           fishBus.emit("audio:fx", { type: "bubble", at: pos })
         },
       })
       catTriggerSwat = false
+      catTriggerPet = false
       cat.update(catAnimState)
 
       // Focus visuals: the reticle marks an unlocked hover state, the

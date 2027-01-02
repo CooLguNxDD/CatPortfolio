@@ -112,6 +112,7 @@ describe("computeFishPose", () => {
     const cam = cameraFromOrbit(orbit)
     expect(orbit.radius).toBeGreaterThanOrEqual(MIN_ORBIT_RADIUS)
     expect(orbit.radius).toBeLessThanOrEqual(MAX_ORBIT_RADIUS)
+    expect(pose.scale).toBeLessThanOrEqual(1.65)
     expect(Number.isFinite(cam.x)).toBe(true)
     expect(Number.isFinite(cam.y)).toBe(true)
     expect(Number.isFinite(cam.z)).toBe(true)
