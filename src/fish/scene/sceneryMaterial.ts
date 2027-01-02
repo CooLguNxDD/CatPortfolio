@@ -69,7 +69,8 @@ export interface GrainUniform {
   value: THREE.Texture
 }
 
-export type SceneryKind = "solid" | "leaf"
+/** `lamp`: a solid whose tint is the colour of its light, not of its body. */
+export type SceneryKind = "solid" | "leaf" | "lamp"
 
 export interface SceneryMaterialOptions {
   grain: GrainUniform
@@ -80,17 +81,19 @@ export interface SceneryMaterialOptions {
 
 export function sceneryMaterial(kind: SceneryKind, water: WaterUniforms, { grain, far, grow }: SceneryMaterialOptions): THREE.MeshStandardMaterial {
   const leaf = kind === "leaf"
+  const lamp = kind === "lamp"
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: leaf ? 0.55 : 0.82, metalness: 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide })
   return patchWater(m, water, {
     key: `scenery-${kind}`,
     uniforms: { uGrain: grain, uGrainScale: { value: new THREE.Vector2(0.21, 0.9) }, uGrow: grow ?? { value: 1 } },
     shade: true,
     far,
+    open: "mix(0.25, 1.0, vFx.x)",
     vertexHead: HEAD,
     vertexMove: SWAY,
     fragmentHead: FRAG,
     fragmentColor: /* glsl */ `
-      diffuseColor.rgb *= vTint;
+      ${lamp ? "" : "diffuseColor.rgb *= vTint;"}
       {
         // Things the camera swims through thin out instead of blocking the view.
         float close = smoothstep(2.0, 5.0, length(vWorld - cameraPosition));
@@ -118,7 +121,7 @@ export function sceneryMaterial(kind: SceneryKind, water: WaterUniforms, { grain
         vec3 sun = (viewMatrix * vec4(uSunDir, 0.0)).xyz;
         float through = clamp(-dot(normal, sun), 0.0, 1.0) * vFx.w;
         reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.1, 0.7) * uCausticColor * through * 0.8;
-        totalEmissiveRadiance += vColor.rgb * vTint * vFx.z * (2.4 + 0.5 * sin(uTime * 0.9 + vWorld.x * 0.4 + vWorld.z * 0.3));
+        totalEmissiveRadiance += vColor.rgb * vTint * vFx.z * (2.4 + 0.5 * sin(uTime * 0.9 + vWorld.x * 0.4 + vWorld.z * 0.3))${lamp ? " * uLampOn * 1.3" : ""};
       }`,
   })
 }

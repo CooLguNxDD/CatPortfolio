@@ -117,6 +117,7 @@ export function bodyMaterial(spec: CreatureSpec, skin: THREE.DataTexture, swim: 
   return patchWater(m, water, {
     key: `creature-body|${school}`,
     uniforms: { ...swim, uGlow: { value: glow } } as unknown as Record<string, THREE.IUniform>,
+    open: "mix(0.4, 1.0, vFx.x)",
     vertexHead: SWIM_GLSL,
     vertexMove: SWIM_MOVE,
     fragmentHead: FRAG_HEAD,
@@ -157,6 +158,7 @@ export function finMaterial(spec: CreatureSpec, swim: SwimUniforms, water: Water
   return patchWater(m, water, {
     key: `creature-fin|${jelly}`,
     uniforms: { ...swim, uGlow: { value: spec.skin.glow } } as unknown as Record<string, THREE.IUniform>,
+    open: "mix(0.4, 1.0, vFx.x)",
     vertexHead: SWIM_GLSL,
     vertexMove: SWIM_MOVE,
     fragmentHead: FRAG_HEAD,

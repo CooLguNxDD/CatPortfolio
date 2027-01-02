@@ -8,19 +8,20 @@ import * as THREE from "three"
 import { FLOOR_Y, TANK_CENTER_Y, TANK_HALF_D, TANK_HALF_W } from "@/blocks/fishTankLayout"
 import { TANK_ENVIRONMENTS } from "@/fish/env/environments"
 import type { ScatterSpec, TankEnvironment, WaterMood } from "@/fish/env/schema"
-import { scatter, type PlacedProp } from "@/fish/env/scatter"
+import { scatter, type Lamp, type PlacedProp } from "@/fish/env/scatter"
 import { buildTerrain, heightField } from "@/fish/env/terrain"
 import type { AssetFactory } from "@/fish/gen/client"
 import type { MeshData } from "@/fish/gen/mesh"
 import { ambientLight } from "./ambientLight"
 import { toGeometry } from "./geometry"
+import { createMotes } from "./motes"
 import { createParticles } from "./particles"
 import { PropBatch } from "./scenery"
 import { SchoolMesh, type Threat } from "./schools"
 import { groundMaterial, sceneryMaterial, type GrainUniform } from "./sceneryMaterial"
 import { createShell } from "./shell"
 import { tiledTexture } from "./textures"
-import { MAX_SHADES, createWaterUniforms, type WaterUniforms } from "./water"
+import { MAX_LAMPS, MAX_SHADES, createWaterUniforms, type WaterUniforms } from "./water"
 
 export type Mood = "day" | "night"
 
@@ -58,6 +59,9 @@ const MURK_OUT = 1.3
 /** How much thicker the water gets in between. */
 const MURK = 9
 const GROW_SECONDS = 1.6
+const WARM_SECONDS = 2.5
+/** Brightness of a lamp next to its flame. */
+const LAMP_POWER = 7
 
 interface Stage {
   id: string
@@ -67,6 +71,10 @@ interface Stage {
   growing: Array<{ value: number }>
   schools: SchoolMesh[]
   batches: Array<{ batch: PropBatch; far: boolean }>
+  motes: THREE.Points
+  lamps: Lamp[]
+  /** The lamps turn up slowly once they stand: 0..1. */
+  warm: number
   alive: boolean
 }
 
@@ -210,7 +218,7 @@ export class TankWorld {
 
   private build(id: string, env: TankEnvironment): void {
     const { scene, tier, onState } = this.o
-    const stage: Stage = { id, env, root: new THREE.Group(), far: new THREE.Group(), growing: [], schools: [], batches: [], alive: true }
+    const stage: Stage = { id, env, root: new THREE.Group(), far: new THREE.Group(), growing: [], schools: [], batches: [], motes: createMotes(env, tier, this.water, this.pixel), lamps: [], warm: 0, alive: true }
     stage.root.name = `env:${id}`
     stage.root.add(stage.far)
     this.stage = stage
@@ -223,7 +231,7 @@ export class TankWorld {
     const far = new THREE.Mesh(toGeometry(land.far), groundMaterial(env.ground, this.water, this.grain, true))
     stage.root.add(near)
     stage.far.add(far)
-    stage.root.add(createParticles(env, tier, this.water, this.pixel))
+    stage.root.add(createParticles(env, tier, this.water, this.pixel), stage.motes)
     scene.add(stage.root)
 
     this.preload(env)
@@ -251,21 +259,36 @@ export class TankWorld {
     for (const s of env.scatter) built.set(key(s), await this.prop(s))
     if (!stage.alive || this.disposed) return
     let batch = 0
+    const lamps: Lamp[] = []
     for (const placed of steps) {
       const { light, near } = built.get(key(placed))!
+      lamps.push(...placed.lamps)
       this.place(stage, placed, light[placed.variant]!, near?.[placed.variant] ?? null, batch)
       // A few batches per frame keeps the main thread smooth.
       if (++batch % 6 === 0) await new Promise((r) => setTimeout(r, 0))
       if (!stage.alive || this.disposed) return
     }
+    this.lightLamps(stage, lamps)
     if (this.o.shadow > 0) this.o.renderer.shadowMap.needsUpdate = true
+  }
+
+  private lightLamps(stage: Stage, lamps: Lamp[]): void {
+    stage.lamps = lamps
+    const { uLamp, uLampColor } = this.water
+    for (let i = 0; i < MAX_LAMPS; i++) {
+      const l = lamps[i]
+      uLamp.value[i]!.set(...(l?.at ?? [0, 0, 0]), l?.reach ?? 0)
+      if (l) uLampColor.value[i]!.setRGB(...l.color, THREE.LinearSRGBColorSpace).multiplyScalar(LAMP_POWER)
+    }
+    stage.warm = this.o.still ? 1 : 0
   }
 
   private place(stage: Stage, p: PlacedProp, light: MeshData, near: MeshData | null, order: number): void {
     const leaf = light.fx.some((v, k) => k % 4 === 3 && v > 0)
     const grow = { value: this.o.still ? 1 : -order * 0.03 }
     if (!this.o.still) stage.growing.push(grow)
-    const material = sceneryMaterial(leaf ? "leaf" : "solid", this.water, { grain: this.grain, far: p.far, grow })
+    const plain = leaf ? "leaf" : "solid"
+    const material = sceneryMaterial(p.painted ? "lamp" : plain, this.water, { grain: this.grain, far: p.far, grow })
     // Plants sway past their resting bounds.
     const batch = new PropBatch(p.placement, toGeometry(light), near && toGeometry(near), material, leaf ? 3 : 0)
     batch.setShadows(!p.far, !p.far)
@@ -328,6 +351,10 @@ export class TankWorld {
     }
     this.shell.update(f.camera)
     if (!stage) return
+    if (stage.lamps.length) stage.warm = Math.min(1, stage.warm + f.elapsed / WARM_SECONDS)
+    water.uLampOn.value = this.mood.lamps * stage.warm
+    stage.motes.visible = this.mood.motes > 0
+    ;(stage.motes.material as THREE.ShaderMaterial).uniforms.uMotes!.value = this.mood.motes
     stage.far.visible = f.open > 0.01
     // The shadow map is drawn from the same meshes, and needs all of them once.
     const whole = this.o.shadow > 0 && this.o.renderer.shadowMap.needsUpdate

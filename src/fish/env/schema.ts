@@ -27,6 +27,9 @@ export const WaterMoodSchema = z
     exposure: z.number().positive(),
     /** [strength, radius, threshold] */
     bloom: V3,
+    /** Strength of the lamps on the seabed and of the glowing motes: 0 off .. 1 full. */
+    lamps: Share,
+    motes: Share,
   })
   .strict()
 
@@ -43,6 +46,22 @@ export const GroundSchema = z
     relief: z.array(Range).max(4),
     /** The seabed rises around the tank: from/to in tank half-sizes. */
     wall: z.object({ from: z.number(), to: z.number(), height: z.number(), rough: z.number() }).strict(),
+  })
+  .strict()
+
+/** Copies of a prop that give light when the mood turns the lamps on. */
+export const LampSchema = z
+  .object({
+    /** How many of the copies light up what is around them. */
+    count: Tiers,
+    /** One per copy, in turn. */
+    colors: z.array(Hex).min(1),
+    /** Units until the light is gone. */
+    reach: z.number().positive(),
+    /** Where the light sits, as a share of the prop's height. */
+    at: z.number(),
+    /** The prop's glowing parts take the lamp's colour, and go out with it. */
+    paints: z.boolean().optional(),
   })
   .strict()
 
@@ -65,12 +84,15 @@ export const ScatterSchema = z
     lean: z.number().optional(),
     /** Random roll for loose things, radians. */
     tilt: z.number().optional(),
+    /** Faces the opening view, give or take this many radians; any way round when left out. */
+    turn: z.number().positive().optional(),
     /** Random hue and brightness change. */
     tint: Share.optional(),
     /** Constant brightness multiplier. */
     shade: z.number().optional(),
     /** Beyond the glass: drawn only while under water, at low detail. */
     far: z.boolean().optional(),
+    lamp: LampSchema.optional(),
   })
   .strict()
   .refine((s) => s.edge !== undefined || s.on !== undefined, "needs `edge` or `on`")
@@ -112,6 +134,8 @@ export const EnvironmentSchema = z
     scatter: z.array(ScatterSchema),
     schools: z.array(SchoolSchema),
     particles: z.object({ snow: Tiers, snowSize: z.number(), bubbles: Tiers, vents: z.number().int(), color: Hex, glow: Share }).strict(),
+    /** Glowing balls adrift in the water, lit by the mood's `motes`. */
+    motes: z.object({ count: Tiers, size: Range, colors: z.array(Hex).min(1) }).strict(),
     /** Glowing trails behind the fish, 0 off. */
     wake: Share,
     day: WaterMoodSchema,

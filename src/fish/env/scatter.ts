@@ -1,6 +1,6 @@
 /** Places props on the seabed and on each other. Pure and seeded: the same reef every visit. */
 import { CAT_X, CAT_Z, TANK_HALF_D, TANK_HALF_W } from "@/blocks/fishTankLayout"
-import { Rng, TAU, clamp, hashString, normalize, type V3 } from "@/fish/gen/field"
+import { Rng, TAU, clamp, hashString, hexLinear, normalize, type V3 } from "@/fish/gen/field"
 import type { MeshData } from "@/fish/gen/mesh"
 import type { ScatterSpec, TankEnvironment } from "./schema"
 
@@ -11,11 +11,22 @@ export interface Placement {
   tints: Float32Array
 }
 
+export interface Lamp {
+  at: V3
+  reach: number
+  /** Linear RGB. */
+  color: V3
+}
+
 export interface PlacedProp {
   prop: string
   variant: number
   far: boolean
   placement: Placement
+  /** The copies that light up their surroundings. */
+  lamps: Lamp[]
+  /** Tints are lamp colours, for the glowing parts only. */
+  painted: boolean
 }
 
 interface Instance {
@@ -87,13 +98,15 @@ export function* scatter({ id, env, tier, ground, meshes }: ScatterInput): Gener
     const shapes = meshes(s.prop, far)
     const tops = shapes.map(heightOf)
     const out: Instance[][] = shapes.map(() => [])
+    const lamps: Lamp[][] = shapes.map(() => [])
+    let lit = 0
     const base = hosts.get(`${s.on}|${far}`) ?? []
     let clump: [number, number] = [0, 0]
     const total = s.count[tier]
     for (let i = 0; i < total; i++) {
       const v = i % shapes.length
       const scale = rng.range(s.scale[0], s.scale[1])
-      const yaw = rng.range(0, TAU)
+      const yaw = s.turn === undefined ? rng.range(0, TAU) : rng.range(-s.turn, s.turn)
       let up: V3 = [rng.range(-1, 1) * (s.lean ?? 0.04), 1, rng.range(-1, 1) * (s.lean ?? 0.04)]
       let p: V3
       if (s.on !== undefined) {
@@ -121,7 +134,13 @@ export function* scatter({ id, env, tier, ground, meshes }: ScatterInput): Gener
       const matrix = compose(p, up, yaw, scale)
       const t = s.tint ?? 0.06
       const light = (s.shade ?? 1) * (1 + rng.range(-t, t))
-      out[v]!.push({ matrix, tint: [light * (1 + rng.range(-t, t)), light * (1 + rng.range(-t, t) * 0.6), light * (1 + rng.range(-t, t))] })
+      const color = s.lamp && hexLinear(s.lamp.colors[i % s.lamp.colors.length]!)
+      // Spread over the copies, so the light does not pile up on the first clump.
+      if (s.lamp && color && lit < s.lamp.count[tier] && i >= Math.floor((lit * total) / s.lamp.count[tier])) {
+        lit++
+        lamps[v]!.push({ at: apply(matrix, 0, tops[v]! * s.lamp.at, 0, 1), reach: s.lamp.reach, color })
+      }
+      out[v]!.push({ matrix, tint: s.lamp?.paints && color ? color : [light * (1 + rng.range(-t, t)), light * (1 + rng.range(-t, t) * 0.6), light * (1 + rng.range(-t, t))] })
       const key = `${s.prop}|${far}`
       const list = hosts.get(key) ?? []
       list.push({ mesh: shapes[v]!, matrix, top: tops[v]! * scale })
@@ -133,6 +152,8 @@ export function* scatter({ id, env, tier, ground, meshes }: ScatterInput): Gener
         prop: s.prop,
         variant,
         far,
+        lamps: lamps[variant]!,
+        painted: s.lamp?.paints === true,
         placement: { matrices: Float32Array.from(list.flatMap((q) => q.matrix)), tints: Float32Array.from(list.flatMap((q) => q.tint)) },
       }
     }

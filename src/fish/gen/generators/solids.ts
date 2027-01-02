@@ -25,7 +25,7 @@ import { meshField } from "../surface"
 export type Tier = 0 | 1
 type Octaves = ReadonlyArray<readonly [number, number]>
 
-function displace(seed: number, octaves: Octaves): Field {
+export function displace(seed: number, octaves: Octaves): Field {
   return (x, y, z) => {
     let d = 0
     for (let i = 0; i < octaves.length; i++) {
